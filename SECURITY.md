@@ -8,6 +8,6 @@ This repo holds docs only. Please report vulnerabilities privately to the app th
 
 If a problem is in a cross-app contract (for example the Dock protocol or the Logbook events), report it to the app
 that owns the contract ([docs/contracts.md](docs/contracts.md) lists the owners), or here through
-[private reporting](https://github.com/joshlove007/ownwaters/security/advisories/new) if you're not sure.
+[private reporting](https://github.com/joshlove007/OwnWaters/security/advisories/new) if you're not sure.
 
 The suite's security principles are in [docs/vision.md](docs/vision.md#6-security-model-in-one-table).

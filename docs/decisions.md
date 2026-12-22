@@ -17,4 +17,4 @@ Newest last. App-level decisions live in each app's repo.
 | 2026-12-22 | **Alert delivery:** once an app is a paired Logbook source, HomePort delivers its routine admin alerts, with a per-event fallback after about 10 minutes. Alerts about the integration's own trust (A) and tier-0 changes (B) are always delivered by the app too, marked `delivered: "source"` so HomePort doesn't send them again |
 | 2026-12-22 | **No directory credential in HomePort, in the end:** with SHIP as provider, profile data comes from SHIP's claims and surfaces, and HomePort drops its LDAP bind |
 | 2026-12-22 | **Family name OwnWaters**, mark "a cloud resting on the water" (unlike the app marks, no darker right half: the umbrella looks different from the apps on purpose), tagline "Your apps. Your hardware. Your cloud.", subline "One sign-in. One front door. Open source." |
-| 2026-12-22 | **Repos:** suite docs here; the Dock protocol in its own repo, ownwaters-dock. An `ownwaters` GitHub org may come later |
+| 2026-12-22 | **Repos:** suite docs here; the Dock protocol in its own repo, OwnWaters-Dock. An OwnWaters GitHub organization may come later |

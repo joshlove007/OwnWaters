@@ -33,7 +33,7 @@ This repo holds the suite-level docs only. No app code lives here.
 | [Branding](docs/branding/README.md) | The family name, mark and words |
 
 The Dock protocol (how an app docks into HomePort) will live in
-[joshlove007/ownwaters-dock](https://github.com/joshlove007/ownwaters-dock). Until it moves, the canonical copy is in
+[joshlove007/OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock). Until it moves, the canonical copy is in
 HomePort's [`docs/dock/`](https://github.com/joshlove007/HomePort/tree/main/docs/dock).
 
 ## Licence
