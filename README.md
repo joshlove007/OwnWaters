@@ -30,6 +30,7 @@ This repo holds the suite-level docs only. No app code lives here.
 | [Contracts](docs/contracts.md) | Every cross-app contract, its owner, version and where it's written down |
 | [Roadmap](docs/roadmap.md) | What blocks what on the way to suite v1 |
 | [Decisions](docs/decisions.md) | The suite-level decisions, with dates |
+| [Todo lists](todo/README.md) | What each app is doing now, next and later, with checkboxes |
 | [Branding](docs/branding/README.md) | The family name, mark and words |
 
 The Dock protocol (how an app docks into HomePort) will live in
