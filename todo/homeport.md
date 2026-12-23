@@ -6,23 +6,18 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 
 ## Next (before suite v1)
 - [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); remaining pass in progress)
-- [ ] Portal frames: use the gate's "can't be framed" hints in the portal, and fix the Custom and Strict iframe presets ([#209](https://github.com/joshlove007/HomePort/pull/209) merged; editor transition still open)
 - [ ] Front door only: consider tiles for gated apps without tabs (preference hidden in [#213](https://github.com/joshlove007/HomePort/pull/213); portal-mode API in [#212](https://github.com/joshlove007/HomePort/pull/212), both merged; from [#189](https://github.com/joshlove007/HomePort/pull/189))
 - [ ] Admin API: settings and secrets (WP2); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
 - [ ] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link [M1]
 - [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential [M1]
 - [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts [M1]
-- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges [M1]
+- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges (password expiry reminder done in [#224](https://github.com/joshlove007/HomePort/pull/224); badges already come from SHIP's Dock status; the rest waits for SHIP's provider) [M1]
 - [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178)) [M2]
 - [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu (host PRs [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203) merged; end-to-end still open) [M2]
-- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) [M2]
+- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); waits for Rigging to declare the surface) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app
-- [ ] Forward-auth follow-ups: health checks and per-app decision logs for apps behind another proxy, `app=` on the Organizr-compatible routes, and an opt-in maintenance response for Traefik and Caddy (from [#192](https://github.com/joshlove007/HomePort/pull/192))
-- [ ] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe and redaction [M4]
-- [ ] Logbook alerts: a switch per event kind, "delivered by the app" shown but not re-sent, critical alerts always delivered [M4]
-- [ ] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing [M4]
-- [ ] A `ship` token owner scope, so SHIP can send Logbook events and own items [M4]
+- [ ] Forward-auth follow-ups: health checks and per-app decision logs for apps behind another proxy, `app=` on the Organizr-compatible routes, and an opt-in maintenance response for Traefik and Caddy (from [#192](https://github.com/joshlove007/HomePort/pull/192); maintenance response done in [#235](https://github.com/joshlove007/HomePort/pull/235))
 
 ## Later (after suite v1)
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
@@ -48,6 +43,11 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
 
 ## Done recently
+- [x] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe, redaction, source approval, key rotation and a silence warning ([#228](https://github.com/joshlove007/HomePort/pull/228), [#230](https://github.com/joshlove007/HomePort/pull/230), [#231](https://github.com/joshlove007/HomePort/pull/231), [#233](https://github.com/joshlove007/HomePort/pull/233), [#236](https://github.com/joshlove007/HomePort/pull/236)) [M4]
+- [x] Logbook alerts with a switch per app, events the app delivered shown but not re-sent, critical alerts always delivered, and a Logbook page ([#232](https://github.com/joshlove007/HomePort/pull/232)) [M4]
+- [x] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing ([#225](https://github.com/joshlove007/HomePort/pull/225)) [M4]
+- [x] A `ship` token owner scope, so SHIP can send Logbook events and own items ([#226](https://github.com/joshlove007/HomePort/pull/226)) [M4]
+- [x] Portal frames: the gate's "can't be framed" hints in the portal, fixed Custom and Strict iframe presets, and the tab editor's move from an unsandboxed preset ([#209](https://github.com/joshlove007/HomePort/pull/209), [#234](https://github.com/joshlove007/HomePort/pull/234))
 - [x] MCP server with plan tools, plus AGENTS.md and llms.txt for agents ([#204](https://github.com/joshlove007/HomePort/pull/204))
 - [x] Tab editor: gate bar edits marked as unsaved, and a new tab's ID reset after a rejected save ([#214](https://github.com/joshlove007/HomePort/pull/214))
 - [x] Credential reminders: one link per due credential, one reminder per token, and reminders that survive short audit retention ([#215](https://github.com/joshlove007/HomePort/pull/215))
