@@ -1,6 +1,6 @@
 # Docked and connected matrix
 
-2026-12-22.
+2026-12-23.
 
 The rule, suite-wide: **one product when docked, separate products when undocked.** Docked apps must feel like
 "just another feature of HomePort", not something bolted on.
@@ -14,7 +14,12 @@ The rule, suite-wide: **one product when docked, separate products when undocked
 | **Docked** | The Dock protocol: the app's UI inside HomePort (sections, surfaces, status, badges, search) | Dock pairing (HomePort admin, then the app's admin, top-level) |
 
 Docked needs connected for the full feel (one sign-in), but they're separate switches. Everything an app does
-standalone keeps working when it's docked; the docked version just shows up inside HomePort instead.
+standalone keeps working when it's docked; the docked version just shows up inside HomePort instead. Suite apps
+MUST offer the full-app option for paired hosts. Its app admin opts in per host; new and unapproved pairings stay
+at the legacy framing rules. Pairing approval stays top-level, and a third-party sign-in stays top-level only when
+the provider refuses framing. An app may also offer an explicit preference for top-level visits to its own address
+to open inside a paired host, using the host's tab hint without a manually typed address. No secret belongs in a
+host deep link.
 
 ## SHIP
 
@@ -30,7 +35,7 @@ standalone keeps working when it's docked; the docked version just shows up insi
 | Admin alerts | SHIP's channels | Routine ones through HomePort, with a per-event fallback; trust and tier-0 alerts (exceptions A and B in [ownership.md](ownership.md)) still go out from SHIP too | Same as connected |
 | User security notices | SHIP | SHIP | SHIP |
 | Activity | SHIP's event log and syslog | Also in HomePort's Logbook | Same |
-| Never inside HomePort | n/a | n/a | Pairing and approval pages, sign-in, set-password links, registration (Dock §12.2) |
+| Full-app option | n/a | n/a | The SHIP admin can opt in per paired host. Then trust settings, setup, revocation, delegation, imports and secret actions are available in the frame with SHIP's guards. Only pairing approval and third-party sign-in that cannot frame stay top-level. SHIP's own sign-in, registration and set-password links can frame when allowed |
 
 ## Rigging
 
@@ -46,7 +51,7 @@ standalone keeps working when it's docked; the docked version just shows up insi
 | Alerts | Its own email and webhook | Routine ones through HomePort, with a per-event fallback ("Logbook didn't confirm"); exceptions A and B still go out from Rigging too | Same |
 | Badges ("3 apps not wired", "1 plan waiting") | In Rigging | Same | On Rigging's tab, the launcher and Ctrl+K |
 | Search (apps, hosts) | Rigging's own | Same | Inside HomePort's Ctrl+K |
-| Approvals | Host CLI for agent steps | Plus HomePort's approval page for HomePort's part | Same; always top-level, never in a frame |
+| Approvals | Host CLI for agent steps | Plus HomePort's approval page for HomePort's part | The UI can be framed with full-app framing, but the agent plan still needs independent proof (host CLI in v1); a click in the frame is never proof |
 
 ## HomePort
 
