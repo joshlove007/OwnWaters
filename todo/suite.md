@@ -10,10 +10,10 @@ The shared docs and contracts in this repo.
 - [ ] Move the Dock protocol from HomePort's `docs/dock/` to [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock) once Dock 1.2.0 merges; HomePort's and SHIP's copies become links [M0]
 - [ ] Move SHIP's suite sign-in profile and its test vectors here, with history; Rigging re-pins [M0]
 - [ ] Draw the remaining lockups as outlined SVGs: logo light and dark, the family line, the social preview
+- [ ] Trademark search for OwnWaters, Rigging and Dock before 1.0
 
 ## Later (after suite v1)
 - [ ] A one-file install that brings up HomePort, SHIP and Rigging paired (or Rigging's bootstrap, whichever lands first)
-- [ ] Trademark search for OwnWaters, Rigging and Dock before 1.0
 - [ ] Decide whether monitoring outgrows HomePort and needs its own app
 - [ ] An OwnWaters GitHub organization for the family
 
