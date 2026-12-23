@@ -6,7 +6,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] MCP server with plan tools, plus AGENTS.md and llms.txt for agents ([#204](https://github.com/joshlove007/HomePort/pull/204), in progress)
 
 ## Next (before suite v1)
-- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), in progress)
+- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); remaining pass in progress)
 - [ ] Portal frames: use the gate's "can't be framed" hints in the portal, and fix the Custom and Strict iframe presets
 - [ ] Front door only: hide the unused sidebar/launcher preference, consider tiles for gated apps without tabs, and add an Admin API route for portal mode after setup (from [#189](https://github.com/joshlove007/HomePort/pull/189))
 - [ ] Admin API: settings and secrets (WP2); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
