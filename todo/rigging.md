@@ -3,30 +3,23 @@
 Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Rigging](https://github.com/joshlove007/Rigging).
 
 ## Now (in progress)
-- [ ] Logbook source design: signed events from Rigging to HomePort's Logbook ([#39](https://github.com/joshlove007/Rigging/pull/39)) [M0]
-- [ ] Wire this app design: put an app behind the gate with DNS, isolation, approval and undo ([#38](https://github.com/joshlove007/Rigging/pull/38)) [M0]
-- [ ] Library and one-click installs design ([#50](https://github.com/joshlove007/Rigging/pull/50))
-- [ ] Flag Docker networks that use public address space ([#46](https://github.com/joshlove007/Rigging/pull/46), closes [#42](https://github.com/joshlove007/Rigging/issues/42))
-- [ ] Stronger handshake test and correct status for chained one-shot containers ([#45](https://github.com/joshlove007/Rigging/pull/45), closes [#36](https://github.com/joshlove007/Rigging/issues/36))
-- [ ] Match routes by exposed port and container address, and warn on a wrong public IP ([#47](https://github.com/joshlove007/Rigging/pull/47), part of [#7](https://github.com/joshlove007/Rigging/issues/7))
-- [ ] Sign-in throttle no longer reveals which user names exist ([#48](https://github.com/joshlove007/Rigging/pull/48), closes [#15](https://github.com/joshlove007/Rigging/issues/15))
+- [ ] Sign-in R1: shared foundation, one-pass client address, renewal interfaces, admin disable ([#52](https://github.com/joshlove007/Rigging/pull/52)) [M1]
 
 ## Next (before suite v1)
-- [ ] Sign-in R1: shared foundation, one-pass client address, renewal interfaces, admin disable [M1]
 - [ ] Sign-in R2: OIDC with Entra, PKCE, tenant checks, real-browser test through the gate [M1]
 - [ ] Sign-in R3: renewal by silent re-check, account status checks, Suite sign-in profile vectors [M1]
 - [ ] Sign-in R4: optional LDAP over LDAPS with a pinned CA, always followed by TOTP [M1]
 - [ ] Sign-in R5: SHIP as a provider with back-channel logout, once SHIP's provider is live [M1]
 - [ ] Sign-in R6: CLI linking and approval, audit and docs [M1]
-- [ ] Gated docking: manifest `hostGate`, gated pairing, badges, `rigging.wire` surface, the Dock pairing page ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
-- [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors [M4]
+- [ ] Gated docking: manifest `hostGate`, gated pairing, badges, `rigging.wire` surface, the Dock pairing page, and links to the OwnWaters-Dock spec ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
+- [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors ([#54](https://github.com/joshlove007/Rigging/issues/54)) [M4]
 - [ ] Wire this app: saga contract and plan journal first, then DNS, Docker writes, gate plans, the UI and end-to-end tests [M3]
 - [ ] Wire this app: generate, explain and verify the host firewall rule for older Docker engines (never written by Rigging) [M3]
 - [ ] Health probes for apps when Rigging runs on its own, handing over to HomePort per route [M3]
 - [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo [M0]
 
 ## Later (after suite v1)
-- [ ] Library and one-click installs through Arcane, about 10 to 15 curated recipes, plus direct Docker deploy and a plain Caddy route
+- [ ] Library and one-click installs through Arcane, 14 curated recipes, plus direct Docker deploy and a plain Caddy route ([#51](https://github.com/joshlove007/Rigging/issues/51))
 - [ ] Certificates issued, renewed and deployed (ACME DNS-01), and a renewal calendar for certificates and secrets
 - [ ] Network gear: read-only audit and port forwards, UniFi first
 - [ ] Update policy per app: backup first, health check after, roll back on failure; standing approvals for routine upkeep
@@ -42,7 +35,15 @@ Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Riggin
 ## Waiting on Josh (decisions or reviews)
 
 ## Done recently
+- [x] Logbook source design: signed events from Rigging to HomePort's Logbook ([#39](https://github.com/joshlove007/Rigging/pull/39)) [M0]
+- [x] Wire this app design: put an app behind the gate with DNS, isolation, approval and undo ([#38](https://github.com/joshlove007/Rigging/pull/38)) [M0]
+- [x] Library and one-click installs design ([#50](https://github.com/joshlove007/Rigging/pull/50))
 - [x] Sign-in design: Entra and SHIP sign-in, optional LDAP, a local break-glass admin ([#40](https://github.com/joshlove007/Rigging/pull/40)) [M0]
+- [x] Faster pull request checks: images for every platform built only on main ([#53](https://github.com/joshlove007/Rigging/pull/53))
+- [x] Flag Docker networks that use public address space ([#46](https://github.com/joshlove007/Rigging/pull/46))
+- [x] Stronger handshake test and correct status for chained one-shot containers ([#45](https://github.com/joshlove007/Rigging/pull/45))
+- [x] Match routes by exposed port and container address, and warn on a wrong public IP ([#47](https://github.com/joshlove007/Rigging/pull/47))
+- [x] Sign-in throttle no longer reveals which user names exist ([#48](https://github.com/joshlove007/Rigging/pull/48))
 - [x] Reviewed the gated docking spec, Dock 1.2.0 ([HomePort #187](https://github.com/joshlove007/HomePort/pull/187)) [M2]
 - [x] Proposed Rigging's design ([#2](https://github.com/joshlove007/Rigging/pull/2))
 - [x] Read-only discovery v0: agent inventory, pairing, status engine, web UI, API, MCP and Dock manifest ([#4](https://github.com/joshlove007/Rigging/pull/4) to [#24](https://github.com/joshlove007/Rigging/pull/24))
