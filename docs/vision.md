@@ -18,8 +18,10 @@ milestones).
    - **HomePort** is the front door and the shell: portal, launcher, search, the gate, alerts and the Logbook, and the
      Dock host.
    - **SHIP** is identity: directory self-service, the admin console, and soon the suite's sign-in (OIDC provider).
-   - **Rigging** is the wiring: discovery, exposure audit, DNS and certificates, routes and sign-in clients as plans,
-     per-app networks, drift, and adapters for the tools you already run.
+   - **Rigging** sets up your cloud and keeps it running: pick an app and it installs it, gives it a name, a
+     certificate and a secure sign-in, opens the right doors on your network, and keeps it healthy and up to date.
+     It's the place to start: on its own it takes a bare server to working apps, and it can set up HomePort and SHIP
+     for you.
 3. **Third parties by choice, not by gap.** Arcane runs containers (first of many managers), Vaultwarden keeps
    passwords, Immich and Nextcloud keep photos and files. We wire them in; we don't rebuild them.
 4. **Docked means one product, undocked means separate products.** Docked, SHIP's and Rigging's pages sit in HomePort's
@@ -75,9 +77,9 @@ three: they see a launcher, their apps, one account page and notifications, neve
 
 | App | One line | Owns | Never does |
 |---|---|---|---|
-| **HomePort** | The front door and the shell | Portal, tabs, homepage and widgets, launcher and Ctrl+K, the gate (reverse proxy and access rules), per-route HTTP health, maintenance pages, access log, the Dock host, alerts and their delivery, the Logbook, its own plans and approvals, local accounts and break-glass sign-in, portal imports (Organizr, dashboards) | DNS, certificates, containers, host changes, directory passwords (once SHIP is the provider) |
+| **HomePort** | The front door and the shell | Portal (or a "front door only" mode without the homepage), tabs, homepage and widgets, launcher and Ctrl+K, the access rules (enforced in its own proxy or by forward auth from any proxy), per-route HTTP health, maintenance pages, access log, the Dock host, alerts and their delivery, the Logbook, its own plans and approvals, local accounts and break-glass sign-in, portal imports (Organizr, dashboards) | DNS, certificates, containers, host changes, directory passwords (once SHIP is the provider) |
 | **SHIP** | Identity | Directory self-service, the admin console and helpdesk, MFA and recovery, family accounts, directory audit; next the OIDC provider for the suite, then plan approvals for other apps' high-risk changes and agent access | Routes, DNS, containers, social or local logins |
-| **Rigging** | The wiring | Discovery, exposure audit, Wire this app and Unwire, DNS records and certificate watch, per-app networks, infrastructure drift, container health, recipes, importers (DSM, Traefik, NPM, Caddy, platforms), adapters for container managers, quarantine | Running containers or backups itself, the gate, identity |
+| **Rigging** | Sets up your cloud and keeps it running; the place to start | The Library and one-click installs (through the container manager, or plain Docker on its own), wiring (DNS, certificates issued and renewed, routes through your proxy, sign-in clients, per-app networks), network gear (UniFi first: audit and port forwards), a renewal calendar for certificates and secrets, health and update policy, suite bootstrap, discovery and exposure audit, drift, importers, quarantine | Running containers itself when a manager is connected, deciding who gets in (HomePort's access rules or a gate you chose), identity (SHIP) |
 
 ### Deliberately third party
 
@@ -93,7 +95,19 @@ three: they see a launcher, their apps, one account page and notifications, neve
 
 Backups (the container manager runs them, Rigging reports coverage), monitoring (HomePort plus Rigging, third parties for
 depth; the one to revisit if it outgrows HomePort), a notification relay (HomePort delivers when connected), an app store
-(Rigging recipes plus the manager's install, shown in HomePort as Add an app), files and passwords (third party).
+(Rigging's Library, which has the container manager install the app, shown in HomePort as Add an app), files and
+passwords (third party).
+
+### The front door is two jobs
+
+- **The proxy** (routes traffic, holds certificates) is your choice: HomePort's built-in proxy, Caddy, Traefik, Nginx
+  Proxy Manager, nginx, DSM or Cloudflare Tunnel. Rigging writes the routes for whichever you run, and deploys Caddy
+  only when you have none.
+- **Who gets in** is HomePort's access rules, enforced in HomePort's own proxy or through forward auth from any other
+  proxy. People who already run Authelia, authentik, oauth2-proxy or Pomerium can keep it; Rigging wires apps to it
+  instead.
+- A setup can choose: the full portal, HomePort as a front door only, no gate (apps use their own sign-in), or an
+  existing gate.
 
 ## 5. How they fit
 
@@ -159,7 +173,7 @@ The order to get there is in [roadmap.md](roadmap.md).
 ## 9. Open questions (with the current lean)
 
 1. **Trademarks:** a proper search for OwnWaters, Rigging and Dock before 1.0.
-2. **Identity without AD** for the own-your-data home: SHIP's Linux broker for Samba AD and OpenLDAP (SHIP #322) is the
+2. **Identity without AD** for the own-your-data home: SHIP's Linux broker for Samba AD and OpenLDAP ([SHIP #322](https://github.com/joshlove007/SHIP/issues/322)) is the
    suite answer; bring-your-own IdP through Rigging's identity adapters for people who already run one.
 3. **SHIP approvals for plans:** opt-in after the provider; does one SHIP approval replace both the host CLI and
    HomePort's TOTP, or only HomePort's?

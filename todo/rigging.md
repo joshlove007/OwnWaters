@@ -3,10 +3,9 @@
 Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Rigging](https://github.com/joshlove007/Rigging).
 
 ## Now (in progress)
-- [ ] Sign-in design: Entra and SHIP sign-in, optional LDAP, a local break-glass admin ([#40](https://github.com/joshlove007/Rigging/pull/40)) [M0]
 - [ ] Logbook source design: signed events from Rigging to HomePort's Logbook ([#39](https://github.com/joshlove007/Rigging/pull/39)) [M0]
 - [ ] Wire this app design: put an app behind the gate with DNS, isolation, approval and undo ([#38](https://github.com/joshlove007/Rigging/pull/38)) [M0]
-- [ ] Library and one-click installs design (design PR in progress)
+- [ ] Library and one-click installs design ([#50](https://github.com/joshlove007/Rigging/pull/50))
 - [ ] Flag Docker networks that use public address space ([#46](https://github.com/joshlove007/Rigging/pull/46), closes [#42](https://github.com/joshlove007/Rigging/issues/42))
 - [ ] Stronger handshake test and correct status for chained one-shot containers ([#45](https://github.com/joshlove007/Rigging/pull/45), closes [#36](https://github.com/joshlove007/Rigging/issues/36))
 - [ ] Match routes by exposed port and container address, and warn on a wrong public IP ([#47](https://github.com/joshlove007/Rigging/pull/47), part of [#7](https://github.com/joshlove007/Rigging/issues/7))
@@ -41,12 +40,9 @@ Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Riggin
 - [ ] Design follow-ups: data in a container's writable layer, backup status ([#3](https://github.com/joshlove007/Rigging/issues/3))
 
 ## Waiting on Josh (decisions or reviews)
-- [ ] Approve the sign-in design ([#40](https://github.com/joshlove007/Rigging/pull/40)) [M0]
-- [ ] Approve the Logbook source design together with HomePort's events contract ([#39](https://github.com/joshlove007/Rigging/pull/39), [HomePort #184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
-- [ ] Review the Wire this app design and its open questions ([#38](https://github.com/joshlove007/Rigging/pull/38)) [M0]
-- [ ] Library design open questions (when its PR is up)
 
 ## Done recently
+- [x] Sign-in design: Entra and SHIP sign-in, optional LDAP, a local break-glass admin ([#40](https://github.com/joshlove007/Rigging/pull/40)) [M0]
 - [x] Reviewed the gated docking spec, Dock 1.2.0 ([HomePort #187](https://github.com/joshlove007/HomePort/pull/187)) [M2]
 - [x] Proposed Rigging's design ([#2](https://github.com/joshlove007/Rigging/pull/2))
 - [x] Read-only discovery v0: agent inventory, pairing, status engine, web UI, API, MCP and Dock manifest ([#4](https://github.com/joshlove007/Rigging/pull/4) to [#24](https://github.com/joshlove007/Rigging/pull/24))

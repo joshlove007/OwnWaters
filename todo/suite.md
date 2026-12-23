@@ -6,8 +6,6 @@ The shared docs and contracts in this repo.
 - [ ] Per-app todo lists (this folder)
 
 ## Next (before suite v1)
-- [ ] Refresh the docs with the newer decisions: Rigging's wider scope (Library, certificates, network gear, update policy, bootstrap), the gate split (pluggable proxies, HomePort's access rules over forward auth, third-party gates) and HomePort's front door only mode
-- [ ] Move the Dock protocol from HomePort's `docs/dock/` to [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock) once Dock 1.2.0 merges; HomePort's and SHIP's copies become links [M0]
 - [ ] Move SHIP's suite sign-in profile and its test vectors here, with history; Rigging re-pins [M0]
 - [ ] Draw the remaining lockups as outlined SVGs: logo light and dark, the family line, the social preview
 - [ ] Trademark search for OwnWaters, Rigging and Dock before 1.0
@@ -21,6 +19,8 @@ The shared docs and contracts in this repo.
 - (none)
 
 ## Done recently
+- [x] Moved the Dock protocol (revision 1.2.0) from HomePort to [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock) ([OwnWaters-Dock #1](https://github.com/joshlove007/OwnWaters-Dock/pull/1)) [M0]
+- [x] Refreshed the docs with Rigging's wider scope, the front door split, front door only mode and the Library repo
 - [x] Repo names in links: OwnWaters and OwnWaters-Dock ([#1](https://github.com/joshlove007/OwnWaters/pull/1))
 - [x] Vision, feature ownership, docked and connected matrix, contract registry, roadmap and decisions
 - [x] Family name, mark and words
