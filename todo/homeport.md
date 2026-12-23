@@ -17,13 +17,11 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); waits for Rigging to declare the surface) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app
-- [ ] Forward-auth follow-ups: health checks and per-app decision logs for apps behind another proxy, `app=` on the Organizr-compatible routes, and an opt-in maintenance response for Traefik and Caddy (from [#192](https://github.com/joshlove007/HomePort/pull/192); maintenance response done in [#235](https://github.com/joshlove007/HomePort/pull/235))
 
 ## Later (after suite v1)
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
 - [ ] Prefill the SHIP card's settings from a Dock pairing
 - [ ] Signed webhooks for other HomePort events, after the Logbook
-- [ ] Access rule simulator: "this person, this address" shows what the gate decides
 - [ ] Personal favourites, per-user tab order and group boards
 - [ ] App status dots on tabs and launcher tiles, coordinated with Rigging's wired status
 - [ ] Passkeys for local sign-in and admin step-up
@@ -41,8 +39,11 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Organizr parity freeze: confirm it covers invite provisioning and the Plex, Jellyfin, Emby and FTP sign-in backends
 - [ ] Product choices: a WebAuthn package for passkeys, and the UI design for favourites and group boards
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
+- [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] Access rule simulator: "this person, this address" shows what the gate decides ([#239](https://github.com/joshlove007/HomePort/pull/239))
+- [x] Forward-auth follow-ups for apps behind another proxy: health checks, per-app decision logs, and an opt-in maintenance response for Traefik and Caddy ([#235](https://github.com/joshlove007/HomePort/pull/235), [#237](https://github.com/joshlove007/HomePort/pull/237), [#238](https://github.com/joshlove007/HomePort/pull/238))
 - [x] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe, redaction, source approval, key rotation and a silence warning ([#228](https://github.com/joshlove007/HomePort/pull/228), [#230](https://github.com/joshlove007/HomePort/pull/230), [#231](https://github.com/joshlove007/HomePort/pull/231), [#233](https://github.com/joshlove007/HomePort/pull/233), [#236](https://github.com/joshlove007/HomePort/pull/236)) [M4]
 - [x] Logbook alerts with a switch per app, events the app delivered shown but not re-sent, critical alerts always delivered, and a Logbook page ([#232](https://github.com/joshlove007/HomePort/pull/232)) [M4]
 - [x] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing ([#225](https://github.com/joshlove007/HomePort/pull/225)) [M4]
