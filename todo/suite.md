@@ -21,6 +21,7 @@ The shared docs and contracts in this repo.
 - [ ] Whether SHIP's read-only agent access comes before its sign-in provider (the roadmap says provider first)
 
 ## Done recently
+- [x] Repo names in links: OwnWaters and OwnWaters-Dock ([#1](https://github.com/joshlove007/OwnWaters/pull/1))
 - [x] Vision, feature ownership, docked and connected matrix, contract registry, roadmap and decisions
 - [x] Family name, mark and words
 - [x] The OwnWaters-Dock repo, ready for the Dock spec
