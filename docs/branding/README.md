@@ -4,9 +4,9 @@ Decided 2026-12-22. The mark is drawn (`ownwaters-mark.svg` and its PNGs); the o
 
 ## Name
 
-- **OwnWaters** in the wordmark and in prose (camel case, like HomePort). Lowercase `ownwaters` for repos, the GitHub
-  org, package names and URLs.
-- Each app is "part of OwnWaters": HomePort, SHIP, Rigging. The protocol is "the Dock protocol" (repo `ownwaters-dock`).
+- **OwnWaters** in the wordmark, in prose and in repo names (`OwnWaters`, `OwnWaters-Dock`), like HomePort, SHIP
+  and Rigging. Lowercase `ownwaters` only where a name must be lowercase (container images, package ids, domains).
+- Each app is "part of OwnWaters": HomePort, SHIP, Rigging. The protocol is "the Dock protocol" (repo `OwnWaters-Dock`).
 - Don't write "Own Waters", "OWNWATERS" or "Ownwaters".
 
 ## Words
@@ -16,7 +16,7 @@ Decided 2026-12-22. The mark is drawn (`ownwaters-mark.svg` and its PNGs); the o
 | Headline tagline | **Your apps. Your hardware. Your cloud.** |
 | Subline | One sign-in. One front door. Open source. |
 | Family line | HomePort &#124; SHIP &#124; Rigging (bold, with light blue bars between) |
-| App footer and About page | "Part of OwnWaters" linking to the ownwaters repo |
+| App footer and About page | "Part of OwnWaters" linking to the OwnWaters repo |
 | Licence | Stated in the README badge and footer (Apache-2.0), not in the tagline |
 
 Sentence case everywhere, as in the apps' UIs.

@@ -28,7 +28,7 @@ flowchart LR
 
 | Milestone | Done when | Blocked by |
 |---|---|---|
-| **M0 Contracts settled** | Dock 1.2.0 (gated docking) merged; the Logbook events contract (C5) merged; Rigging's design PRs #38, #39 and #40 approved; the Dock spec in ownwaters-dock | Reviews; HomePort and Rigging drafts |
+| **M0 Contracts settled** | Dock 1.2.0 (gated docking) merged; the Logbook events contract (C5) merged; Rigging's design PRs #38, #39 and #40 approved; the Dock spec in OwnWaters-Dock | Reviews; HomePort and Rigging drafts |
 | **M1 One sign-in** | SHIP's provider live (ticket v2, the provider, back-channel logout); HomePort "Sign in with SHIP" with LDAP off; Rigging signs in through SHIP | SHIP 1.2, then ticket v2; HomePort's sign-in profile conformance (C10) |
 | **M2 One product** | SHIP surfaces and status in HomePort's Account and Users pages; Rigging docked with its sections, badges, search, the `rigging.wire` surface from Add app, and its DNS, certificate and exposure status in HomePort's pages | M1 (so frames are already signed in); Dock 1.2.0 in HomePort and Rigging; SHIP surfaces |
 | **M3 Wire one app** | Rigging v1 done per #38 | HomePort HP-1, HP-2, HP-6 released; Rigging sign-in; Rigging's host firewall rule check (for Docker older than Engine 28) |
