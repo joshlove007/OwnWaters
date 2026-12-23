@@ -1,21 +1,16 @@
 # SHIP todo
 
 ## Now (in progress)
-- [ ] Account and password pages inside a trusted portal, with a click guard and step-up ([#343](https://github.com/joshlove007/SHIP/pull/343)) [M2]
-- [ ] Release 1.2: framed account pages, persistent sessions, __Host- cookies, Dock 1.1.0 manifest [M2]
 - [ ] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims (core first) [M1]
 
 ## Next (before suite v1)
-- [ ] Dock surfaces: profile, security and admin user cards for a portal's own pages (Dock 1.1) [M2]
-- [ ] Account status reads for portals: your own status, and admins' view of the people they manage (Dock 1.1) [M2]
-- [ ] Follow the portal's accent colour, and finish the docked layout (transparent background, compact spacing) [M2]
-- [ ] Say "signed in as someone else" when the portal's person differs ([#341](https://github.com/joshlove007/SHIP/issues/341)) [M2]
-- [ ] Don't drop the first status messages when many portals are paired ([#337](https://github.com/joshlove007/SHIP/issues/337)) [M2]
 - [ ] Opt-in silent Microsoft sign-in when opened from a portal [M1]
 - [ ] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]
-- [ ] Move the Dock spec copy and the sign-in profile into the OwnWaters repos [M0]
+- [ ] Move the sign-in profile and test vectors into the OwnWaters repos [M0]
+- [ ] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
+- [ ] Add lockout-until to Dock status and cover helpdesk batches ([#359](https://github.com/joshlove007/SHIP/issues/359), [#367](https://github.com/joshlove007/SHIP/issues/367)) [M2]
 
 ## Later (after suite v1)
 - [ ] Client authentication with private_key_jwt, so wired apps need no shared secret
@@ -23,8 +18,7 @@
 - [ ] Read-only agent access with MCP
 - [ ] Agent-proposed changes, approved at SHIP with a second factor
 - [ ] Plan approval tokens for other apps' high-risk changes
-- [ ] Keep reset and registration links working across broker restarts ([#348](https://github.com/joshlove007/SHIP/issues/348))
-- [ ] Admin downloads and searches that write an audit event just by opening ([#344](https://github.com/joshlove007/SHIP/issues/344))
+- [ ] Remaining admin GET audit events ([#356](https://github.com/joshlove007/SHIP/issues/356))
 - [ ] Stop accepting version 1 session tickets, one release after 1.2
 - [ ] Design tokens 1.1 from HomePort
 - [ ] Linux broker for Samba AD and OpenLDAP ([#322](https://github.com/joshlove007/SHIP/issues/322))
@@ -33,6 +27,14 @@
 - [ ] Upload the social preview image in the repo settings
 
 ## Done recently
+- [x] 1.3.0 live: framed account and password pages with click guard and step-up ([#343](https://github.com/joshlove007/SHIP/pull/343)); includes persistent sessions and __Host- cookies. No separate 1.2 tag was cut. [M2]
+- [x] Dock surfaces: profile, security and admin user cards ([#353](https://github.com/joshlove007/SHIP/pull/353), [#361](https://github.com/joshlove007/SHIP/pull/361)) [M2]
+- [x] Account status for the signed-in person and people admins/helpdesk can manage ([#358](https://github.com/joshlove007/SHIP/pull/358)) [M2]
+- [x] Follow the portal's accent, transparent and compact framed layout, and say when the host's person differs ([#343](https://github.com/joshlove007/SHIP/pull/343), [#341](https://github.com/joshlove007/SHIP/issues/341)) [M2]
+- [x] Don't drop the first status messages when many portals are paired ([#337](https://github.com/joshlove007/SHIP/issues/337)) [M2]
+- [x] Keep reset and registration links working across broker restarts ([#352](https://github.com/joshlove007/SHIP/pull/352)) [M2]
+- [x] Admin downloads as POSTs and BitLocker ID search on Find ([#354](https://github.com/joshlove007/SHIP/pull/354), [#344](https://github.com/joshlove007/SHIP/issues/344))
+- [x] Move the Dock spec and pin it from OwnWaters-Dock ([#351](https://github.com/joshlove007/SHIP/pull/351)) [M0]
 - [x] Suite sign-in profile 1.1: renewal with prompt=none ([#347](https://github.com/joshlove007/SHIP/pull/347))
 - [x] Persistent session ticket key and ticket v2 ([#346](https://github.com/joshlove007/SHIP/pull/346))
 - [x] No state changes on GET, and __Host- cookies ([#345](https://github.com/joshlove007/SHIP/pull/345))
