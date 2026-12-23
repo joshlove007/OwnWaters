@@ -1,0 +1,97 @@
+# HomePort todo
+
+Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
+
+## Now (in progress)
+- [ ] Admin API: the rest of the people, groups, homepage, announcements and tabs-by-name routes, an approve-plan CLI command, Via in the audit CSV and one shared tab-saving path
+- [ ] MCP server with plan tools, plus AGENTS.md and llms.txt for agents
+- [ ] Dock 1.2.0: gated docking for apps the host's gate serves ([#187](https://github.com/joshlove007/HomePort/pull/187)) [M0]
+- [ ] Logbook events contract 1.0, generic with Rigging as the first sender ([#184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
+- [ ] Index account identifiers in a UserIdentifiers table, so sign-in lookups don't load every user ([#186](https://github.com/joshlove007/HomePort/pull/186))
+
+## Next (before suite v1)
+- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding
+- [ ] Portal frames: use the gate's "can't be framed" hints in the portal, and fix the Custom and Strict iframe presets
+- [ ] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link [M1]
+- [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential [M1]
+- [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts [M1]
+- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges [M1]
+- [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178)) [M2]
+- [ ] Gated docking for Rigging, with its sections, badges and search in HomePort's menu [M2]
+- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) [M2]
+- [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
+- [ ] Gate pages show Rigging's "reachable another way" flag for each app
+- [ ] Gate split: a matrix of what works over forward auth from any proxy, labels on proxy-only options [M3]
+- [ ] Close the forward-auth gaps: LAN modes, path rules, groups and user lists from any proxy [M3]
+- [ ] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe and redaction [M4]
+- [ ] Logbook alerts: a switch per event kind, "delivered by the app" shown but not re-sent, critical alerts always delivered [M4]
+- [ ] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing [M4]
+- [ ] A `ship` token owner scope, so SHIP can send Logbook events and own items [M4]
+- [ ] Front door only mode: sign-in, access rules and docked apps without the homepage and widgets, chosen at first run
+- [ ] Credential reminders: one link per due credential, one reminder per token, reminders that survive short audit retention (from [#179](https://github.com/joshlove007/HomePort/pull/179))
+- [ ] Entra ID-token-only mode: provider-aware defaults in the user attributes editor (from [#180](https://github.com/joshlove007/HomePort/pull/180))
+- [ ] Gate path mode: whole-segment tab matching in the migration rollback, and more case variants in the access summary (from [#183](https://github.com/joshlove007/HomePort/pull/183))
+- [ ] RSS card: apply xml:base to relative feed links (from [#185](https://github.com/joshlove007/HomePort/pull/185))
+
+## Later (after suite v1)
+- [ ] Dock helper script for third-party apps and a "Test a docked app" page
+- [ ] Prefill the SHIP card's settings from a Dock pairing
+- [ ] Signed webhooks for other HomePort events, after the Logbook
+- [ ] Access rule simulator: "this person, this address" shows what the gate decides
+- [ ] Personal favourites, per-user tab order and group boards
+- [ ] Passkeys for local sign-in and admin step-up
+- [ ] Access requests with owner approval
+- [ ] OpenAPI for the Organizr-compatible routes
+- [ ] Dashboard imports from Homepage, Homarr and Dashy
+- [ ] HomePort's gate as a certificate deploy target for Rigging, designed together
+- [ ] HomePort SSO plugin for Jellyfin: refresh a stale server address on older hand-offs, with the next plugin release
+
+## Waiting on Josh (decisions or reviews)
+- [ ] Approve Dock 1.2.0 gated docking ([#187](https://github.com/joshlove007/HomePort/pull/187))
+- [ ] Approve the Logbook events contract ([#184](https://github.com/joshlove007/HomePort/pull/184)) together with Rigging's Logbook design ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39))
+- [ ] Rename "Gate" to "App access", then rework the page (apps first, a wildcard checklist, import in the side panel, a phone layout)
+- [ ] Multi-domain directories: refuse a `DOMAIN\name` from another domain, or send it to that domain's controller
+- [ ] Should a token with config:apply apply its own Normal-risk plans without approval?
+- [ ] Jackett and Prowlarr "send": Co-Admins and Admins, or Admins only
+- [ ] Organizr parity freeze: confirm it covers invite provisioning and the Plex, Jellyfin, Emby and FTP sign-in backends
+- [ ] Product choices: a WebAuthn package for passkeys, and the UI design for favourites and group boards
+- [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
+
+## Done recently
+- [x] Own-your-data cards: Home Assistant, Immich, Nextcloud, RSS and Vaultwarden ([#185](https://github.com/joshlove007/HomePort/pull/185))
+- [x] Gate path mode: browser-accurate redirects and cookies, honest access summary ([#183](https://github.com/joshlove007/HomePort/pull/183))
+- [x] Announcements: reachable scroll area, seconds kept, clearer list and preview ([#182](https://github.com/joshlove007/HomePort/pull/182))
+- [x] Plex search box, an honest SHIP card and HealthChecks address fixes ([#181](https://github.com/joshlove007/HomePort/pull/181))
+- [x] Sign-in hardening: whole provider sids, limited link pages, Entra ID-token-only mode ([#180](https://github.com/joshlove007/HomePort/pull/180))
+- [x] HomePort's own operations: readiness, metrics, update notices, credential reminders ([#179](https://github.com/joshlove007/HomePort/pull/179))
+- [x] Dock status: SHIP's account status in the Users list and on Account security ([#178](https://github.com/joshlove007/HomePort/pull/178))
+- [x] Shared design tokens, small look-and-feel fixes, Font Awesome 4 names on their old glyphs ([#177](https://github.com/joshlove007/HomePort/pull/177), [#159](https://github.com/joshlove007/HomePort/pull/159))
+- [x] Dock surfaces: SHIP's cards on Account and in the user editor ([#175](https://github.com/joshlove007/HomePort/pull/175))
+- [x] Dock 1.1 groundwork: one app per origin, re-approval in place, accent colour ([#174](https://github.com/joshlove007/HomePort/pull/174))
+- [x] Plans: gate app delete and a clientRef; a switch for identity headers ([#173](https://github.com/joshlove007/HomePort/pull/173))
+- [x] Dock spec: 1.0.1 clarifications and the 1.1.0 draft with surfaces, status and framed passwords per host ([#165](https://github.com/joshlove007/HomePort/pull/165), [#172](https://github.com/joshlove007/HomePort/pull/172))
+- [x] Alerts for public path rules; LAN lists that cover too much are refused ([#171](https://github.com/joshlove007/HomePort/pull/171))
+- [x] Plan-only agent tokens, public app alerts and OIDC hardening ([#170](https://github.com/joshlove007/HomePort/pull/170))
+- [x] Owner-scoped tokens set ownerRef and share their plans across token renewals ([#169](https://github.com/joshlove007/HomePort/pull/169), [#176](https://github.com/joshlove007/HomePort/pull/176))
+- [x] Bar sign-out, a home tile in the launcher, a sign-in check in the tab editor ([#168](https://github.com/joshlove007/HomePort/pull/168))
+- [x] Media server cards checked against real Emby and Jellyfin ([#166](https://github.com/joshlove007/HomePort/pull/166))
+- [x] Agent plans over the API, approved on the plans page ([#164](https://github.com/joshlove007/HomePort/pull/164))
+- [x] Forwarded host headers trusted only where they're needed ([#163](https://github.com/joshlove007/HomePort/pull/163))
+- [x] Identity follow-ups: photo lookups, honest previews and refresh results ([#162](https://github.com/joshlove007/HomePort/pull/162))
+- [x] Docked apps run in the portal, and Docked is an answer in the tab editor ([#158](https://github.com/joshlove007/HomePort/pull/158))
+- [x] Admin API: tabs, categories and groups ([#156](https://github.com/joshlove007/HomePort/pull/156))
+- [x] Jellyfin single sign-on through the gate ([#155](https://github.com/joshlove007/HomePort/pull/155))
+- [x] First-run screen, a sign-in loop fix and admin fixes ([#153](https://github.com/joshlove007/HomePort/pull/153))
+- [x] Backup export and restore hardening, and the pre-restore copy kept ([#152](https://github.com/joshlove007/HomePort/pull/152), [#154](https://github.com/joshlove007/HomePort/pull/154), [#157](https://github.com/joshlove007/HomePort/pull/157))
+- [x] Download client and indexer follow-ups ([#151](https://github.com/joshlove007/HomePort/pull/151))
+- [x] Calmer app failures, a reconnect strip, known refusals open in their own window ([#150](https://github.com/joshlove007/HomePort/pull/150), [#141](https://github.com/joshlove007/HomePort/pull/141))
+- [x] Security alerts: a backup restore alert and review follow-ups ([#149](https://github.com/joshlove007/HomePort/pull/149))
+- [x] HomePort bar v3 and app setup from the tab editor ([#148](https://github.com/joshlove007/HomePort/pull/148))
+- [x] Dock protocol v1, and the host side: find an app's manifest, pair it, prove it can be framed ([#131](https://github.com/joshlove007/HomePort/pull/131), [#146](https://github.com/joshlove007/HomePort/pull/146))
+- [x] Single sign-on ready for SHIP as the identity provider, plus a Forgot username link ([#145](https://github.com/joshlove007/HomePort/pull/145), [#147](https://github.com/joshlove007/HomePort/pull/147))
+- [x] Time zone data in the Docker image ([#144](https://github.com/joshlove007/HomePort/pull/144))
+- [x] Gate as the edge: open mode, timeouts, unknown hosts, access log, gate admin API, wildcard docs ([#142](https://github.com/joshlove007/HomePort/pull/142), [#160](https://github.com/joshlove007/HomePort/pull/160))
+- [x] Admin API foundation: agent auth, scopes, tokens, setup, idempotency and problem details ([#139](https://github.com/joshlove007/HomePort/pull/139), [#161](https://github.com/joshlove007/HomePort/pull/161))
+- [x] Sign-in cookie kept on HomePort's own host, plus isolation headers ([#133](https://github.com/joshlove007/HomePort/pull/133))
+- [x] Optional SHIP status card on the homepage ([#130](https://github.com/joshlove007/HomePort/pull/130))
+- [x] HomePort bar v2: app launcher, top bar and one-click app addresses ([#129](https://github.com/joshlove007/HomePort/pull/129), [#137](https://github.com/joshlove007/HomePort/pull/137))
