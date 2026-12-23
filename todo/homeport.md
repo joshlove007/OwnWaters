@@ -5,7 +5,6 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 ## Now (in progress)
 - [ ] Admin API: the rest of the people, groups, homepage, announcements and tabs-by-name routes, an approve-plan CLI command, Via in the audit CSV and one shared tab-saving path
 - [ ] MCP server with plan tools, plus AGENTS.md and llms.txt for agents
-- [ ] Dock 1.2.0: gated docking for apps the host's gate serves ([#187](https://github.com/joshlove007/HomePort/pull/187)) [M0]
 - [ ] Logbook events contract 1.0, generic with Rigging as the first sender ([#184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
 - [ ] Index account identifiers in a UserIdentifiers table, so sign-in lookups don't load every user ([#186](https://github.com/joshlove007/HomePort/pull/186))
 
@@ -47,8 +46,6 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] HomePort SSO plugin for Jellyfin: refresh a stale server address on older hand-offs, with the next plugin release
 
 ## Waiting on Josh (decisions or reviews)
-- [ ] Approve Dock 1.2.0 gated docking ([#187](https://github.com/joshlove007/HomePort/pull/187))
-- [ ] Approve the Logbook events contract ([#184](https://github.com/joshlove007/HomePort/pull/184)) together with Rigging's Logbook design ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39))
 - [ ] Rename "Gate" to "App access", then rework the page (apps first, a wildcard checklist, import in the side panel, a phone layout)
 - [ ] Multi-domain directories: refuse a `DOMAIN\name` from another domain, or send it to that domain's controller
 - [ ] Should a token with config:apply apply its own Normal-risk plans without approval?
@@ -58,6 +55,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
 
 ## Done recently
+- [x] Dock 1.2.0: gated docking for apps the host's gate serves ([#187](https://github.com/joshlove007/HomePort/pull/187)) [M0]
 - [x] Own-your-data cards: Home Assistant, Immich, Nextcloud, RSS and Vaultwarden ([#185](https://github.com/joshlove007/HomePort/pull/185))
 - [x] Gate path mode: browser-accurate redirects and cookies, honest access summary ([#183](https://github.com/joshlove007/HomePort/pull/183))
 - [x] Announcements: reachable scroll area, seconds kept, clearer list and preview ([#182](https://github.com/joshlove007/HomePort/pull/182))

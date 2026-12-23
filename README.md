@@ -13,7 +13,7 @@ cloud. Each app works on its own. Together they feel like one product.
 |---|---|---|
 | **HomePort** | The front door: portal, launcher and search, a reverse-proxy gate with access rules, alerts and the Logbook, and the host that docks the other apps | [joshlove007/HomePort](https://github.com/joshlove007/HomePort) |
 | **SHIP** | Identity: directory self-service, an admin console and helpdesk, two-factor and recovery, and (planned) the suite's sign-in provider | [joshlove007/SHIP](https://github.com/joshlove007/SHIP) |
-| **Rigging** | The wiring: discovery, exposure audit, DNS and certificates, routes and sign-in clients as approved plans, per-app networks | [joshlove007/Rigging](https://github.com/joshlove007/Rigging) |
+| **Rigging** | Sets up your cloud and keeps it running: one-click installs from its Library, names, certificates, sign-in and network setup, health and updates. The place to start | [joshlove007/Rigging](https://github.com/joshlove007/Rigging) |
 
 The things specialist tools already do well stay with them: container managers (Arcane first, others through adapters),
 password vaults, photo and file apps. OwnWaters wires them in.
@@ -33,9 +33,10 @@ This repo holds the suite-level docs only. No app code lives here.
 | [Todo lists](todo/README.md) | What each app is doing now, next and later, with checkboxes |
 | [Branding](docs/branding/README.md) | The family name, mark and words |
 
-The Dock protocol (how an app docks into HomePort) will live in
-[joshlove007/OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock). Until it moves, the canonical copy is in
-HomePort's [`docs/dock/`](https://github.com/joshlove007/HomePort/tree/main/docs/dock).
+Rigging's app catalog lives in [joshlove007/OwnWaters-Library](https://github.com/joshlove007/OwnWaters-Library).
+
+The Dock protocol (how an app docks into HomePort) lives in
+[joshlove007/OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock).
 
 ## Licence
 

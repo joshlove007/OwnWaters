@@ -3,6 +3,7 @@
 ## Now (in progress)
 - [ ] Account and password pages inside a trusted portal, with a click guard and step-up ([#343](https://github.com/joshlove007/SHIP/pull/343)) [M2]
 - [ ] Release 1.2: framed account pages, persistent sessions, __Host- cookies, Dock 1.1.0 manifest [M2]
+- [ ] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims (core first) [M1]
 
 ## Next (before suite v1)
 - [ ] Dock surfaces: profile, security and admin user cards for a portal's own pages (Dock 1.1) [M2]
@@ -11,7 +12,6 @@
 - [ ] Say "signed in as someone else" when the portal's person differs ([#341](https://github.com/joshlove007/SHIP/issues/341)) [M2]
 - [ ] Don't drop the first status messages when many portals are paired ([#337](https://github.com/joshlove007/SHIP/issues/337)) [M2]
 - [ ] Opt-in silent Microsoft sign-in when opened from a portal [M1]
-- [ ] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims [M1]
 - [ ] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]

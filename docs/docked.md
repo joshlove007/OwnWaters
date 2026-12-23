@@ -39,7 +39,7 @@ standalone keeps working when it's docked; the docked version just shows up insi
 | Sign-in | Local admins with TOTP; Entra, then SHIP | Same | Same, behind HomePort's gate (Admins) |
 | Apps, Hosts, Plans pages | At rigging.example.com | Same, now with HomePort's routes, tabs and health | **Sections in HomePort's nav** |
 | Discovery and exposure audit | Yes | Yes, matched to HomePort's gate apps and tabs | Plus the **"reachable another way" flag on HomePort's gate pages** |
-| Wire this app | Needs a router: not available until Rigging's built-in route exists | Yes: HomePort's part is a HomePort plan | **Opens in place from HomePort's Add app** (a `rigging.wire` surface) |
+| Install and wire an app (Library, Wire this app) | Yes, through your proxy, or Caddy that Rigging deploys when you have none | Yes: HomePort's part is a HomePort plan | **Opens in place from HomePort's Add app** (a `rigging.wire` surface) |
 | DNS and certificate status | On Rigging's Apps page | Same | **Next to HomePort's probe in the tab editor** (status read) |
 | Health | Its own HTTP probes plus container health | HomePort's per-route health replaces its probes; container health stays | Container health on HomePort's health page |
 | Alerts | Its own email and webhook | Routine ones through HomePort, with a per-event fallback ("Logbook didn't confirm"); exceptions A and B still go out from Rigging too | Same |

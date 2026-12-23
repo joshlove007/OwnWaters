@@ -31,7 +31,7 @@ Status: **Decided** (a suite decision, in [decisions.md](decisions.md)), **Agree
 
 | Feature | Owner | Standalone copies | How the copy steps aside | Status |
 |---|---|---|---|---|
-| Portal, tabs, launcher, homepage, widgets, Ctrl+K | HomePort | SHIP's Home tiles | Hidden when SHIP is docked | Agreed |
+| Portal, tabs, launcher, homepage, widgets, Ctrl+K | HomePort (a "front door only" mode hides the homepage and widgets) | SHIP's Home tiles | Hidden when SHIP is docked | Agreed |
 | Search across apps | HomePort (Dock search) | Each app's own search | Docked: Ctrl+K in any app opens HomePort's | Agreed |
 | Account pages (profile, security) | HomePort's page; SHIP fills it with surfaces when docked | SHIP's `/me` | Docked: SHIP's cards appear inside HomePort's Account pages | Agreed (Dock 1.1.0) |
 | User admin | HomePort for its users; SHIP for directory users | SHIP's console | Docked: SHIP's `admin.user` surface inside HomePort's Users editor | Agreed (Dock 1.1.0) |
@@ -43,20 +43,25 @@ Status: **Decided** (a suite decision, in [decisions.md](decisions.md)), **Agree
 
 | Feature | Owner | Standalone copies | How the copy steps aside | Status |
 |---|---|---|---|---|
-| Gate (reverse proxy, access rules, timeouts, framing, bar) | HomePort | Rigging's built-in route (Caddy), after v1 | Handover by a HomePort plan; Rigging stops serving once HomePort reports `served`. Never two proxies for one name | Decided |
+| Access rules (who gets in), enforced in HomePort's proxy or by forward auth from any proxy | HomePort | A third-party gate (Authelia, authentik, oauth2-proxy, Pomerium) that the user chose, wired by Rigging | For apps on a third-party gate, HomePort steps aside (no gate app; the tab just links) | Decided |
+| Proxy (routes and TLS): HomePort's built-in proxy, Caddy, Traefik, NPM, nginx, DSM, Cloudflare Tunnel | Whichever the user runs; Rigging writes routes through adapters | Rigging deploys Caddy (no sign-in of its own) when there's none | Handover by plan; never two proxies for one name | Decided |
+| Gate extras (framing, the HomePort bar, SSO hand-offs, maintenance pages) | HomePort, only when it is the proxy | none | n/a | Decided |
 | Forward auth for other proxies, read-only proxy exports | HomePort | none | n/a | Decided |
 | Writing to other proxies (DSM, Caddy, Traefik, NPM) | Rigging | none | n/a | Decided |
 | App address on the gate (one-click subdomain or path) | HomePort | none | n/a | Decided |
 | Wildcard and app-name probe | HomePort (self-check) | n/a | With Rigging, HomePort also shows Rigging's DNS and certificate status | Decided |
 | DNS records | Rigging | none | n/a | Decided |
-| Certificates (watch now, ACME later) and expiry alerts | Rigging | HomePort shows what its probe saw | Only Rigging alerts | Decided |
+| Certificates: issue, renew, deploy, expiry alerts | Rigging | HomePort shows what its probe saw | Only Rigging alerts | Decided |
 | Edge and access-rule importers (DSM, Traefik, NPM, Caddy, platforms first) | Rigging | HomePort imports its own `homeport-gate` files | n/a | Decided |
 | Per-app networks and isolation | Rigging | none | n/a | Decided |
 | Exposure audit (side doors, risky mounts, public-address networks) | Rigging | none | HomePort's gate pages show Rigging's "reachable another way" flag | Decided |
 | Host firewall rule for Docker before Engine 28 | Rigging generates and verifies; an admin applies | none | n/a | Decided |
 | "Never proxy" list | HomePort | Rigging's protect list | Rigging mirrors HomePort's | Agreed |
 | Wire this app, Unwire | Rigging | none | Docked: opens in place from HomePort's Add app | Decided |
-| Recipes and the app catalog | Rigging (wiring hints) | none | Installs go to the container manager | Decided |
+| Library (app catalog) and one-click installs, admins only | Rigging orchestrates; the container manager executes. Catalog in [OwnWaters-Library](https://github.com/joshlove007/OwnWaters-Library) | Rigging's plain Docker deploy when no manager is connected | Deploys go through the manager once one is connected | Decided |
+| Network gear (audit; port forwards by approved plan; firewall, VLAN and DHCP writes later) | Rigging (UniFi first) | none | n/a | Decided |
+| Renewal calendar and secret rotation | Rigging | Each app rotates its own internal keys | n/a | Decided |
+| Suite bootstrap (first install of HomePort, SHIP, domain, certificate, router) | Rigging | Each app's own installer | n/a | Decided |
 | Quarantine | Rigging plan class; HomePort and SHIP approve their parts | none | n/a | Decided |
 
 ## Operations
@@ -73,7 +78,8 @@ Status: **Decided** (a suite decision, in [decisions.md](decisions.md)), **Agree
 | Drift in an app's own config | Each app (HomePort's "an app was made public" alerts and so on) | n/a | n/a | Decided |
 | App data backups | The container manager runs them; Rigging reports coverage and may trigger one by plan | none | n/a | Decided |
 | Suite app backups | Each app backs up itself | n/a | n/a | Decided |
-| Container updates, logs, shells, stacks | Container manager (Arcane first) | none | n/a | Decided |
+| Update policy (when, backup first, health check after, roll back) | Rigging | The manager's own auto-update | Off in the manager for apps under Rigging's policy | Decided |
+| Container update mechanics, logs, shells, stacks | Container manager (Arcane first) | none | n/a | Decided |
 | Usage view (disk, CPU, memory per app) | Rigging (from Docker or the manager) | none | HomePort shows it | Proposed, later |
 | Bell and Web Push | HomePort | none | n/a | Proposed |
 | Syslog and metrics | Each app for itself | n/a | n/a | Agreed |

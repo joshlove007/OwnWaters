@@ -28,11 +28,11 @@ flowchart LR
 
 | Milestone | Done when | Blocked by |
 |---|---|---|
-| **M0 Contracts settled** | Dock 1.2.0 (gated docking) merged; the Logbook events contract (C5) merged; Rigging's design PRs #38, #39 and #40 approved; the Dock spec in OwnWaters-Dock | Reviews; HomePort and Rigging drafts |
+| **M0 Contracts settled** | Dock 1.2.0 (gated docking) merged; the Logbook events contract (C5) merged; Rigging's design PRs [Rigging #38](https://github.com/joshlove007/Rigging/pull/38), [Rigging #39](https://github.com/joshlove007/Rigging/pull/39) and [Rigging #40](https://github.com/joshlove007/Rigging/pull/40) merged; the Dock spec in OwnWaters-Dock | Reviews; HomePort and Rigging drafts |
 | **M1 One sign-in** | SHIP's provider live (ticket v2, the provider, back-channel logout); HomePort "Sign in with SHIP" with LDAP off; Rigging signs in through SHIP | SHIP 1.2, then ticket v2; HomePort's sign-in profile conformance (C10) |
 | **M2 One product** | SHIP surfaces and status in HomePort's Account and Users pages; Rigging docked with its sections, badges, search, the `rigging.wire` surface from Add app, and its DNS, certificate and exposure status in HomePort's pages | M1 (so frames are already signed in); Dock 1.2.0 in HomePort and Rigging; SHIP surfaces |
-| **M3 Wire one app** | Rigging v1 done per #38 | HomePort HP-1, HP-2, HP-6 released; Rigging sign-in; Rigging's host firewall rule check (for Docker older than Engine 28) |
-| **M4 One Logbook** | HomePort's intake live; Rigging and SHIP sending; their own alert delivery stepped aside | C5 merged; HomePort's intake; Rigging's source (#39); SHIP's events out |
+| **M3 Wire one app** | Rigging v1 done per [Rigging #38](https://github.com/joshlove007/Rigging/pull/38) | HomePort's plan support for deleting a gate app, a client reference on plans and a per-app identity-headers switch, released; Rigging sign-in; Rigging's host firewall rule check (for Docker older than Engine 28) |
+| **M4 One Logbook** | HomePort's intake live; Rigging and SHIP sending; their own alert delivery stepped aside | C5 merged; HomePort's intake; Rigging's source ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39)); SHIP's events out |
 
 ## Order inside each app
 
@@ -42,7 +42,9 @@ flowchart LR
 3. Design tokens v1.1.
 4. Sign-in profile conformance, then "Sign in with SHIP" when the provider is live; LDAP off.
 5. Surfaces for SHIP; status reads and the "reachable another way" flag for Rigging; Add app opens `rigging.wire`.
-6. After v1: the health page, a bell and Web Push.
+6. "Front door only" mode, chosen at first run or by Rigging's bootstrap, and a matrix of which access features work
+   over forward auth from any proxy (gaps closed where possible).
+7. After v1: the health page, a bell and Web Push.
 
 **SHIP**
 1. SHIP 1.2: framed account pages (Dock 1.1.0 §12.2) and the rest of 1.1.0.
@@ -53,13 +55,18 @@ flowchart LR
 6. After v1: client registration by plan, plan approvals, agent access, a Linux broker (Samba AD, OpenLDAP).
 
 **Rigging**
-1. Sign-in (#40): Entra first, SHIP when M1 lands.
-2. v1 Wire this app (#38).
-3. Logbook source (#39, against C5).
+1. Sign-in ([Rigging #40](https://github.com/joshlove007/Rigging/pull/40), merged; building): Entra first, SHIP when M1 lands.
+2. v1 Wire this app ([Rigging #38](https://github.com/joshlove007/Rigging/pull/38)).
+3. Logbook source ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39), against C5).
 4. Dock 1.2.0 app side and the `rigging.wire` surface.
-5. After v1: a Viewer role and standalone alerts, importers wave 1 (DSM, Traefik, NPM, Caddy, platform migration),
-   container-manager adapters (Arcane first) with backup coverage, the built-in route, recipes for new apps,
-   quarantine.
+5. Alongside, without slowing v1: the Library design ([Rigging #50](https://github.com/joshlove007/Rigging/pull/50)) and its catalog repo, and the design of proxy
+   adapters with forward auth to HomePort and of third-party gates ([Rigging #49](https://github.com/joshlove007/Rigging/issues/49)).
+6. After v1, in order: the Library and one-click installs through Arcane (about 14 curated recipes) plus the
+   standalone path; certificate issue and renewal and a renewal calendar for secrets; network gear (UniFi audit and
+   port forwards); update policy with standing approvals for routine upkeep; suite bootstrap. Also: a Viewer role and
+   standalone alerts, proxy adapters with forward auth and third-party gates (most popular first), importers wave 1,
+   more container managers, DNS hosts and routers (the top three to five of each,
+   one at a time), quarantine.
 
 **Container manager (third party)**
 - Nothing on the critical path. Its own automation, notifications and auto-heal stay off on suite hosts, so alerts
@@ -67,7 +74,7 @@ flowchart LR
 
 ## After suite v1
 
-1. **Add an app, add a person:** new apps from recipes through the container manager, SHIP's "add a person" flow, a
+1. **Add an app, add a person:** Rigging's Library, SHIP's "add a person" flow, a
    bell and Web Push, the health page, backup coverage and triggered backups, importers wave 1, passkeys, quarantine.
 2. **Own your Azure** (small business): conditional access, delegated admin across the suite, more container managers,
    multi-host agents, Kubernetes (read and wire first), audit export, a one-file suite install, SHIP's Linux broker for
