@@ -15,7 +15,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts [M1]
 - [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges [M1]
 - [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178)) [M2]
-- [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu ([#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203), in progress) [M2]
+- [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu (host PRs [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203) merged; end-to-end still open) [M2]
 - [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app
