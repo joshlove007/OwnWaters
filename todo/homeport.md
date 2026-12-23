@@ -3,7 +3,6 @@
 Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 
 ## Now (in progress)
-- [ ] MCP server with plan tools, plus AGENTS.md and llms.txt for agents ([#204](https://github.com/joshlove007/HomePort/pull/204), in progress)
 
 ## Next (before suite v1)
 - [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); remaining pass in progress)
@@ -20,15 +19,10 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app
 - [ ] Forward-auth follow-ups: health checks and per-app decision logs for apps behind another proxy, `app=` on the Organizr-compatible routes, and an opt-in maintenance response for Traefik and Caddy (from [#192](https://github.com/joshlove007/HomePort/pull/192))
-- [ ] Tab editor: mark gate bar edits as unsaved, and reset a new tab's ID after a rejected save (from [#129](https://github.com/joshlove007/HomePort/pull/129))
 - [ ] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe and redaction [M4]
 - [ ] Logbook alerts: a switch per event kind, "delivered by the app" shown but not re-sent, critical alerts always delivered [M4]
 - [ ] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing [M4]
 - [ ] A `ship` token owner scope, so SHIP can send Logbook events and own items [M4]
-- [ ] Credential reminders: one link per due credential, one reminder per token, reminders that survive short audit retention (from [#179](https://github.com/joshlove007/HomePort/pull/179))
-- [ ] Entra ID-token-only mode: provider-aware defaults in the user attributes editor (from [#180](https://github.com/joshlove007/HomePort/pull/180))
-- [ ] Gate path mode: whole-segment tab matching in the migration rollback, and more case variants in the access summary (from [#183](https://github.com/joshlove007/HomePort/pull/183))
-- [ ] RSS card: apply xml:base to relative feed links (from [#185](https://github.com/joshlove007/HomePort/pull/185))
 
 ## Later (after suite v1)
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
@@ -54,6 +48,12 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
 
 ## Done recently
+- [x] MCP server with plan tools, plus AGENTS.md and llms.txt for agents ([#204](https://github.com/joshlove007/HomePort/pull/204))
+- [x] Tab editor: gate bar edits marked as unsaved, and a new tab's ID reset after a rejected save ([#214](https://github.com/joshlove007/HomePort/pull/214))
+- [x] Credential reminders: one link per due credential, one reminder per token, and reminders that survive short audit retention ([#215](https://github.com/joshlove007/HomePort/pull/215))
+- [x] Entra ID-token-only mode: provider-aware defaults in the user attributes editor ([#218](https://github.com/joshlove007/HomePort/pull/218))
+- [x] Gate path mode: whole-segment tab matching in the migration rollback, and more case variants in the access summary ([#218](https://github.com/joshlove007/HomePort/pull/218))
+- [x] RSS card: xml:base applied to relative feed links ([#218](https://github.com/joshlove007/HomePort/pull/218))
 - [x] Admin API: people and group writes, homepage and announcements, tabs by name, frame checks and reachability; shared tab saving, `admin approve-plan` and Via in audit CSV and app-address changes ([#188](https://github.com/joshlove007/HomePort/pull/188), [#196](https://github.com/joshlove007/HomePort/pull/196), [#198](https://github.com/joshlove007/HomePort/pull/198), [#202](https://github.com/joshlove007/HomePort/pull/202))
 - [x] Late review fixes for the admin API, Dock and Jellyfin, gate and app cards ([#194](https://github.com/joshlove007/HomePort/pull/194), [#197](https://github.com/joshlove007/HomePort/pull/197), [#200](https://github.com/joshlove007/HomePort/pull/200), [#201](https://github.com/joshlove007/HomePort/pull/201))
 - [x] Logbook events contract 1.0, generic for any sender with Rigging first ([#184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
