@@ -3,10 +3,8 @@
 Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 
 ## Now (in progress)
-- [ ] Admin API: the rest of the people, groups, homepage, announcements and tabs-by-name routes, an approve-plan CLI command, Via in the audit CSV and one shared tab-saving path
+- [ ] Admin API: the rest of the people, groups, homepage, announcements and tabs-by-name routes, an approve-plan CLI command, Via in the audit CSV and one shared tab-saving path ([#188](https://github.com/joshlove007/HomePort/pull/188))
 - [ ] MCP server with plan tools, plus AGENTS.md and llms.txt for agents
-- [ ] Logbook events contract 1.0, generic with Rigging as the first sender ([#184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
-- [ ] Index account identifiers in a UserIdentifiers table, so sign-in lookups don't load every user ([#186](https://github.com/joshlove007/HomePort/pull/186))
 
 ## Next (before suite v1)
 - [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding
@@ -16,17 +14,15 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts [M1]
 - [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges [M1]
 - [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178)) [M2]
-- [ ] Gated docking for Rigging, with its sections, badges and search in HomePort's menu [M2]
+- [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu [M2]
 - [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app
-- [ ] Gate split: a matrix of what works over forward auth from any proxy, labels on proxy-only options [M3]
-- [ ] Close the forward-auth gaps: LAN modes, path rules, groups and user lists from any proxy [M3]
+- [ ] Forward-auth follow-ups: health checks and per-app decision logs for apps behind another proxy, `app=` on the Organizr-compatible routes (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 - [ ] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe and redaction [M4]
 - [ ] Logbook alerts: a switch per event kind, "delivered by the app" shown but not re-sent, critical alerts always delivered [M4]
 - [ ] API tokens: an Extend action (audited, two-factor for high-risk tokens), so Logbook senders don't need re-pairing [M4]
 - [ ] A `ship` token owner scope, so SHIP can send Logbook events and own items [M4]
-- [ ] Front door only mode: sign-in, access rules and docked apps without the homepage and widgets, chosen at first run
 - [ ] Credential reminders: one link per due credential, one reminder per token, reminders that survive short audit retention (from [#179](https://github.com/joshlove007/HomePort/pull/179))
 - [ ] Entra ID-token-only mode: provider-aware defaults in the user attributes editor (from [#180](https://github.com/joshlove007/HomePort/pull/180))
 - [ ] Gate path mode: whole-segment tab matching in the migration rollback, and more case variants in the access summary (from [#183](https://github.com/joshlove007/HomePort/pull/183))
@@ -55,6 +51,11 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
 
 ## Done recently
+- [x] Logbook events contract 1.0, generic for any sender with Rigging first ([#184](https://github.com/joshlove007/HomePort/pull/184)) [M0]
+- [x] Dock spec 1.2.0 moved unchanged to [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock) ([#190](https://github.com/joshlove007/HomePort/pull/190)), then the 1.2.1 editorial fix ([OwnWaters-Dock #2](https://github.com/joshlove007/OwnWaters-Dock/pull/2)) [M0]
+- [x] Gate split: app rules over forward auth from any proxy, proxy-only labels and the matrix ([#192](https://github.com/joshlove007/HomePort/pull/192)) [M3]
+- [x] Front door only mode: sign-in, access rules and docked apps without the homepage, chosen at first run ([#189](https://github.com/joshlove007/HomePort/pull/189))
+- [x] Account identifiers indexed in a UserIdentifiers table, so sign-in lookups don't load every user ([#186](https://github.com/joshlove007/HomePort/pull/186))
 - [x] Dock 1.2.0: gated docking for apps the host's gate serves ([#187](https://github.com/joshlove007/HomePort/pull/187)) [M0]
 - [x] Own-your-data cards: Home Assistant, Immich, Nextcloud, RSS and Vaultwarden ([#185](https://github.com/joshlove007/HomePort/pull/185))
 - [x] Gate path mode: browser-accurate redirects and cookies, honest access summary ([#183](https://github.com/joshlove007/HomePort/pull/183))
