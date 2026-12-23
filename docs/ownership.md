@@ -45,7 +45,7 @@ Status: **Decided** (a suite decision, in [decisions.md](decisions.md)), **Agree
 |---|---|---|---|---|
 | Access rules (who gets in), enforced in HomePort's proxy or by forward auth from any proxy | HomePort | A third-party gate (Authelia, authentik, oauth2-proxy, Pomerium) that the user chose, wired by Rigging | For apps on a third-party gate, HomePort steps aside (no gate app; the tab just links) | Decided |
 | Proxy (routes and TLS): HomePort's built-in proxy, Caddy, Traefik, NPM, nginx, DSM, Cloudflare Tunnel | Whichever the user runs; Rigging writes routes through adapters | Rigging deploys Caddy (no sign-in of its own) when there's none | Handover by plan; never two proxies for one name | Decided |
-| Gate extras (framing, the HomePort bar, SSO hand-offs, maintenance pages) | HomePort, only when it is the proxy | none | n/a | Decided |
+| Gate extras (framing, the HomePort bar, maintenance pages) | HomePort, only when it is the proxy | none | n/a | Decided |
 | Forward auth for other proxies, read-only proxy exports | HomePort | none | n/a | Decided |
 | Writing to other proxies (DSM, Caddy, Traefik, NPM) | Rigging | none | n/a | Decided |
 | App address on the gate (one-click subdomain or path) | HomePort | none | n/a | Decided |
