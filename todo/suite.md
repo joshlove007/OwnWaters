@@ -18,7 +18,7 @@ The shared docs and contracts in this repo.
 - [ ] An OwnWaters GitHub organization for the family
 
 ## Waiting on a decision
-- [ ] Whether SHIP's read-only agent access comes before its sign-in provider (the roadmap says provider first)
+- (none)
 
 ## Done recently
 - [x] Repo names in links: OwnWaters and OwnWaters-Dock ([#1](https://github.com/joshlove007/OwnWaters/pull/1))

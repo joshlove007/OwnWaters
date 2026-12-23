@@ -30,7 +30,6 @@
 - [ ] Linux broker for Samba AD and OpenLDAP ([#322](https://github.com/joshlove007/SHIP/issues/322))
 
 ## Waiting on Josh (decisions or reviews)
-- [ ] Whether read-only agent access comes before the OpenID Connect provider
 - [ ] Upload the social preview image in the repo settings
 
 ## Done recently
