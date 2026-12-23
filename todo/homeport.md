@@ -5,7 +5,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 ## Now (in progress)
 
 ## Next (before suite v1)
-- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); remaining pass in progress)
+- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); unlabelled controls fixed in [#245](https://github.com/joshlove007/HomePort/pull/245); remaining pass in progress)
 - [ ] Front door only: consider tiles for gated apps without tabs (preference hidden in [#213](https://github.com/joshlove007/HomePort/pull/213); portal-mode API in [#212](https://github.com/joshlove007/HomePort/pull/212), both merged; from [#189](https://github.com/joshlove007/HomePort/pull/189))
 - [ ] Admin API: settings and secrets (WP2); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
 - [ ] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link [M1]
@@ -20,14 +20,11 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 
 ## Later (after suite v1)
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
-- [ ] Prefill the SHIP card's settings from a Dock pairing
 - [ ] Signed webhooks for other HomePort events, after the Logbook
 - [ ] Personal favourites, per-user tab order and group boards
 - [ ] App status dots on tabs and launcher tiles, coordinated with Rigging's wired status
 - [ ] Passkeys for local sign-in and admin step-up
 - [ ] Access requests with owner approval
-- [ ] OpenAPI for the Organizr-compatible routes
-- [ ] Dashboard imports from Homepage, Homarr and Dashy
 - [ ] HomePort's gate as a certificate deploy target for Rigging, designed together
 - [ ] HomePort SSO plugin for Jellyfin: refresh a stale server address on older hand-offs, with the next plugin release
 
@@ -42,6 +39,12 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] LDAP "both": a saved copy of an old directory password no longer signs anyone in when the directory refuses it, and promotions don't keep one ([#240](https://github.com/joshlove007/HomePort/pull/240))
+- [x] Logbook: shared test vectors for senders ([#242](https://github.com/joshlove007/HomePort/pull/242)) and entry retention, 365 days by default ([#243](https://github.com/joshlove007/HomePort/pull/243)) [M4]
+- [x] Flaky tests with short hang limits fixed ([#241](https://github.com/joshlove007/HomePort/pull/241))
+- [x] Prefill the SHIP card's settings from a Dock pairing ([#244](https://github.com/joshlove007/HomePort/pull/244))
+- [x] OpenAPI for the Organizr-compatible routes ([#246](https://github.com/joshlove007/HomePort/pull/246))
+- [x] Dashboard imports from Homepage, Homarr and Dashy ([#247](https://github.com/joshlove007/HomePort/pull/247))
 - [x] Access rule simulator: "this person, this address" shows what the gate decides ([#239](https://github.com/joshlove007/HomePort/pull/239))
 - [x] Forward-auth follow-ups for apps behind another proxy: health checks, per-app decision logs, and an opt-in maintenance response for Traefik and Caddy ([#235](https://github.com/joshlove007/HomePort/pull/235), [#237](https://github.com/joshlove007/HomePort/pull/237), [#238](https://github.com/joshlove007/HomePort/pull/238))
 - [x] Logbook intake: signed events with the key pinned at pairing, a logbook:write token, dedupe, redaction, source approval, key rotation and a silence warning ([#228](https://github.com/joshlove007/HomePort/pull/228), [#230](https://github.com/joshlove007/HomePort/pull/230), [#231](https://github.com/joshlove007/HomePort/pull/231), [#233](https://github.com/joshlove007/HomePort/pull/233), [#236](https://github.com/joshlove007/HomePort/pull/236)) [M4]
