@@ -32,7 +32,7 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 | C20 | **Adapters**: container managers (declared capabilities), importers, proxies, third-party gates, DNS, certificates, network gear | Rigging | none yet | Rigging issues [#43](https://github.com/joshlove007/Rigging/issues/43), [#44](https://github.com/joshlove007/Rigging/issues/44), [#49](https://github.com/joshlove007/Rigging/issues/49) | Arcane first | Plan |
 | C21 | **Container manager reading path** (Rigging reads Docker itself; the manager only as a delegated adapter; HomePort reads Rigging, never the manager) | Suite (rule) | n/a | [ownership.md](ownership.md) | Rigging, HomePort | Decided |
 | C22 | **Portal mode** (`portal.mode`: full or front door), set at first run or through the setup API | HomePort | plan | HomePort docs, when built | Rigging bootstrap | Plan |
-| C23 | **Trusted Rigging writes** (apply without approval) | HomePort | v1; [HomePort #254](https://github.com/joshlove007/HomePort/pull/254) | HomePort `docs/admin-api.md#apply-without-approval` | Rigging service token | Draft; suite sign-off given 2026-12-29 |
+| C23 | **Trusted Rigging writes** (apply without approval) | HomePort | v1; [HomePort #254](https://github.com/joshlove007/HomePort/pull/254) | HomePort `docs/admin-api.md#apply-without-approval` | Rigging service token | Merged (d63fc78); suite sign-off given 2026-12-29; image published, not yet deployed when reported |
 
 ### C23: trusted Rigging writes
 
@@ -43,10 +43,16 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
   gate apps/imports (`gate:write` still required), including High-risk changes to those owned items. Other scopes
   and the ordinary owner check remain in force.
 - The token still cannot change gate-wide settings or import LAN networks, apps that receive HomePort's cookie or
-  use a local backend, Dock pairing restores, tab/category order, homepage or announcements. New or changed hostnames
-  must be within a configured HomePort domain and must not be an additional HomePort host, a forward-auth host, or
-  a host another owner's tab opens. These paths still need approval (`auth.scope` or `auth.high-risk`), or fail the
-  owner check (`owner.not-yours`). The docs warn that forward-auth names must be listed to protect them.
+  use a local backend, hosts on the forward-auth list, Jellyfin's sign-on host, hosts with a Dock pairing, or a host
+  a templated tab address could open. It also cannot restore a Dock pairing, show a tab with an active pairing to
+  more people, or change tab/category order, homepage or announcements. Without `config:apply`, it cannot set a
+  tab address with variables, show a variable-address tab to more people, switch off a tab's Dock pairing (including
+  turning that tab off), or delete a category holding tabs that aren't Rigging's. New or changed hostnames must be
+  within a configured HomePort domain and not an additional HomePort host or a host another owner's tab could open.
+  These paths still need approval (`auth.scope` or `auth.high-risk`), or fail the owner check (`owner.not-yours`).
+  The docs warn that forward-auth names must be listed to protect them.
+- HomePort also refuses loopback and link-local backends at connection time unless the app explicitly allows a
+  local backend.
 - Every trusted write is audited as `apitoken.trusted-apply` and raises the `trusted-change` security alert. Rigging
   can try a direct call and fall back to a plan when refused. No new scope; existing tokens and plans are unchanged.
 
