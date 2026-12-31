@@ -14,6 +14,8 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <Authors>Josh Lovelace</Authors>
     <Product>OwnWaters</Product>
+    <!-- The library release; the git tag is lib-v<this>. Bump it and CHANGELOG.md together. -->
+    <Version>0.1.1</Version>
     <Copyright>Copyright (c) Josh Lovelace</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/joshlove007/OwnWaters</RepositoryUrl>

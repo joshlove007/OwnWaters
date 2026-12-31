@@ -1,0 +1,22 @@
+# Changelog
+
+The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
+what each release is for.
+
+## 0.1.1
+
+- `DropZone` takes several files at once with `Multiple`. `OnChange` then gets them all, and only when there is at
+  least one. With `Multiple` off it works as before.
+- `OwnWatersTheme` puts menus, lists and calendars over the app bar (popover z-index 1310), so the header can't cover
+  them near the top of a small screen.
+- The sign-in frame's CSS adds the page title style, phone sizes (480px and narrower) and no transitions when the
+  visitor asks for reduced motion.
+- An empty `Directory.Build.targets` at the root, so an app's own targets file doesn't reach the library's projects
+  when it is a submodule.
+- ICU is on (`InvariantGlobalization` off), as in HomePort.
+
+## 0.1.0
+
+- `OwnWaters.UI`: the token theme and `ownwaters.css`, the status chip, System / Light / Dark with the browser colour,
+  the sign-in frame, the empty state and the drop zone.
+- The shared design tokens (C15) move to `docs/branding/tokens.md`.
