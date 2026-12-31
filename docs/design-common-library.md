@@ -106,9 +106,14 @@ and addresses, and `Serializable` transactions meaning `BEGIN IMMEDIATE` for the
 Admin and sign-in link checks. The library's tests run on a real SQLite file, not an in-memory provider, so those
 rules are tested as they run in the apps.
 
-`InvariantGlobalization` is on in both apps (HomePort's `Directory.Build.props` sets it off, but `HomePort.Web.csproj`
-turns it back on). It's an app setting, and the library's tests run with it on, so nothing in the library depends on
-culture data.
+**Globalization: ICU on.** HomePort has run with ICU (`InvariantGlobalization` off) since its #339, because names
+with accents didn't compare correctly without it. The library and its tests run the same way. Rigging still runs
+invariant today. The rule for library code: compare or sort names with an explicit culture or `StringComparison`, and
+normalize text (Form C) before comparing it. With invariant mode, culture-aware comparisons fall
+back to ordinal and accented names stop matching, so an app that uses the library's name handling should turn ICU on.
+SQLite's `NOCASE` only folds ASCII in either mode, so a `NOCASE` unique column treats `É` and `é` as different; the
+library's own checks have to cover that where names can hold accents.
+The CI runners (`ubuntu-latest`) ship ICU (`libicu`), so the tests run with real culture data there.
 
 Packing later is a small change: add `IsPackable`, package metadata and a pack step to the workflow, and the apps
 swap their ProjectReferences for PackageReferences with the same ids.
@@ -359,6 +364,10 @@ as it will be. To avoid copying a moving target:
 | `lib-v0.4.0` | Single sign-on (SHIP, Entra, others, linking, back-channel logout) and LDAP, directory groups and photos, the C24 feed client | Same |
 | `lib-v0.5.0` | `OwnWaters.Identity.UI` pages | Same, with screenshot checks |
 | `lib-v1.0.0` | API frozen | Rigging starts |
+
+**`OwnWaters.UI` is adopted now (Josh, 2026-12-31).** Josh asked for HomePort and Rigging to start using
+`OwnWaters.UI` from `lib-v0.1.0` straight away. Both pin the submodule at that tag for the UI only. Identity adoption
+doesn't change: HomePort from `lib-v0.2.0` on, as in the table, and Rigging from `lib-v1.0.0`.
 
 ### HomePort: no behaviour change, nothing lost
 

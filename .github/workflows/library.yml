@@ -71,6 +71,8 @@ jobs:
     needs: changes
     # Fail safe: build unless the Changes job positively reported that no library code changed.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    # ubuntu-latest ships ICU (libicu), which the tests need: InvariantGlobalization is off, as in HomePort.
+    # GlobalizationTests.Icu_is_loaded fails if it ever goes missing.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

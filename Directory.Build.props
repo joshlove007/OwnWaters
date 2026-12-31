@@ -9,8 +9,9 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Both apps run with invariant globalization, so the library's tests do too. -->
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- ICU on, as in HomePort since its #339: names with accents compare and sort properly. The tests run with it too,
+         so culture-aware code in the library is tested as HomePort runs it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <Authors>Josh Lovelace</Authors>
     <Product>OwnWaters</Product>
     <Copyright>Copyright (c) Josh Lovelace</Copyright>
