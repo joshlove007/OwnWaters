@@ -413,7 +413,8 @@ accident, and an old release can't either.**
    `DropTable` for `Admins`, `AdminLinks`, `RevokedIdentities` and `AdminSessions` into the same migration, which
    would run before the switch step and lose everything. Those lines are deleted by hand. A test inspects the switch
    migration and fails on any `DropTable`, `DropColumn` or `RenameTable`: the renames are done by the switch step, not
-   the migration. The later drop of the `_frozen` tables is a raw SQL migration in a later release.
+   the migration. The later drop of the `_frozen` tables is a raw SQL migration in a later release, using
+   `DROP TABLE IF EXISTS`.
 2. **Every reader and writer moves to `Users` in the same release.** The `Admins`, `AdminLinks` and
    `RevokedIdentities` sets, and `AdminSessions` (replaced by the library's sessions), are removed from `RiggingDb`, so
    a forgotten use is a compile error. The switch step and the rollback command reach those tables only through SQL.
@@ -421,12 +422,14 @@ accident, and an old release can't either.**
    - the per-call token check in `Api/ApiTokens.cs` and `Data/ApiToken.cs` (creator disabled, below Admin, or not
      authorized any more, with the deadline rule from decision 2);
    - expiry warnings (`RiggingExpirySource`) and pairing codes (`CreatedByAdminId`);
-   - alert recipients in `Alerts/AlertChannels.cs` and `Alerts/AlertSender.cs`, by user id and by user name, keeping
-     the tier-0 check that a recipient is still active and not disabled; `Components/Pages/SettingsAlerts.razor`
+   - alert recipients in `Alerts/AlertChannels.cs`, `Alerts/AlertSender.cs` and `Alerts/AlertSettings.cs`, by user id
+     and by user name, keeping the rule that only active admins with a usable address get alerts and the tier-0 check
+     that a recipient is still active and not disabled; `Components/Pages/SettingsAlerts.razor`
      picks recipients, and the admin ids stored in alert settings stay valid because ids are kept;
    - the actor's name at pairing in `Agents/Hosts.cs`, and the setup check in `Mcp/SetupChecks.cs`;
    - the profile name and picture in `Components/Pages/SignInOverview.razor` and `Components/Layout/MainLayout.razor`;
-   - `Data/EntraSubjects.cs` at startup, `AuthorizationRenewal` and `AdminCli`;
+   - `Data/EntraSubjects.cs` at startup (the live copy, now on the library's tables; the switch step keeps a frozen
+     copy of today's logic, step 3.1), `AuthorizationRenewal` and `AdminCli`;
    - all of Rigging's own sign-in code, which the library replaces.
 
    API tokens themselves don't change: ids, prefixes, hashes, scopes, networks and expiry stay in the same rows, so
@@ -435,16 +438,29 @@ accident, and an old release can't either.**
    and the rollback revokes it and says so in its audit entry.
 
    Disabling, removing or lowering a user still revokes their API tokens, as `AdminCli`, `AuthorizationRenewal` and
-   `EntraSubjects` do today, through the library's hook for those moments. A test greps Rigging's source, raw SQL
-   included, and fails if anything still names `Admins`, `AdminLinks`, `AdminSessions` or `RevokedIdentities` outside
-   the switch step, the rollback command and `Data/Migrations/` (old migrations stay byte for byte as they are).
+   `EntraSubjects` do today, through the library's hook for those moments.
+
+   **The grep test matches code uses only,** not words: member access (`.Admins`, `.AdminLinks`, `.AdminSessions`,
+   `.RevokedIdentities`), `DbSet<Admin`, `DbSet<AdminLink`, `DbSet<AdminSession`, `DbSet<RevokedIdentity`, and those
+   table names quoted or bracketed in SQL. So user-visible text such as "Admins only" and doc comments don't trip it.
+   It covers `src/` and `tests/`, and skips the switch step, the rollback command, their own tests and
+   `Data/Migrations/` (old migrations stay byte for byte as they are). The roughly 35 test files that use the old sets
+   today are handled in the same PR: tests of behaviour that carries on are ported to `Users` and the library's
+   tables, tests of the old sign-in code that the library replaces are dropped in favour of the library's and the
+   ported OIDC tests (decision 5), and tests that need the old tables (such as the R1-era database that
+   `EntraSubjectMigrationTests` builds) move under the switch-step tests.
 3. **The switch step, in one transaction.** At startup Rigging opens a write transaction with `BEGIN IMMEDIATE` and
    only then checks that `Admins` exists and `Admins_frozen` doesn't. The admin CLI and the web host can start at the
    same moment, and checking inside the write lock means only one of them copies. Then it:
-   1. runs Rigging's own `EntraSubjects.FinishAsync` on the old tables, exactly as at every start today: it merges
-      duplicate links written in different spellings, keeps the strongest revocation per identity, drops a revocation
-      that a later `admin link` replaced, and disables any admin left with no link (revoking their sessions and
-      tokens). After that the links and revocations are copied as they are, with no rule of our own;
+   1. runs a **frozen copy of today's `EntraSubjects.FinishAsync` logic** on the old tables: it merges duplicate links
+      written in different spellings, keeps the strongest revocation per identity, drops a revocation that a later
+      `admin link` replaced, and disables any admin left with no link (revoking their sessions and tokens). Today's
+      code can't be called as it is: it goes through the sets step 2 removes, and it opens its own transaction, which
+      EF refuses inside the switch's. So the copy is kept for the switch step only, on plain SQL over the switch's own
+      connection and its `BEGIN IMMEDIATE` transaction, with no transaction of its own. It never changes after this
+      release. A test runs it on a database made by the release before (the R1-era database
+      `EntraSubjectMigrationTests` builds) and checks it gives the same result as today's code. After that the links
+      and revocations are copied as they are, with no rule of our own;
    2. checks that the copy can't fail, and if it can, stops with a report and writes nothing: two user names
       that differ only in case (Rigging's index is case-sensitive, `Users.Username` is `NOCASE`), a link whose
       provider has no library provider id, or any admin's two-factor secret that can't be decrypted (a lost or
@@ -535,8 +551,10 @@ accident, and an old release can't either.**
    secret with the command and reads it with the host.
 
    Then, for API tokens and pairing codes:
-   - every `ApiTokens` and `PairingCodes` row whose `CreatedByAdminId` isn't in the restored `Admins` is revoked;
-   - the `Admins` id counter in `sqlite_sequence` is raised above the highest `Users.Id`, so the old release never
+   - every `ApiTokens` row whose `CreatedByAdminId` isn't in the restored `Admins` is revoked. `PairingCodes` has no
+     revoked column, so such a pairing code is deleted (it's single-use and short-lived, and nothing points at it);
+   - the `Admins` id counter in `sqlite_sequence` is raised above the highest `Users.Id`, inserting the counter's row
+     when there is none (no admin was ever inserted), so the old release never
      gives a new admin an id that a post-switch user had, and no orphaned token can come back under someone else.
 
    Tests cover both: a token made by a user created after the switch stays refused after the rollback, and the old
