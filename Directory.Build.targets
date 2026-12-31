@@ -1,0 +1,5 @@
+<Project>
+  <!-- Empty on purpose. When the library is a submodule inside an app, MSBuild would otherwise find the app's
+       Directory.Build.targets above it and apply the app's targets to the library's projects. Directory.Build.props
+       and Directory.Packages.props here already stop that search, because neither imports a parent file. -->
+</Project>
