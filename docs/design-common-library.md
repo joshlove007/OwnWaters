@@ -43,7 +43,7 @@ only what the sign-in pages need. Section 3 says how that surface is kept in che
 | Local account | The Local account from the SHIP work: `Users.IsLocalAccount`, its own sign-in at `/signin/local`, its alerts and its command line. Off unless the app offers it |
 | Revoked identities | Rigging's `RevokedIdentities`: someone who was unlinked can't link again just by signing in. Off by default; HomePort decides separately whether to turn it on |
 | Sign-in and account texts | The sign-in, two-factor, recovery, account and admin texts from HomePort's `UiText`, in English and French. See "Texts and languages" in section 3 |
-| Confirm it's you | `StepUp`, `StepUpAdmin`, including the new-tab flow from HomePort #299 |
+| Confirm it's you | `StepUp`, `StepUpAdmin`, including the new-tab flow planned in HomePort #299 (still open) |
 | Recovery | `PasswordRecovery`, `PasswordExpiry`, `AccountTokens`, password reset and confirm-registration flows |
 | Single sign-on | Everything in `Auth/Oidc`: SHIP sign-in (C10, C11), Microsoft Entra with certificate credentials, other providers by preset, key pins, back-channel logout, `prompt=none` renewal, group mapping, assurance (`acr`, `amr`), "Link my account" (link, see and unlink on the Account page, PR about to open) |
 | Directory | LDAP sign-in and the group reader, `DirectoryGroups` sync, `DirectoryPhoto`, `DirectoryPasswordCopy`, and the SHIP directory feed client (C24) with the "users and groups from SHIP" rules, as HomePort finishes them |
@@ -96,7 +96,8 @@ tests/OwnWaters.*.Tests/     xUnit v3 on Microsoft.Testing.Platform, as HomePort
 ```
 
 Package versions: the library pins the same versions both apps use today (MudBlazor 9.16.0, EF Core and ASP.NET
-11.0.1, JsonWebTokens 8.25.0, BCrypt.Net-Next 4.2.1, xunit.v3 4.0.4). An app may move a package ahead of the library,
+11.0.1, BCrypt.Net-Next 4.2.1, xunit.v3 4.0.4). JsonWebTokens 8.25.0 is HomePort's pin; Rigging gets it through the
+OpenID Connect package, so it must resolve to at least that version there. An app may move a package ahead of the library,
 which NuGet accepts, but never behind it, which fails the build. Dependabot runs in all three repos.
 
 **SQLite is the supported database.** Both apps use it, and the code relies on it: `NOCASE` columns for unique names
@@ -104,8 +105,9 @@ and addresses, and `Serializable` transactions meaning `BEGIN IMMEDIATE` for the
 Admin and sign-in link checks. The library's tests run on a real SQLite file, not an in-memory provider, so those
 rules are tested as they run in the apps.
 
-`InvariantGlobalization` differs (off in HomePort, on in Rigging). It's an app setting, and the library's tests run
-with it on, so nothing in the library depends on culture data.
+`InvariantGlobalization` is on in both apps (HomePort's `Directory.Build.props` sets it off, but `HomePort.Web.csproj`
+turns it back on). It's an app setting, and the library's tests run with it on, so nothing in the library depends on
+culture data.
 
 Packing later is a small change: add `IsPackable`, package metadata and a pack step to the workflow, and the apps
 swap their ProjectReferences for PackageReferences with the same ids.
@@ -143,9 +145,9 @@ model and the app's last migration disagree (`has-pending-model-changes`).
 The four SHIP feed tables come from a separate `modelBuilder.ApplyOwnWatersShipDirectory()`, so an app that doesn't
 follow SHIP's directory (Rigging today) doesn't get them in its database.
 
-HomePort's users table also holds one or two columns only HomePort uses (`DonorId`, for example). They stay typed
-properties on the shared entity, documented as unused by other apps, so HomePort's code keeps compiler checks. Shadow
-properties would turn them into strings. Other HomePort tables that point at `Users` keep their foreign keys.
+HomePort's users table has exactly one column only HomePort uses: `DonorId`. It stays a typed property on the shared
+entity, documented as unused by other apps. No shadow properties. So the two HomePort files that read it
+(`DonorTags.cs` and `OrganizrImport.People.cs`) don't change, and keep compiler checks. Other HomePort tables that point at `Users` keep their foreign keys.
 
 Because the entities and their services are public (section 1), the library keeps that surface deliberate: public
 types are listed in a checked-in API file per project, and a CI check fails when the list changes without the file
@@ -176,11 +178,28 @@ every test of the library alone would still pass.
   while. So the library asks the app's `ISessionCookieNames` on each request for the name to write and the names to
   accept, read from a live options source (`IOptionsMonitor` or equivalent). HomePort's adapter returns what
   `SessionCookie` decides today (`homeport_session`, its `__Host-` form over https, and both during a change).
-- **Data Protection purpose strings are the app's.** Stored and in-flight values are encrypted with fixed purpose
-  strings such as `HomePort.Oidc.State`, `HomePort.SignIn.TwoFactorPending`, `HomePort.Totp.Enroll`, and those of
-  `SecretStore` and `EntraCertificate`, which archive restore uses too. Renaming them with the namespaces would make
-  stored secrets unreadable. So the app passes every purpose string in through options, and HomePort passes today's
-  exact strings. Rigging passes its own. A test reads values written by the release before the switch.
+- **Data Protection purpose strings and secret names are the app's.** Stored and in-flight values are encrypted with
+  fixed purpose strings, and renaming any of them with the namespaces would make stored secrets unreadable (the Entra
+  certificate, so Entra sign-in breaks) and fail sign-ins and two-factor setups in progress. So the app passes every
+  purpose string and secret name in through options, and HomePort passes today's exact values. Rigging passes its
+  own. The full list for the code that moves:
+
+  | What | Purpose string or name, unchanged |
+  | --- | --- |
+  | Secret store (client secrets, LDAP bind password, two-factor secrets) | `HomePort.Secrets` (`SecretStore.Purpose`) |
+  | Two-factor secret of a user | secret name `users.<id>.totpSecret` |
+  | Entra certificate | `HomePort.Oidc.EntraCertificate` (`EntraCertificate.Purpose`) |
+  | Sign-in state during single sign-on | `HomePort.Oidc.State` |
+  | ID token hint kept for sign-out | `HomePort.Oidc.IdTokenHint` |
+  | Two-factor step between password and code | `HomePort.SignIn.TwoFactorPending` |
+  | Two-factor setup in progress | `HomePort.Totp.Enroll` (time-limited) |
+  | Fresh codes for single sign-on settings and links | `sso-settings-code`, `link-code` |
+  | Account tokens (reset, registration) | `reset`, `register` |
+  | Cookie ticket | derived by ASP.NET from the cookie scheme name, which stays the same |
+
+  HomePort's `Backups/ArchiveSecrets.cs` stays in HomePort and uses `EntraCertificate.Purpose` and
+  `SecretStore.Purpose`, so it reads them from the same options. Purposes of code that stays in HomePort (gate,
+  Jellyfin, Plex, widgets) aren't touched at all.
 - **Saved settings** (the sign-in page options, providers, LDAP, remember-me length, lockout, profile pictures):
   `IIdentitySettingsStore`, read and written by section name. HomePort's adapter uses its `SettingsStore` with the
   same section names and JSON, so nothing is re-entered. Fields only HomePort knows (the Organizr cookie options sit in
@@ -252,7 +271,8 @@ covers every page.
   the same per-client filter, and each app with its own confidential SHIP client. Only HomePort uses it today. Rigging
   can turn it on later without new code.
 - **C1 Dock and C12.** The library has no Dock code. Third-party sign-in stays top-level when the provider refuses
-  framing, and Confirm it's you opens in a new tab (HomePort #299), as today. `dock_standalone=1` and framing stay in
+  framing, as today. Confirm it's you will open in a new tab once HomePort #299 (still open) merges, and the library
+  takes that flow with it. `dock_standalone=1` and framing stay in
   the apps.
 - **C16 forward auth and the gate** stay in HomePort. They keep reading sessions and the access generation through the
   library's `IAccessGeneration`, so a sign-out or a lost level reaches them at once, as today.
@@ -270,7 +290,7 @@ covers every page.
 
 ### Order
 
-HomePort's sign-in and user code is changing right now: Confirm it's you in a new tab (#299), "Link my account", the
+HomePort's sign-in and user code is changing right now: Confirm it's you in a new tab (#299, planned), "Link my account", the
 Organizr import (#289, #295) and, biggest of all, users and groups from SHIP, whose later parts change sign-in,
 two-factor, read-only profile fields and the `Users` table and add four tables. The extraction is designed for the code
 as it will be. To avoid copying a moving target:
@@ -300,8 +320,9 @@ as it will be. To avoid copying a moving target:
 
 - **Database.** HomePort keeps owning its database and all its migrations. The library maps the tables HomePort
   already has, with the same names, types, keys and indexes, so the switch adds no migration and moves no data. Users,
-  password hashes (including imported Organizr bcrypt hashes and their rehash at the next sign-in), two-factor
-  secrets and recovery codes, external links, sessions and remember-me all stay in the same rows. The Organizr API
+  password hashes (including imported Organizr bcrypt hashes and their rehash at the next sign-in), recovery codes,
+  external links, sessions and remember-me all stay in the same rows. Two-factor secrets and the Entra certificate
+  stay where they are too: in the secret store under the same names and purposes (section 3). The Organizr API
   keeps reading the same tables through the library's services.
 - **Proof the schema didn't change.** The migration snapshot names the CLR types (`HomePort.Data.User`), so moving
   them changes its text, and that alone proves nothing. Each switch PR checks two things: EF finds no pending model
@@ -316,15 +337,16 @@ as it will be. To avoid copying a moving target:
   - someone disabled, a remembered session and a locked session;
   - a pending invite and a password reset link;
   - an uploaded profile picture;
-  - a stored client secret and an Entra certificate;
+  - a stored client secret, a stored Entra certificate and a two-factor secret in the secret store;
   - an archive made by the release before, restored after.
 
   It checks that each person signs in the same way (including through `POST /api/v2/login`), the disabled person
   can't, the sessions are still valid and the locked one is still locked, the invite and reset link still work, the
-  picture still shows, the secret and certificate still decrypt, the archive restores, and forward auth refuses the
+  picture still shows, the client secret decrypts, Entra sign-in works with the stored certificate, the two-factor
+  code is accepted, the archive restores, and forward auth refuses the
   next request right after a sign-out.
-- **Cookies and claims.** Cookie names and their per-request rules, the cookie scheme, claim type strings, purpose
-  strings and the Data Protection key ring stay the same, so nobody is signed out by the upgrade.
+- **Cookies, claims and purposes.** Cookie names and their per-request rules, the cookie scheme, claim type strings,
+  every purpose string and secret name in the table in section 3, and the Data Protection key ring stay the same, so nobody is signed out by the upgrade.
 - **Going back.** The schema doesn't change, so reverting a switch PR loses nothing.
 
 ### Rigging, after `lib-v1.0.0`
@@ -334,17 +356,48 @@ can sign in. Its switch:
 
 1. One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later follows
    SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash.
-2. A one-time startup step copies each admin into `Users` at the Admin level and each link into `ExternalLogins`.
-   Rigging's password hashes use its own PBKDF2 format, so the library gets an optional extra hash format (the same
-   pattern as bcrypt: verify, then rehash at the next sign-in). Rigging's two-factor secrets are protected with its
-   own keys, so the step unprotects each one and stores it in the library's form. It runs in code, not SQL, because it
-   needs those keys.
-3. The old tables stay for one release, untouched, so going back is possible. A later release drops them.
+2. A one-time startup step copies each admin into `Users` **with the same `Id`** (both are `int`, and Rigging's `Users`
+   table starts empty), at the Admin level, and each link into `ExternalLogins` with the same `AdminId` as `UserId`.
+   Because ids don't change, no API token owner is rewritten and `ApiTokens` isn't touched at all. The step runs in
+   code, not SQL, because it needs Rigging's Data Protection keys. It writes a switch report to the audit log.
+3. The fields map like this:
+
+   | Rigging | Library | How |
+   | --- | --- | --- |
+   | `Id`, `Email`, `DisplayName`, `Disabled` | same | copied |
+   | `CreatedAt`, `LastSignInAt` (`DateTimeOffset` as ticks) | `Created`, `LastLogin` (UTC `DateTime`) | converted to UTC |
+   | `Origin` | `AuthSource` | `local`, or the provider or LDAP source |
+   | `PasswordHash` (Rigging's PBKDF2-SHA256 format) | `PasswordHash` | copied as is; an extra hash format in the library verifies it and rehashes at the next sign-in, as for bcrypt |
+   | `TotpSecretProtected` | secret store, `users.<id>.totpSecret` | unprotected with Rigging's key, stored through Rigging's secret store |
+   | `RecoveryCodes` (base64url SHA-256) | `TotpRecoveryCodes` (hex SHA-256) | each hash decoded from base64url and written as hex, in HomePort's list form; a test checks a code made by Rigging still works after the switch |
+   | `LastTotpStep` | `TotpLastStep` | copied, so a used code can't be replayed |
+   | `CredentialStamp` | `SecurityStamp` | copied |
+   | `Picture` (a file name in `<data>/avatars`) | `Image` | the file is copied into the library's picture folder, checked again with `ImageCheck`, and `Image` set to its path; a file that fails the check is left out and the person gets initials, noted in the report |
+   | `Status = pending` | `Disabled = true` | a pending admin is copied disabled, never active, and listed in the report; Rigging's `admin approve` (a Rigging-only command, question 3) enables them |
+   | `EnrollmentCodeHash`, `EnrollmentCodeExpiresAt` | not copied | the codes are short-lived; `admin approve` issues a new one after the switch |
+   | `AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt` | depends on question 2 | if Rigging's freshness rules come into the library, they map one to one; if not, every external admin must sign in again before acting, so nothing is authorized longer than before |
+   | `DisplayNameChosen` | question 6 | |
+   | `AdminLinks` | `ExternalLogins` | same user id, issuer and subject |
+   | `RevokedIdentities` | the library's revoked identities | copied, with the rule on for Rigging |
+
 4. Its provider registrations keep working: callback and back-channel paths come from options, so Rigging keeps the
    redirect addresses already registered at SHIP and Entra.
-5. API tokens stay Rigging's. Each one's owner id is remapped to the new user id in the same step.
-6. Rigging's `RevokedIdentities` rows are copied into the library's revoked-identities table, with that rule on for
-   Rigging.
+5. **The old tables are frozen, and going back writes security changes back.** After the copy, SQLite triggers make
+   `Admins`, `AdminLinks` and `RevokedIdentities` refuse every write, so nothing changes them by mistake. Going back to
+   the release before is only done with `rigging identity rollback`, run with the new release before downgrading. It
+   lifts the triggers, writes back every security change made since the switch, revokes every old session and writes
+   an audit entry:
+   - someone disabled, deleted or lowered below Admin: disabled in `Admins`;
+   - a password, two-factor or recovery code changed or reset, or a link removed: that admin is disabled in `Admins`
+     and their link rows removed, because the new values can't be written in the old formats;
+   - a revoked identity: added to `RevokedIdentities`;
+   - an admin created after the switch: not copied back, so they have no access in the old release.
+
+   So a rollback never brings back an old password, code, link or access, and the worst case is an admin re-enabled
+   with Rigging's own CLI. **Why this and not refusing rollback:** going back is most needed exactly when the new
+   release misbehaves, usually after people have already signed in and changed things, so refusing it once any
+   change exists would make it useless when it matters. Writing back by failing closed keeps it both usable and safe.
+   A release after the next one drops the old tables and the command.
 
 ### Open questions where an app would change behaviour
 
@@ -362,6 +415,9 @@ For the Rigging chat:
    after the upgrade, said in the release notes. Is that acceptable?
 5. **OIDC handler.** Rigging uses ASP.NET's OpenID Connect handler. HomePort uses its own flow, which is what moves.
    Rigging's behaviour should stay the same, but its tests must prove it.
+6. **A name the admin chose.** Rigging keeps a display name the admin picked (`DisplayNameChosen`) over the
+   provider's. Should the library's identity sync get that rule too (off for HomePort), or is HomePort's
+   per-source "managed fields" setting enough?
 Answered by HomePort:
 
 - **Rigging rules in the library stay off for HomePort** unless the HomePort chat asks for one.
@@ -373,39 +429,47 @@ Answered by HomePort:
 
 A fix in the library must reach both apps the same day.
 
-1. **Fix.** The OwnWaters chat opens a fix PR here. If it's a vulnerability that isn't public yet, the fix is made in a
-   GitHub private security advisory for this repo instead, so the public repo shows nothing until the release.
-2. **Review and merge.** A separate local reviewer reviews it and merges, as for every PR. A fix that changes nothing
-   a person sees needs no suite sign-off first. The Suite chat is told when it merges.
-3. **Release.** The OwnWaters chat tags `lib-vX.Y.Z` on the merge commit at once and moves the `lib-release` branch to
-   that tag.
-4. **Pin bumps.** Each app's `.gitmodules` follows `lib-release`, and Dependabot (`gitsubmodule`, daily) opens the bump
-   PR in both apps. For a security fix the OwnWaters chat doesn't wait for Dependabot: it messages the HomePort and
-   Rigging chats, and each opens its own bump PR within the hour, with a new migration if the release notes ask for one.
+1. **Fix.** The OwnWaters chat develops and tests the fix locally, with the library's full test suite and both apps
+   built against it. No private advisory fork is used: Actions don't run there, and merging from the advisory page
+   would need Josh, which would make this the one PR that waits for him.
+2. **PR and merge.** It lands as a normal library PR with a plain title that doesn't reveal the problem ("Tighten
+   session checks", for example). CI runs as usual, and a separate local reviewer reviews it and merges. A fix that
+   changes nothing a person sees needs no suite sign-off first. The Suite chat is told when it merges.
+3. **Release, within the same hour.** The OwnWaters chat tags `lib-vX.Y.Z` on the merge commit and moves the
+   `lib-release` branch to that tag.
+4. **Pin bumps, within the same hour.** Each app's `.gitmodules` follows `lib-release`, and Dependabot (`gitsubmodule`,
+   daily) opens bump PRs as a safety net. For a security fix the OwnWaters chat doesn't wait for it: it messages the
+   HomePort and Rigging chats, and each opens its own bump PR at once, with a new migration if the release notes ask
+   for one.
 5. **Merge and deploy.** Each app's reviewer merges once CI passes, and each app deploys as it does for any merge.
-6. **Publish** the advisory once both apps are deployed.
+6. **Advisory,** if there is one, is published only after both apps are deployed.
+
+**The exposure window runs from the merge to the last deploy,** because once merged the fix is public on `main` and in
+both bump PRs. Target: under 4 hours. Each app should show the library tag it was built with next to its own version.
 
 A security fix in an area that is being extracted never waits for the library. If fixing the app's own copy is faster,
 the app fixes it there first, and the library takes the same fix before that area's switch, so nothing is lost when
 the copy is deleted.
-
-Target: under a day from fix to both apps running it. Each app should show the library tag it was built with next to its own version.
 
 ## 7. Building in the apps
 
 The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit.
 
 - **Clone and local builds.** `git clone --recurse-submodules`, or `git submodule update --init` after a plain clone.
-  A build target in each app fails with that exact command if `external/OwnWaters/src` is missing, instead of a
-  confusing compile error.
+  A missing submodule would fail at restore (NU1105) before any normal build target runs, so the check runs before
+  restore: an `InitialTargets` target in each app's `Directory.Build.targets` fails with that exact command if
+  `external/OwnWaters/src` is missing. That covers `dotnet restore`, `dotnet build` and `dotnet test`.
 - **CI.** Every job that builds uses `actions/checkout@v7` with `submodules: true`. The repo is public, so no token is
   needed. HomePort's docs-only skip must treat a change to `external/OwnWaters` (the pointer) as a code change.
 - **Docker.** HomePort's `docker/Dockerfile` keeps the repo root as its context, which after the checkout above already holds the submodule's
-  files. The Dockerfile copies the library's `Directory.Build.props`, `Directory.Packages.props`, `global.json` and each
-  project's `.csproj` and `packages.lock.json` before `dotnet restore`, so the restore layer stays cached, then copies
+  files. Its first build step is `RUN test -d external/OwnWaters/src || (echo "Run git submodule update --init" && exit 1)`,
+  ahead of any restore. It then copies the library's `Directory.Build.props`, `Directory.Packages.props`,
+  `global.json`, `.editorconfig` (so code style is checked by the same rules as in the library's own CI, since both
+  apps build with `EnforceCodeStyleInBuild` and warnings as errors) and each project's `.csproj` and
+  `packages.lock.json` before `dotnet restore`, so the restore layer stays cached, then copies
   `external/OwnWaters/src/`. `.dockerignore` adds `external/OwnWaters/docs/`, `external/OwnWaters/todo/`,
-  `external/OwnWaters/tests/` and `**/.git`. A local `docker build` needs the submodule checked out too, and the build
-  target above stops it early if it isn't.
+  `external/OwnWaters/tests/` and `**/.git`. A local `docker build` needs the submodule checked out too, and the first step
+  stops it early if it isn't.
 - **Which library commit.** The pointer in the app's repo is the only source. The Dockerfile passes the library's
   commit as a build argument next to `VCS_REF`, so the image records both.
 - **MSBuild files.** Library projects pick up the library's own `Directory.Build.props` and `Directory.Packages.props`,
@@ -427,7 +491,10 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 | The public API is large, because over 100 HomePort files use users, groups and sessions | A checked-in public API list per project, checked in CI; everything else stays internal |
 | Apps fall behind on fixes | `lib-release` branch, daily Dependabot bumps, and the same-day flow in section 6 |
 | Package version clashes between library and app | Same versions pinned; apps never go behind the library; Dependabot in all three |
-| A missing submodule breaks a build in a confusing way | Build target with the exact fix |
+| A missing submodule breaks a build in a confusing way | `InitialTargets` check before restore, and a check first in the Dockerfile, both with the exact fix |
+| A Rigging rollback brings back old credentials or access | Old tables frozen by triggers; `rigging identity rollback` writes back every security change, failing closed |
+| A Rigging format doesn't carry over (recovery codes, pictures, pending admins) | The mapping table in section 5, with a test per format |
+| A security fix is public before both apps run it | Plain PR title; tag and bump PRs within the hour; target under 4 hours from merge to the last deploy |
 | Rigging's stricter rules get lost | Open questions 2, 3 and 6 are answered before Rigging switches |
 | A real name or address slips into this public repo with copied code | Private-names check in CI on `src/` and `tests/` |
 | Two copies of the tokens drift | `tokens.md` moves here with `lib-v0.1.0`; HomePort and SHIP link to it |
