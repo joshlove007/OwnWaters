@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace OwnWaters.Identity;
 
@@ -96,8 +97,22 @@ internal static class SecretPaths
         timeout.CancelAfter(ReadTimeout);
         try
         {
-            // Opened without waiting (SecretHandle); the timeout is only a backstop.
-            using var handle = await Task.Run(() => SecretHandle.Open(path), timeout.Token);
+            // A pipe swapped in between the walk and the open could make the open wait: it runs on a pool thread with a
+            // timeout, so the read gives up after the timeout (the thread stays until the open returns).
+            var opening = Task.Run(() => SecretHandle.Open(path), timeout.Token);
+            SafeFileHandle? openedHandle;
+            try
+            {
+                openedHandle = await opening.WaitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Abandoned: close the handle if the open ever returns.
+                _ = opening.ContinueWith(task => task.Result?.Dispose(), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+                throw;
+            }
+
+            using var handle = openedHandle;
             if (handle is null)
             {
                 return null;
@@ -138,13 +153,14 @@ internal static class SecretPaths
             var text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetString(buffer, 0, read).TrimEnd();
             return text.Trim().Length == 0 ? null : text;
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return null;
+            throw;
         }
-        catch (NotSupportedException)
+#pragma warning disable CA1031 // Whatever the open or the checks throw, the file is unreadable: nothing reaches sign-in.
+        catch (Exception)
+#pragma warning restore CA1031
         {
-            // An unseekable handle isn't a regular file.
             return null;
         }
     }

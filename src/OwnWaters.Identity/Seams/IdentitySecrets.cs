@@ -97,7 +97,13 @@ public static partial class IdentitySecrets
                 return text;
             }
         }
-        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // A file the walk or the read can't handle is unreadable, never an error in sign-in.
+        catch (Exception)
+#pragma warning restore CA1031
         {
             // For example a Docker secret only root may read: the same answer as a missing file.
         }

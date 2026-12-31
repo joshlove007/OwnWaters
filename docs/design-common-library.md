@@ -291,7 +291,11 @@ every test of the library alone would still pass.
   `IdentitySecrets.ResolveAsync` implements it for an app's adapter. Only files under the folders the operator names
   in configuration or the environment (`SecretFileRules.Roots`, `/run/secrets` by default) are read, checked on the
   full path and then walked one step at a time, a link followed only while it stays inside the root. Only a regular,
-  non-empty file of at most 64 KB is read. `..`, UNC, device and `name:stream` paths, the folders in
+  non-empty file of at most 64 KB is read: the handle's length must be 1 to 64 KB, at most 64 KB plus one byte is
+  read from it, and where the handle really leads is checked against the same folders (`/proc/self/fd` on Linux,
+  `GetFinalPathNameByHandleW` on Windows; on macOS and other platforms nothing is read). Any error in the open or the
+  checks counts as unreadable. Known limit: a pipe swapped in between the checks and the open can keep one pool
+  thread waiting after the 5 second timeout gives up; that needs write access inside a secret root. `..`, UNC, device and `name:stream` paths, the folders in
   `SecretFileRules.Refused` and the app's data folder are refused; the data folder is a required argument of
   `AddOwnWatersIdentity` and is refused whatever else is set. Nothing about a refused path is looked up on disk, and a
   refused file gives the same answer as a missing one. A bad root (a filesystem root, one that contains the data

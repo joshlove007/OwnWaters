@@ -802,6 +802,11 @@ public sealed class SeamTests
         using var folders = new SecretFolders();
         var file = Path.Combine(folders.Root, "client");
 
+        if (OperatingSystem.IsMacOS())
+        {
+            Assert.Skip("macOS reads no file secrets.");
+        }
+
         using var handle = SecretHandle.Open(file);
         Assert.NotNull(handle);
         var real = SecretHandle.RealPathOf(handle);
@@ -809,17 +814,10 @@ public sealed class SeamTests
     }
 
     [Fact]
-    public void A_folder_is_not_opened_as_a_secret()
+    public async Task A_folder_is_not_read_as_a_secret()
     {
         using var folders = new SecretFolders();
 
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.ThrowsAny<Exception>(() => SecretHandle.Open(folders.Private)?.Dispose());
-        }
-        else
-        {
-            Assert.Null(SecretHandle.Open(folders.Private));
-        }
+        Assert.Null(await SecretPaths.ReadAsync(folders.Private, [folders.Root], [], Cancel));
     }
 }
