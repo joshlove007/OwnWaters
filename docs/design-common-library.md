@@ -703,3 +703,14 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 
 My own working time for Phase 2, not counting builds, test runs and review rounds: about 3 hours over six PRs
 (scaffolding and CI 20 minutes, UI 25, storage seams 35, local sign-in 40, single sign-on and LDAP 40, pages 20).
+
+## 10. Build notes for the sign-in work
+
+Notes from the review, for the PRs from `lib-v0.2.0` on:
+
+- **Keep HomePort's property order** in every entity class that moves. EF writes columns in property order, so a
+  reordered class changes the `GenerateCreateScript()` output and fails the byte-for-byte compare in section 5.
+- **Copy `AccessChanged()`'s wait for the commit.** When a transaction is open, HomePort doesn't raise the counter until
+  the commit. The library's copy must keep that, or a cache can fill from rows that are about to change.
+- **Rigging's host needs HomePort's SQLite `data_version` watch,** so it notices changes its own CLI makes from another
+  process (disables, resets, approvals) without a restart.
