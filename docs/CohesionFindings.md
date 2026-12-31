@@ -528,6 +528,9 @@ and the findings it closes. "Port" means copy the HomePort component and adjust 
 
 These change what people see in more than one app, so Josh picks. Suite's recommendation comes first.
 
+**Decided 2026-12-30:** D1 Rig / Unrig (Josh kept Rigging's verb, so HomePort changes instead), D2 and D4 as
+recommended, D3 copy now. The words are in the [glossary](glossary.md).
+
 | # | Decision | Recommendation | Alternative |
 | --- | --- | --- | --- |
 | D1 | One verb for what Rigging does to an app (W1) | **Wire / Unwire**, with Rigging as the product name. It's plain English, contract C7 already says "Wire this app" and "Unwire", and HomePort's button already says "Wire it with Rigging" | Rig / Unrig everywhere, HomePort included |

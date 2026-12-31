@@ -15,7 +15,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu (host PRs [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203) merged; end-to-end still open) [M2]
 - [ ] Icons on docked apps' section items in the top bar, with a HomePort setting to show or hide them (unblocked: Dock 1.3 added optional section icons; tracked with the Dock 1.3 host rules in [#266](https://github.com/joshlove007/HomePort/issues/266), not started)
 - [ ] Dock 1.3 host rules: "Open in a new window" adds `dock_standalone=1` (a MUST, §9.1 and H18), no overlays over the frame after welcome except the loading cover, and every reported path treated as visible in history ([#266](https://github.com/joshlove007/HomePort/issues/266), not started)
-- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); end-to-end check once Rigging declares the surface) [M2]
+- [ ] Add app opens Rigging's rig form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); end-to-end check once Rigging declares the surface) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor (waits on Rigging) [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app (waits on Rigging)
 
@@ -24,7 +24,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
 - [ ] Signed webhooks for other HomePort events, after the Logbook
 - [ ] Personal favourites, per-user tab order and group boards
-- [ ] App status dots on tabs and launcher tiles, coordinated with Rigging's wired status
+- [ ] App status dots on tabs and launcher tiles, coordinated with Rigging's rigged status
 - [ ] Passkeys for local sign-in and admin step-up
 - [ ] Access requests with owner approval
 - [ ] HomePort's gate as a certificate deploy target for Rigging, designed together
