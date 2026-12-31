@@ -57,7 +57,7 @@ Status: **Decided** (a suite decision, in [decisions.md](decisions.md)), **Agree
 | Exposure audit (side doors, risky mounts, public-address networks) | Rigging | none | HomePort's gate pages show Rigging's "reachable another way" flag | Decided |
 | Host firewall rule for Docker before Engine 28 | Rigging generates and verifies; an admin applies | none | n/a | Decided |
 | "Never proxy" list | HomePort | Rigging's protect list | Rigging mirrors HomePort's | Agreed |
-| Wire this app, Unwire | Rigging | none | Docked: opens in place from HomePort's Add app | Decided |
+| Rig this app, Unrig | Rigging | none | Docked: opens in place from HomePort's Add app | Decided |
 | Library (app catalog) and one-click installs, admins only | Rigging orchestrates; the container manager executes. Catalog in [OwnWaters-Library](https://github.com/joshlove007/OwnWaters-Library) | Rigging's plain Docker deploy when no manager is connected | Deploys go through the manager once one is connected | Decided |
 | Network gear (audit; port forwards by approved plan; firewall, VLAN and DHCP writes later) | Rigging (UniFi first) | none | n/a | Decided |
 | Renewal calendar and secret rotation | Rigging | Each app rotates its own internal keys | n/a | Decided |

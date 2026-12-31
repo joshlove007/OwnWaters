@@ -9,8 +9,8 @@ On a typical NAS, and repeatable on a fresh mini PC:
    container manager, a password vault). No app but SHIP sees a directory password.
 2. **One product:** SHIP and Rigging are docked in HomePort with sections, surfaces (Account, Users, Add app), badges,
    status and search.
-3. **Wire one app:** Rigging wires an existing app (Immich is the test case) end to end in under five minutes with
-   nothing edited by hand; Unwire leaves nothing behind.
+3. **Rig one app:** Rigging rigs an existing app (Immich is the test case) end to end in under five minutes with
+   nothing edited by hand; Unrig leaves nothing behind.
 4. **One Logbook:** HomePort, SHIP and Rigging events in one feed; every alert arrives once.
 5. **Still standalone:** each app installs and works alone, and its copies step aside when connected.
 
@@ -19,7 +19,7 @@ On a typical NAS, and repeatable on a fresh mini PC:
 ```mermaid
 flowchart LR
   M0["M0 Contracts settled"] --> M1["M1 One sign-in"]
-  M0 --> M3["M3 Wire one app"]
+  M0 --> M3["M3 Rig one app"]
   M0 --> M4["M4 One Logbook"]
   M1 --> M2["M2 One product (docked)"]
   M3 --> M2
@@ -31,7 +31,7 @@ flowchart LR
 | **M0 Contracts settled** | Dock 1.2.0 (gated docking) merged; the Logbook events contract (C5) merged; Rigging's design PRs [Rigging #38](https://github.com/joshlove007/Rigging/pull/38), [Rigging #39](https://github.com/joshlove007/Rigging/pull/39) and [Rigging #40](https://github.com/joshlove007/Rigging/pull/40) merged; the Dock spec in OwnWaters-Dock | Reviews; HomePort and Rigging drafts |
 | **M1 One sign-in** | SHIP's provider live (ticket v2, the provider, back-channel logout); HomePort "Sign in with SHIP" with LDAP off; Rigging signs in through SHIP | SHIP 1.2, then ticket v2; HomePort's sign-in profile conformance (C10) |
 | **M2 One product** | SHIP surfaces and status in HomePort's Account and Users pages; Rigging docked with its sections, badges, search, the `rigging.wire` surface from Add app, and its DNS, certificate and exposure status in HomePort's pages | M1 (so frames are already signed in); Dock 1.2.0 in HomePort and Rigging; SHIP surfaces |
-| **M3 Wire one app** | Rigging v1 done per [Rigging #38](https://github.com/joshlove007/Rigging/pull/38) | HomePort's plan support for deleting a gate app, a client reference on plans and a per-app identity-headers switch, released; Rigging sign-in; Rigging's host firewall rule check (for Docker older than Engine 28) |
+| **M3 Rig one app** | Rigging v1 done per [Rigging #38](https://github.com/joshlove007/Rigging/pull/38) | HomePort's plan support for deleting a gate app, a client reference on plans and a per-app identity-headers switch, released; Rigging sign-in; Rigging's host firewall rule check (for Docker older than Engine 28) |
 | **M4 One Logbook** | HomePort's intake live; Rigging and SHIP sending; their own alert delivery stepped aside | C5 merged; HomePort's intake; Rigging's source ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39)); SHIP's events out |
 
 ## Order inside each app
@@ -56,7 +56,7 @@ flowchart LR
 
 **Rigging**
 1. Sign-in ([Rigging #40](https://github.com/joshlove007/Rigging/pull/40), merged; building): Entra first, SHIP when M1 lands.
-2. v1 Wire this app ([Rigging #38](https://github.com/joshlove007/Rigging/pull/38)).
+2. v1 Rig this app ([Rigging #38](https://github.com/joshlove007/Rigging/pull/38)).
 3. Logbook source ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39), against C5).
 4. Dock 1.2.0 app side and the `rigging.wire` surface.
 5. Alongside, without slowing v1: the Library design ([Rigging #50](https://github.com/joshlove007/Rigging/pull/50)) and its catalog repo, and the design of proxy

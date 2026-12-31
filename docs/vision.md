@@ -153,8 +153,8 @@ On a typical NAS, and repeatable on a fresh mini PC:
 1. People sign in once, through SHIP, everywhere that speaks OIDC (HomePort, Rigging, Arcane, Vaultwarden).
 2. SHIP and Rigging are docked in HomePort and feel like HomePort features (sections, account and user pages, Add app,
    badges, search).
-3. Rigging has discovered every container, shows its exposure honestly, and has wired Immich end to end in under five
-   minutes with nothing edited by hand. Unwire leaves nothing behind.
+3. Rigging has discovered every container, shows its exposure honestly, and has rigged Immich end to end in under five
+   minutes with nothing edited by hand. Unrig leaves nothing behind.
 4. One Logbook shows what HomePort, SHIP and Rigging did, and each alert arrives once.
 5. Each app still installs and works on its own.
 

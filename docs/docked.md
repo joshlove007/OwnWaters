@@ -45,11 +45,11 @@ host deep link.
 | Apps, Hosts, Plans pages | At rigging.example.com | Same, now with HomePort's routes, tabs and health | **Sections in HomePort's nav** |
 | Discovery and exposure audit | Yes | Yes, matched to HomePort's gate apps and tabs | Plus the **"reachable another way" flag on HomePort's gate pages** |
 | Install a new app from the Library | Yes, through your proxy, or Caddy that Rigging deploys when you have none | Yes: HomePort's part is a HomePort plan | **Opens in place from HomePort's Add app** (a `rigging.install` surface) |
-| Wire an app that's already running | Yes, same as above | Yes: HomePort's part is a HomePort plan | **Opens in place from HomePort's Add app** (a `rigging.wire` surface) |
+| Rig an app that's already running | Yes, same as above | Yes: HomePort's part is a HomePort plan | **Opens in place from HomePort's Add app** (a `rigging.wire` surface) |
 | DNS and certificate status | On Rigging's Apps page | Same | **Next to HomePort's probe in the tab editor** (status read) |
 | Health | Its own HTTP probes plus container health | HomePort's per-route health replaces its probes; container health stays | Container health on HomePort's health page |
 | Alerts | Its own email and webhook | Routine ones through HomePort, with a per-event fallback ("Logbook didn't confirm"); exceptions A and B still go out from Rigging too | Same |
-| Badges ("3 apps not wired", "1 plan waiting") | In Rigging | Same | On Rigging's tab, the launcher and Ctrl+K |
+| Badges ("3 apps not rigged", "1 plan waiting") | In Rigging | Same | On Rigging's tab, the launcher and Ctrl+K |
 | Search (apps, hosts) | Rigging's own | Same | Inside HomePort's Ctrl+K |
 | Approvals | Host CLI for agent steps | Plus HomePort's approval page for HomePort's part | The UI can be framed with full-app framing, but the agent plan still needs independent proof (host CLI in v1); a click in the frame is never proof |
 
@@ -60,7 +60,7 @@ host deep link.
 | Sign-in | Local, LDAP, any OIDC (Entra) | "Sign in with SHIP"; LDAP off; local admin as break-glass | n/a |
 | Forgot password, username, new account | HomePort's own for local accounts | Links to SHIP | n/a |
 | Account and Users pages | HomePort's data | SHIP's cards inside them (docked) | n/a |
-| Add an app | Tab editor and gate "Add app" | n/a | "Wire it with Rigging" in place (docked) or as a link |
+| Add an app | Tab editor and gate "Add app" | n/a | "Rig it with Rigging" in place (docked) or as a link |
 | App addresses | Probe and gate route | n/a | Plus Rigging's DNS and certificate status |
 | Health page | Per-route HTTP health | n/a | Plus container health and exposure from Rigging |
 | Logbook | HomePort's own activity | Plus SHIP's events | Plus Rigging's events |
@@ -71,14 +71,14 @@ host deep link.
 | App | How it joins | Docked? |
 |---|---|---|
 | Arcane | Rigging's delegated adapter; signs in with Entra, later SHIP; a HomePort tab behind the gate | Not yet: it has no Dock manifest and hard-codes `frame-ancestors 'self'`; HomePort's gate rewrites the header. Upstream asks are drafted. HomePort never holds an Arcane key |
-| Vaultwarden, Immich, Nextcloud, Grafana | Wired by Rigging; OIDC through SHIP when available; HomePort tabs | No (ordinary tabs) unless they adopt Dock |
+| Vaultwarden, Immich, Nextcloud, Grafana | Rigged by Rigging; OIDC through SHIP when available; HomePort tabs | No (ordinary tabs) unless they adopt Dock |
 | Jellyfin, Plex, Seerr | HomePort's gate and SSO hand-offs | No |
 
 ## Features that exist only when docked
 
 - SHIP's cards in HomePort's Account pages, and the Directory section in HomePort's Users editor.
 - Status columns and badges from SHIP and Rigging inside HomePort's lists.
-- Rigging's Wire form opened from HomePort's Add app, and its DNS and certificate status in the tab editor.
+- Rigging's rig form opened from HomePort's Add app, and its DNS and certificate status in the tab editor.
 - One Ctrl+K across all three, and docked sections in HomePort's nav.
 
 ## Features that exist only when connected
