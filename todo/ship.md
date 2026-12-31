@@ -43,8 +43,8 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be uninstalled. Design note and a decision from Josh come first.
 - [ ] Design note: object matching (ms-DS-ConsistencyGuid as immutable ID), taking over from Entra Connect safely, what isn't covered (Exchange hybrid, hybrid join, writeback)
 - [ ] Users and groups to Entra through Microsoft Graph: create, update, disable, membership, from SHIP's group filter (L)
-- [ ] Sign-in route for Microsoft 365, either domain federation to SHIP or password sync; Josh decides (L)
-- [ ] Password sync to Microsoft 365 and Google Workspace for changes made through SHIP, without keeping the password (L)
+- [ ] Sign-in route for Microsoft 365; Josh decides (L). Federation to SHIP covers every password change but needs the SAML identity provider (Tier 2) and makes Microsoft 365 sign-in depend on SHIP. Password sync alone covers only changes made through SHIP, so Ctrl+Alt+Del and ADUC changes would stop reaching Microsoft 365 once Entra Connect is removed.
+- [ ] Password sync to Microsoft 365 and Google Workspace for changes made through SHIP, without keeping the password (L). Not enough on its own to remove Entra Connect; see the sign-in route.
 - [ ] Sync status page: last run, errors, objects in scope, dry run before the first sync (M)
 
 ### Tier 2: next (should-haves)
