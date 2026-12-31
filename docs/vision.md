@@ -117,7 +117,7 @@ flowchart TB
   HP -- "Dock (UI)" --> SHIP["SHIP<br/>identity"]
   HP -- "Dock (UI, gated)" --> RIG["Rigging<br/>wiring, no host rights"]
   HP -- "OIDC client" --> SHIP
-  RIG -- "plans into HomePort's admin API" --> HP
+  RIG -- "plans; opt-in direct writes to owned items" --> HP
   RIG -. "SSO client plans, later" .-> SHIP
   AG["Rigging agent per host<br/>socket, DNS key, host policy"] -- "outbound, signed" --> RIG
   AG -- "adapters" --> MGR[("Arcane, Komodo, Docker")]
@@ -128,9 +128,9 @@ flowchart TB
   HP -- "gate" --> APPS
 ```
 
-Four kinds of contract hold it together: **OIDC** for who you are, **Dock** for one UI, **plans** for every change
-(HomePort's admin API, Rigging's agent, later SHIP approvals), and **events** for one Logbook. The full list, with
-versions and owners, is [contracts.md](contracts.md).
+Four kinds of contract hold it together: **OIDC** for who you are, **Dock** for one UI, **plans and their explicit
+approval boundaries** (HomePort's admin API, Rigging's agent, later SHIP approvals), and **events** for one Logbook.
+The full list, with versions and owners, is [contracts.md](contracts.md).
 
 ## 6. Security model in one table
 
@@ -138,12 +138,14 @@ versions and owners, is [contracts.md](contracts.md).
 |---|---|---|
 | HomePort | Sessions, gate rules, tabs | Can't deploy or touch DNS. Can re-route apps it already proxies, as any proxy can |
 | SHIP portal | Nothing that signs (the broker holds keys) | Can phish live admins, as any IdP can; can't mint tokens or act without the admin's own rights |
-| Rigging control plane | Wiring records, redacted inventory, a plan-only HomePort token | Can propose plans, can't apply any |
+| Rigging control plane | Wiring records, redacted inventory, a HomePort token (plan-only by default) | Can propose plans by default. An Admin may opt that Rigging service token into direct writes to Rigging's own tabs, categories and permitted gate items, including their access rules, without approval ([C23](contracts.md#c23-trusted-rigging-writes)); it still cannot change other owners' items or protected gate settings, and every trusted write is audited and alerted |
 | Rigging agent | Socket, DNS key, host policy | Root on that host: kept tiny, outbound only, approvals on the host |
 | Container manager (Arcane) | Its own Docker access (through a proxy, later Rigging's gateway) | What the manager can do; Rigging's gateway is meant to shrink that |
 
 Rule for approvals: **each executor checks the approval itself.** Today that's the host CLI for the agent and HomePort's
-own approval page (with TOTP) for HomePort's part. SHIP approvals come later as an opt-in that can cover both.
+own approval page (with its "confirming it's them" check) for HomePort's part by default. The explicit C23 token opt-in lets Rigging directly apply
+only the bounded, owned HomePort changes listed above; it does not waive the host's approval or HomePort's protected
+operations. SHIP approvals come later as an opt-in that can cover both.
 
 ## 7. What "v1 of the suite" means
 

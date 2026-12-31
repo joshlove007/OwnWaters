@@ -1,6 +1,6 @@
 # Cross-app contract registry
 
-Updated 2026-12-23. Each contract is written in its owner's repo; this page is the index. The Dock protocol lives in
+Updated 2026-12-29. Each contract is written in its owner's repo; this page is the index. The Dock protocol lives in
 [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock).
 
 Status: **Live** (shipped and in use), **Merged** (agreed and in a repo, being built or adopted), **Draft** (a PR or a
@@ -12,7 +12,7 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 |---|---|---|---|---|---|---|
 | C1 | **Dock protocol** (UI embedding, pairing, per-host full-app framing and a host tab hint) | HomePort (content owner) | Wire 1; **1.2.2** merged; **1.3.0** draft | [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock) (protocol.md, schema, example) | HomePort host; SHIP app; Rigging app | 1.3.0 adds per-host full-app framing and optional host tab links. Pairing approval stays top-level; third-party sign-in stays top-level only if the provider refuses framing. Implementations are separate from spec revision |
 | C2 | **HomePort admin API** `/api/admin/v1` (gate, tabs, categories, groups, plans, scopes, owner/ownerRef, agent and service tokens) | HomePort | v1 | HomePort `docs/admin-api.md`, OpenAPI at `/openapi/v1.json` | Rigging; scripts and AI agents | Live |
-| C3 | **Agent plans** (propose, human approval, all-or-nothing apply, risk levels) | HomePort | part of C2 | HomePort `docs/admin-api.md` | Rigging; agents | Live |
+| C3 | **Agent plans** (propose, human approval, all-or-nothing apply, risk levels) | HomePort | part of C2 | HomePort `docs/admin-api.md` | Rigging; agents | Live; explicitly trusted Rigging writes are the opt-in exception in C23 |
 | C4 | **Gate import format** | HomePort | `homeport-gate/1.1` | HomePort `docs/gate.md` "Importing gate rules" | Rigging importers (output format) | Live |
 | C5 | **Logbook events** (signed CloudEvents into HomePort, pairing, rotation, heartbeat, `delivered: "source"` for alerts the sender already delivered) | HomePort (intake); every app sends | 1.0 | HomePort `docs/logbook-events.md` and `docs/vectors/` ([HomePort #184](https://github.com/joshlove007/HomePort/pull/184)). A per-source rotatable signing key (HomePort holds only the public key), the event `id` as the idempotency key, names and ids only, never secrets or recovery data | Rigging first, then SHIP (needs a `ship` token owner scope in HomePort) | Signed off, merging |
 | C6 | **Rigging as a Logbook source** (its event types, redaction, outbox, fallback) | Rigging | 1 | Rigging `docs/design-events.md` ([Rigging #39](https://github.com/joshlove007/Rigging/pull/39)) | HomePort | Signed off; merges after C5 |
@@ -32,6 +32,29 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 | C20 | **Adapters**: container managers (declared capabilities), importers, proxies, third-party gates, DNS, certificates, network gear | Rigging | none yet | Rigging issues [#43](https://github.com/joshlove007/Rigging/issues/43), [#44](https://github.com/joshlove007/Rigging/issues/44), [#49](https://github.com/joshlove007/Rigging/issues/49) | Arcane first | Plan |
 | C21 | **Container manager reading path** (Rigging reads Docker itself; the manager only as a delegated adapter; HomePort reads Rigging, never the manager) | Suite (rule) | n/a | [ownership.md](ownership.md) | Rigging, HomePort | Decided |
 | C22 | **Portal mode** (`portal.mode`: full or front door), set at first run or through the setup API | HomePort | plan | HomePort docs, when built | Rigging bootstrap | Plan |
+| C23 | **Trusted Rigging writes** (apply without approval) | HomePort | v1; [HomePort #254](https://github.com/joshlove007/HomePort/pull/254) | HomePort `docs/admin-api.md#apply-without-approval` | Rigging service token | Merged (d63fc78); suite sign-off given 2026-12-29; image published, not yet deployed when reported |
+
+### C23: trusted Rigging writes
+
+- Off by default. The token must be a Rigging **service** token (`ownerScope: rigging`) with `config:plan` or
+  `config:apply`. Its own Admin enables it on **Admin > API tokens**, after HomePort's "confirming it's them" check ([docs/sso.md](https://github.com/joshlove007/HomePort/blob/main/docs/sso.md#confirming-sensitive-actions): a second factor by default, which an Admin can relax); any Admin can
+  disable it. Restore clears it. The token resource reports `trustedSince`.
+- Direct writes are limited to Rigging-owned tabs and categories (no `config:apply` required for these routes) and
+  gate apps/imports (`gate:write` still required), including High-risk changes to those owned items. Other scopes
+  and the ordinary owner check remain in force.
+- The token still cannot change gate-wide settings or import LAN networks, apps that receive HomePort's cookie or
+  use a local backend, hosts on the forward-auth list, Jellyfin's sign-on host, hosts with a Dock pairing, or a host
+  a templated tab address could open. It also cannot restore a Dock pairing, show a tab with an active pairing to
+  more people, or change tab/category order, homepage or announcements. Without `config:apply`, it cannot set a
+  tab address with variables, show a variable-address tab to more people, switch off a tab's Dock pairing (including
+  turning that tab off), or delete a category holding tabs that aren't Rigging's. New or changed hostnames must be
+  within a configured HomePort domain and not an additional HomePort host or a host another owner's tab could open.
+  These paths still need approval (`auth.scope` or `auth.high-risk`), or fail the owner check (`owner.not-yours`).
+  The docs warn that forward-auth names must be listed to protect them.
+- HomePort also refuses loopback and link-local backends at connection time unless the app explicitly allows a
+  local backend.
+- Every trusted write is audited as `apitoken.trusted-apply` and raises the `trusted-change` security alert. Rigging
+  can try a direct call and fall back to a plan when refused. No new scope; existing tokens and plans are unchanged.
 
 ## Drift and conflicts
 
