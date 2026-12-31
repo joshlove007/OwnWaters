@@ -5,8 +5,6 @@ namespace OwnWaters.UI.Tests;
 /// <summary>The four status words (docs/glossary.md), each with its own class for its colour and dot.</summary>
 public sealed class StatusChipTests
 {
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
     [Theory]
     [InlineData(SuiteStatus.Off, "off", "Off")]
     [InlineData(SuiteStatus.NeedsSetup, "setup", "Needs setup")]
@@ -42,6 +40,5 @@ public sealed class StatusChipTests
         // The glossary allows no fifth word such as "Unknown": a state nobody knows yet shows a dash instead.
         Assert.Equal(4, Enum.GetValues<SuiteStatus>().Length);
         Assert.Equal(["Off", "Needs setup", "OK", "Problem"], Enum.GetValues<SuiteStatus>().Select(StatusChip.Words));
-        _ = Cancel;
     }
 }
