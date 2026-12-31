@@ -90,23 +90,46 @@ internal static class SecretPaths
     /// The text of <paramref name="path"/>, or null when it isn't a regular file with 1 to <see cref="MaxBytes"/> bytes
     /// whose text isn't blank. Trailing whitespace is trimmed.
     /// </summary>
-    internal static async Task<string?> ReadAsync(string path, CancellationToken cancellationToken)
+    internal static async Task<string?> ReadAsync(string path, IReadOnlyList<string> roots, IReadOnlyList<string> refused, CancellationToken cancellationToken)
     {
-        // Pipes and devices have no length: they aren't opened, since that could wait forever.
-        var info = new FileInfo(path);
-        if (!info.Exists || info.Attributes.HasFlag(FileAttributes.Directory) || info.Length is 0 or > MaxBytes)
-        {
-            return null;
-        }
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(ReadTimeout);
         try
         {
-            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, FileOptions.Asynchronous);
-            // The length can't be trusted (the file may grow, or not be what it said): read one more than allowed.
+            // Opened without waiting (SecretHandle); the timeout is only a backstop.
+            using var handle = await Task.Run(() => SecretHandle.Open(path), timeout.Token);
+            if (handle is null)
+            {
+                return null;
+            }
+
+            // Where the open handle really leads must pass the same rules: the path could have changed since it was walked.
+            if (SecretHandle.RealPathOf(handle) is not { } real || FullPath(real) is not { } opened
+                || !roots.Any(root => StrictlyInside(opened, root) || StrictlyInside(opened, RealFolder(root)))
+                || refused.Any(folder => IsInside(opened, folder) || IsInside(opened, RealFolder(folder))))
+            {
+                return null;
+            }
+
+            // The length can't be trusted either (the file may grow): require 1 to MaxBytes, then read one more than allowed.
+            if (RandomAccess.GetLength(handle) is < 1 or > MaxBytes)
+            {
+                return null;
+            }
+
             var buffer = new byte[MaxBytes + 1];
-            var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, timeout.Token);
+            var read = 0;
+            while (read < buffer.Length)
+            {
+                var got = await RandomAccess.ReadAsync(handle, buffer.AsMemory(read), read, timeout.Token);
+                if (got == 0)
+                {
+                    break;
+                }
+
+                read += got;
+            }
+
             if (read > MaxBytes)
             {
                 return null;
@@ -117,6 +140,11 @@ internal static class SecretPaths
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            // An unseekable handle isn't a regular file.
             return null;
         }
     }
@@ -238,6 +266,8 @@ internal static class SecretPaths
     internal static bool IsInside(string path, string folder) =>
         path.StartsWith(folder, PathComparison) &&
         (path.Length == folder.Length || Path.EndsInDirectorySeparator(folder) || path[folder.Length] == Path.DirectorySeparatorChar);
+
+    private static bool StrictlyInside(string path, string folder) => IsInside(path, folder) && path.Length != folder.Length;
 
     private static bool IsSeparator(char c) => c is '/' or '\\';
 }

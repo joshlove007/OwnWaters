@@ -92,7 +92,7 @@ public static partial class IdentitySecrets
         var path = settingValue[FileReferencePrefix.Length..];
         try
         {
-            if (SecretFile(path, rules) is { } file && await SecretPaths.ReadAsync(file, cancellationToken) is { } text)
+            if (SecretFile(path, rules) is { } file && await SecretPaths.ReadAsync(file, rules.UsableRoots(), rules.RefusedFolders(), cancellationToken) is { } text)
             {
                 return text;
             }

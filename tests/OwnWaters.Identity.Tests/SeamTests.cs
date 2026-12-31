@@ -795,4 +795,31 @@ public sealed class SeamTests
         Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client:alt"), Cancel));
         Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client::$DATA"), Cancel));
     }
+
+    [Fact]
+    public void The_open_handle_says_where_it_really_leads()
+    {
+        using var folders = new SecretFolders();
+        var file = Path.Combine(folders.Root, "client");
+
+        using var handle = SecretHandle.Open(file);
+        Assert.NotNull(handle);
+        var real = SecretHandle.RealPathOf(handle);
+        Assert.Equal(SecretPaths.RealFolder(file), real, ignoreCase: OperatingSystem.IsWindows());
+    }
+
+    [Fact]
+    public void A_folder_is_not_opened_as_a_secret()
+    {
+        using var folders = new SecretFolders();
+
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.ThrowsAny<Exception>(() => SecretHandle.Open(folders.Private)?.Dispose());
+        }
+        else
+        {
+            Assert.Null(SecretHandle.Open(folders.Private));
+        }
+    }
 }
