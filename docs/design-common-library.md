@@ -207,14 +207,20 @@ every test of the library alone would still pass.
   fails closed. Each app lists the entity types that hold no access, by full name with a reason each
   (`BulkWriteTables.Harmless`), and may add access entities of its own. The scan compiles the code to resolve each
   query to its real entity type, so an alias or a qualified name can't pass an access entity off as harmless. An
-  `ExecuteUpdate` or `ExecuteDelete` on a harmless entity passes. A harmless entity must not cascade into one that
+  `ExecuteUpdate` or `ExecuteDelete` on a harmless entity passes; for `ExecuteUpdate`, every type on every setter's
+  property path must be harmless too, since `n => n.User!.Disabled` writes the user's table. A harmless entity must not cascade into one that
   isn't, because a database cascade or SET NULL on delete skips the interceptor, and must not share a table (table
   splitting, an owned type) or an inheritance hierarchy with one that isn't. **An app with a harmless list must run
   `BulkWriteTables.HarmlessProblems` against its context's model in its tests**; `ThrowIfHarmlessProblems` is the
   one-line form. The startup check can't, since the list lives in the tests. Any
   other bulk write (an access entity, one on neither list, a query that can't be resolved) and all raw SQL and
-  ADO.NET commands need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
+  ADO.NET commands (raw SQL queries such as `FromSqlRaw` and `SqlQueryRaw` included, since they can run
+  `UPDATE ... RETURNING`) need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
   `break`, `continue` or `goto` in between, or a `// access-checked: <reason>` comment. `#if` branches are read too.
+  `.razor` and `.cshtml` files are read as text and fail closed: any line naming a bulk write or raw SQL call needs
+  the marker on it or on the line above. **The scan doesn't see** a method group (a bulk write named, not called),
+  reflection or `dynamic`, generated code, SQL through another library (Dapper's `Execute`, say), or other file
+  types; those are left to review.
 - **The startup check looks for the interceptor itself** on the app's `DbContext`, not only for the store, because
   providing the store doesn't prove the interceptor is installed.
 - HomePort's gate, forward auth (C16) and the work in #298 read the counter exactly as they read `AccessGeneration`

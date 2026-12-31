@@ -16,6 +16,7 @@ public sealed class BulkUpdateScanTests
         class Db : DbContext
         {
             public DbSet<Tab> Tabs => Set<Tab>();
+            public DbSet<Note> Notes => Set<Note>();
             public DbSet<User> Users => Set<User>();
             public DbSet<Session> Sessions => Set<Session>();
             public AccessChangeHooks AccessHooks { get; } = new();
@@ -25,6 +26,14 @@ public sealed class BulkUpdateScanTests
         {
             public int Id { get; set; }
             public string Name { get; set; } = "";
+        }
+
+        class Note
+        {
+            public int Id { get; set; }
+            public string Text { get; set; } = "";
+            public Tab? Tab { get; set; }
+            public User? User { get; set; }
         }
         """;
 
@@ -370,5 +379,62 @@ public sealed class BulkUpdateScanTests
 
         new BulkWriteTables { Harmless = new Dictionary<string, string> { [typeof(Paint).FullName!] = "x", [typeof(Colour).FullName!] = "x" } }
             .ThrowIfHarmlessProblems(db.Model);
+    }
+
+    private static readonly BulkWriteTables Notes = new()
+    {
+        Harmless = new Dictionary<string, string> { ["Tab"] = "tabs hold no access", ["Note"] = "notes hold no access" },
+    };
+
+    [Fact]
+    public void An_update_through_a_navigation_writes_the_navigations_table()
+    {
+        Assert.Empty(Scan("await db.Notes.ExecuteUpdateAsync(s => s.SetProperty(n => n.Text, \"x\"), ct);", Notes));
+        Assert.Empty(Scan("await db.Notes.ExecuteUpdateAsync(s =>\n{\n    s.SetProperty(n => n.Text, \"x\");\n    s.SetProperty(n => n.Tab!.Name, \"y\");\n}, ct);", Notes));
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s => s.SetProperty(n => n.User!.IsLocalAccount, true), ct);", Notes));
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s => s.SetProperty(n => n.Text, \"x\").SetProperty(n => ((User)n.User!).IsLocalAccount, true), ct);", Notes));
+        // Setters the scan can't see aren't harmless.
+        Assert.Single(Scan("Action<UpdateSettersBuilder<Note>> setters = s => s.SetProperty(n => n.Text, \"x\");\nawait db.Notes.ExecuteUpdateAsync(setters, ct);", Notes));
+        // A delete or a filter through a navigation only removes rows of the query's own entity.
+        Assert.Empty(Scan("await db.Notes.Where(n => n.User!.IsLocalAccount).ExecuteDeleteAsync(ct);", Notes));
+    }
+
+    [Fact]
+    public void Raw_sql_queries_count_as_raw_sql()
+    {
+        Assert.Single(Scan("var rows = await db.Tabs.FromSqlRaw(\"UPDATE Users SET Disabled = 1 RETURNING *\").ToListAsync(ct);", Tabs));
+        Assert.Single(Scan("var rows = await db.Tabs.FromSql($\"SELECT * FROM Tabs\").ToListAsync(ct);", Tabs));
+        Assert.Single(Scan("var rows = await db.Tabs.FromSqlInterpolated($\"SELECT * FROM Tabs\").ToListAsync(ct);", Tabs));
+        Assert.Single(Scan("var ids = await db.Database.SqlQueryRaw<int>(\"UPDATE Users SET Disabled = 1 RETURNING Id\").ToListAsync(ct);", Tabs));
+        Assert.Single(Scan("var ids = await db.Database.SqlQuery<int>($\"SELECT Id FROM Tabs\").ToListAsync(ct);", Tabs));
+        Assert.Empty(Scan("var rows = await db.Tabs.FromSqlRaw(\"SELECT * FROM Tabs\").ToListAsync(ct); // access-checked: reads only", Tabs));
+    }
+
+    [Fact]
+    public void Razor_files_are_read_as_text_and_fail_closed()
+    {
+        Assert.Equal([3, 6], BulkUpdateScan.FindInMarkup("""
+            @code {
+                async Task Clear() {
+                    await Db.Sessions.ExecuteDeleteAsync();
+                    // access-checked: tabs hold no access
+                    await Db.Tabs.ExecuteDeleteAsync();
+                    await Db.Tabs.ExecuteDeleteAsync(); // access-checked:
+                    await Db.Notes.ExecuteDeleteAsync(); // access-checked: notes hold no access
+                }
+            }
+            """));
+
+        var folder = Directory.CreateTempSubdirectory("ownwaters-scan-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "Page.razor"), "@code {\n    void M() => Db.Users.ExecuteDelete();\n}\n");
+            File.WriteAllText(Path.Combine(folder, "View.cshtml"), "@{ Db.Database.ExecuteSqlRaw(\"DELETE FROM Users\"); }\n");
+            Assert.Equal(["Page.razor:2", "View.cshtml:1"], BulkUpdateScan.Find(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

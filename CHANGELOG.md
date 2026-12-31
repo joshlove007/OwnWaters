@@ -18,9 +18,11 @@ what each release is for.
   `BulkWriteTables.HarmlessProblems` refuses a harmless entity that cascades into, shares a table with, or shares a
   hierarchy with one that isn't; every other
   `ExecuteUpdate` and `ExecuteDelete`, and all
-  `ExecuteSql`, `ExecuteNonQuery`, `ExecuteScalar` and `ExecuteReader` calls, need a reachable `AccessChanged(...)`
+  `ExecuteSql`, `ExecuteNonQuery`, `ExecuteScalar`, `ExecuteReader`, `FromSql` and `SqlQuery` calls (and their
+  variants), need a reachable `AccessChanged(...)`
   statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves
-  the context keeps one `AccessHooks`.
+  the context keeps one `AccessHooks`. An `ExecuteUpdate` through a navigation counts as a write to that entity, and `.razor` and
+  `.cshtml` files are read as text, failing closed.
 
 ## 0.1.1
 

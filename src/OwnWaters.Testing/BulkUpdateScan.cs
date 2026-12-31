@@ -20,9 +20,16 @@ namespace OwnWaters.Testing;
 /// to a table that holds no access, say, or a read).</item>
 /// </list>
 /// It reads the code as C# syntax, so queries over many lines, block lambdas, aliases, <c>Set&lt;T&gt;()</c> and
-/// static calls are all found. Code under <c>#if</c> is read with the file's symbols off, all on and each on alone, and
-/// a bulk write in a branch none of those reach is flagged. A method group (a bulk write named but not called) isn't
-/// found; that's left to review. The library runs it over its own code, and each app over its own (design section 3,
+/// static calls are all found. An <c>ExecuteUpdate</c> on a harmless entity passes only when every setter's path is
+/// harmless too, since <c>n => n.User!.Disabled</c> writes the user's table. Raw SQL queries (<c>FromSql</c>,
+/// <c>SqlQuery</c> and their variants) count as raw SQL. Code under <c>#if</c> is read with the file's symbols off, all
+/// on and each on alone, and a bulk write in a branch none of those reach is flagged. <c>.razor</c> and <c>.cshtml</c>
+/// files are read as text and fail closed (<see cref="FindInMarkup"/>).
+/// <para>
+/// What it doesn't see: a method group (a bulk write named but not called), reflection or <c>dynamic</c>, source
+/// generators' and other generated code, SQL run through another library (Dapper's <c>Execute</c>, say), and files
+/// other than <c>.cs</c>, <c>.razor</c> and <c>.cshtml</c>. Those are left to review.
+/// </para> The library runs it over its own code, and each app over its own (design section 3,
 /// "Ending access at once").
 /// </summary>
 public static class BulkUpdateScan
@@ -35,6 +42,8 @@ public static class BulkUpdateScan
         "ExecuteUpdate", "ExecuteUpdateAsync", "ExecuteDelete", "ExecuteDeleteAsync",
         "ExecuteSql", "ExecuteSqlAsync", "ExecuteSqlRaw", "ExecuteSqlRawAsync", "ExecuteSqlInterpolated", "ExecuteSqlInterpolatedAsync",
         "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "ExecuteReader", "ExecuteReaderAsync",
+        // Raw SQL queries can run UPDATE ... RETURNING too.
+        "FromSql", "FromSqlRaw", "FromSqlInterpolated", "SqlQuery", "SqlQueryRaw", "SqlQueryAsync", "SqlQueryRawAsync",
     };
 
     /// <summary>
@@ -60,8 +69,57 @@ public static class BulkUpdateScan
 
         // One compilation over every file, so db.X and Set<T>() resolve to the entity types the app declares.
         var compilation = new Lazy<CSharpCompilation>(() => Compile(files.Select(f => f.Tree)));
-        return [.. files.SelectMany(f => Analyze(f.Code, f.Tree, tables, () => compilation.Value.GetSemanticModel(f.Tree))
-            .Select(line => $"{f.Relative}:{line}"))];
+        var found = files.SelectMany(f => Analyze(f.Code, f.Tree, tables, () => compilation.Value.GetSemanticModel(f.Tree))
+            .Select(line => $"{f.Relative}:{line}")).ToList();
+
+        // Razor pages and views aren't C# files: read as text, failing closed.
+        foreach (var file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
+            .Where(file => file.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (!relative.Split('/').Any(part => part is "bin" or "obj"))
+            {
+                found.AddRange(FindInMarkup(File.ReadAllText(file)).Select(line => $"{relative}:{line}"));
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The line numbers (from 1) in a <c>.razor</c> or <c>.cshtml</c> file that name a bulk write or raw SQL call, read as
+    /// text: every such line is flagged, whatever table or <c>AccessChanged</c> follows, unless the line itself or the
+    /// line above carries <c>// access-checked: &lt;reason&gt;</c>. Moving the write into a <c>.cs</c> service gets the
+    /// full check instead.
+    /// </summary>
+    public static IReadOnlyList<int> FindInMarkup(string markup)
+    {
+        ArgumentNullException.ThrowIfNull(markup);
+        var lines = markup.Split('\n');
+        var found = new List<int>();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            if (BulkWrites.Any(name => System.Text.RegularExpressions.Regex.IsMatch(lines[i], $@"\b{name}\b"))
+                && !MarkedText(lines[i]) && !(i > 0 && MarkedText(lines[i - 1])))
+            {
+                found.Add(i + 1);
+            }
+        }
+
+        return found;
+    }
+
+    private static bool MarkedText(string line)
+    {
+        var comment = line.IndexOf("//", StringComparison.Ordinal);
+        if (comment < 0)
+        {
+            return false;
+        }
+
+        var text = line[(comment + 2)..].Trim();
+        return text.StartsWith(Marker, StringComparison.Ordinal) && text[Marker.Length..].Trim().Length > 0;
     }
 
     /// <summary>The line numbers (from 1) in <paramref name="code"/> with a bulk write that doesn't pass.</summary>
@@ -159,9 +217,81 @@ public static class BulkUpdateScan
         "ExecuteUpdate", "ExecuteUpdateAsync", "ExecuteDelete", "ExecuteDeleteAsync",
     };
 
-    private static bool Harmless(InvocationExpressionSyntax call, BulkWriteTables tables, Func<SemanticModel> model) =>
-        tables.Harmless.Count > 0 && TableWrites.Contains(NameOf(call) ?? string.Empty)
-        && EntityOf(call, model()) is { } entity && tables.Harmless.ContainsKey(entity) && !tables.AccessEntities.Contains(entity);
+    private static bool Harmless(InvocationExpressionSyntax call, BulkWriteTables tables, Func<SemanticModel> model)
+    {
+        if (tables.Harmless.Count == 0 || !TableWrites.Contains(NameOf(call) ?? string.Empty))
+        {
+            return false;
+        }
+
+        bool IsHarmless(string? entity) => entity is not null && tables.Harmless.ContainsKey(entity) && !tables.AccessEntities.Contains(entity);
+        var semantic = model();
+        if (!IsHarmless(EntityOf(call, semantic)))
+        {
+            return false;
+        }
+
+        // ExecuteDelete only removes rows of its own query's entity (cascades are HarmlessProblems' part). ExecuteUpdate
+        // can set a property through a navigation (n => n.User!.Disabled), which writes that entity's table, so every
+        // type on every setter's path must be harmless too.
+        return NameOf(call) is not ("ExecuteUpdate" or "ExecuteUpdateAsync") || SetterTypes(call, semantic) is { } types && types.All(IsHarmless);
+    }
+
+    /// <summary>
+    /// The full names of every type a setter's property path passes through, or null when any setter can't be resolved
+    /// (setters passed in a variable, a path that isn't plain member access).
+    /// </summary>
+    private static List<string>? SetterTypes(InvocationExpressionSyntax call, SemanticModel model)
+    {
+        var setters = call.ArgumentList.Arguments.SelectMany(argument => argument.DescendantNodesAndSelf())
+            .OfType<InvocationExpressionSyntax>().Where(inner => NameOf(inner) == "SetProperty").ToList();
+        if (setters.Count == 0)
+        {
+            return null;
+        }
+
+        var types = new List<string>();
+        foreach (var setter in setters)
+        {
+            if (setter.ArgumentList.Arguments.FirstOrDefault()?.Expression is not LambdaExpressionSyntax { Body: ExpressionSyntax body })
+            {
+                return null;
+            }
+
+            // Walk n.User!.Disabled down to n: each object on the way is an entity whose table the write reaches.
+            var node = Strip(body);
+            if (node is not MemberAccessExpressionSyntax)
+            {
+                return null;
+            }
+
+            while (node is MemberAccessExpressionSyntax member)
+            {
+                node = Strip(member.Expression);
+                if (model.GetTypeInfo(node).Type is not INamedTypeSymbol { TypeKind: not TypeKind.Error } type)
+                {
+                    return null;
+                }
+
+                types.Add(FullName(type));
+            }
+
+            if (node is not IdentifierNameSyntax)
+            {
+                return null;
+            }
+        }
+
+        return types;
+    }
+
+    private static ExpressionSyntax Strip(ExpressionSyntax expression) => expression switch
+    {
+        PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } bang => Strip(bang.Operand),
+        ParenthesizedExpressionSyntax parens => Strip(parens.Expression),
+        CastExpressionSyntax cast => Strip(cast.Expression),
+        _ => expression,
+    };
 
     /// <summary>
     /// The full name of the entity type a bulk write's query is over, from the compiler's view of the code: aliases,
