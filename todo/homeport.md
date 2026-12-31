@@ -3,9 +3,13 @@
 Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A ticked item is merged.
 
 ## Now (in progress)
-- [ ] HTTPS from HomePort itself ([#261](https://github.com/joshlove007/HomePort/issues/261)): a listener to test next to the reverse proxy ([#311](https://github.com/joshlove007/HomePort/pull/311)) and a check of everything HomePort connects to ([#319](https://github.com/joshlove007/HomePort/pull/319)) are merged. Turning HTTPS on for real is in review ([#323](https://github.com/joshlove007/HomePort/pull/323))
-- [ ] Link your own sign-in on the Account page ([#304](https://github.com/joshlove007/HomePort/pull/304), in review)
-- [ ] Admin API: change settings by area ([#280](https://github.com/joshlove007/HomePort/issues/280)). Portal, Bookmarks, Speed test, Chat and profile pictures are in review ([#330](https://github.com/joshlove007/HomePort/pull/330)); email, security alerts and backups come next, sign-in last
+- [ ] Link your own sign-in on the Account page: being worked on
+- [ ] Admin API: change settings by area ([#280](https://github.com/joshlove007/HomePort/issues/280)): being worked on, sign-in last
+- [ ] From the UX review, being worked on:
+  - Docking an app: Add tab works for a docked app, a Fix it button, and a list of HomePort's own pages
+  - Seeing and reaching things: a clear keyboard focus in Admin, tables that fit a laptop, error messages that don't cover buttons, and a question before Escape drops your edits
+  - First run, invites and accounts: setup commands for any install, a Copy invite link button, and clear rules for user names
+  - Pictures and wording: a switch for Gravatar pictures, correct menu paths, and plain words instead of codes
 
 ## Next (before suite v1)
 - [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential (while HomePort follows SHIP, people already sign in with SHIP only, [#308](https://github.com/joshlove007/HomePort/pull/308); still to decide: whether the directory's lookup account can go too) [M1]
@@ -23,10 +27,6 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 - [ ] Fewer database reads on Account > Security, and on other pages that do many
 - [ ] The rest of the UX review, one pull request per group:
   - Confirming it's you: clearer messages, and recovery codes you can copy, download, count and replace
-  - Docking an app: Add tab works for a docked app, a Fix it button, and a list of HomePort's own pages
-  - Seeing and reaching things: a clear keyboard focus in Admin, tables that fit a laptop, error messages that don't cover buttons, and a question before Escape drops your edits
-  - First run, invites and accounts: setup commands for any install, a Copy invite link button, and clear rules for user names
-  - Pictures and wording: a switch for Gravatar pictures, correct menu paths, and plain words instead of codes
   - Small helpers: add my current network, email presets, a widget's address from its tab, and a forward-auth snippet for nginx, Traefik or Caddy
 
 ## Later (after suite v1)
@@ -57,12 +57,13 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 ## Done recently
 - [x] Users and groups from SHIP, off until an Admin turns it on: a preview, a local copy kept up to date, account rules, a checklist to turn it on and off, SHIP's cards inside HomePort, and SHIP's second step for someone who lost their HomePort code ([#297](https://github.com/joshlove007/HomePort/pull/297), [#306](https://github.com/joshlove007/HomePort/pull/306), [#307](https://github.com/joshlove007/HomePort/pull/307), [#308](https://github.com/joshlove007/HomePort/pull/308), [#312](https://github.com/joshlove007/HomePort/pull/312), [#315](https://github.com/joshlove007/HomePort/pull/315), [#317](https://github.com/joshlove007/HomePort/pull/317), [#322](https://github.com/joshlove007/HomePort/pull/322), [#328](https://github.com/joshlove007/HomePort/pull/328)) [M1]
 - [x] Confirming it's you before sensitive changes: the second factor is optional, single sign-on with a second step counts, a half-filled form stays, and it now covers two-factor set-up, account sign-in details and the sign-in settings ([#260](https://github.com/joshlove007/HomePort/pull/260), [#263](https://github.com/joshlove007/HomePort/pull/263), [#267](https://github.com/joshlove007/HomePort/pull/267), [#299](https://github.com/joshlove007/HomePort/pull/299), [#318](https://github.com/joshlove007/HomePort/pull/318), [#321](https://github.com/joshlove007/HomePort/pull/321), [#327](https://github.com/joshlove007/HomePort/pull/327))
-- [x] Confirming it's you covers more admin settings, tabs that lead to a new site and the gate's header rules, and Admins are told when a provider doesn't say when people signed in ([#334](https://github.com/joshlove007/HomePort/pull/334), [#335](https://github.com/joshlove007/HomePort/pull/335), [#336](https://github.com/joshlove007/HomePort/pull/336), [#331](https://github.com/joshlove007/HomePort/pull/331))
+- [x] Confirming it's you covers more admin settings, app sign-on, imports, exports and restores, tabs that lead to a new site and the gate's header rules, and Admins are told when a provider doesn't say when people signed in ([#329](https://github.com/joshlove007/HomePort/pull/329), [#334](https://github.com/joshlove007/HomePort/pull/334), [#335](https://github.com/joshlove007/HomePort/pull/335), [#336](https://github.com/joshlove007/HomePort/pull/336), [#331](https://github.com/joshlove007/HomePort/pull/331))
 - [x] Homepage: HomePort says so when no tab shows it, with one click to fix it, and a widget is only OK once its app has answered ([#332](https://github.com/joshlove007/HomePort/pull/332))
 - [x] Backups: restore from the ones HomePort makes itself, and a restart button that waits for HomePort to come back ([#333](https://github.com/joshlove007/HomePort/pull/333))
 - [x] The suite glossary's words, and up/down dots that don't rely on colour alone ([#316](https://github.com/joshlove007/HomePort/pull/316))
-- [x] Names with accents are handled the same everywhere, and web addresses with a host name that isn't valid are refused ([#337](https://github.com/joshlove007/HomePort/pull/337), [#338](https://github.com/joshlove007/HomePort/pull/338), [#339](https://github.com/joshlove007/HomePort/pull/339), [#340](https://github.com/joshlove007/HomePort/pull/340))
+- [x] People's names and backup passwords with accents work the same everywhere (the gate comes later), and web addresses with a host name that isn't valid are refused ([#337](https://github.com/joshlove007/HomePort/pull/337), [#338](https://github.com/joshlove007/HomePort/pull/338), [#339](https://github.com/joshlove007/HomePort/pull/339), [#340](https://github.com/joshlove007/HomePort/pull/340))
 - [x] The error bar on admin pages lies above the menu and dialogs ([#310](https://github.com/joshlove007/HomePort/pull/310)), and updates of MudBlazor, QRCoder and Microsoft.IdentityModel ([#326](https://github.com/joshlove007/HomePort/pull/326))
+- [x] HTTPS from HomePort itself, off until an Admin turns it on, with a check of everything HomePort connects to ([#311](https://github.com/joshlove007/HomePort/pull/311), [#319](https://github.com/joshlove007/HomePort/pull/319), [#323](https://github.com/joshlove007/HomePort/pull/323))
 - [x] Certificates: HomePort keeps its own, chooses which address uses which, and has an API for Rigging to get and renew them (C26, [#288](https://github.com/joshlove007/HomePort/pull/288), [#302](https://github.com/joshlove007/HomePort/pull/302), [#305](https://github.com/joshlove007/HomePort/pull/305))
 - [x] The gate as a reverse proxy, first steps: WebSockets and streaming proven by tests, custom headers per app with secret values, origin checks, and open connections that end when someone signs out or loses access ([#282](https://github.com/joshlove007/HomePort/pull/282), [#286](https://github.com/joshlove007/HomePort/pull/286), [#290](https://github.com/joshlove007/HomePort/pull/290), [#291](https://github.com/joshlove007/HomePort/pull/291), [#298](https://github.com/joshlove007/HomePort/pull/298), [#300](https://github.com/joshlove007/HomePort/pull/300))
 - [x] Address and network settings on an admin page ([#285](https://github.com/joshlove007/HomePort/pull/285))
