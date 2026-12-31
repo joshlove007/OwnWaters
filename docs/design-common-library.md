@@ -508,14 +508,15 @@ accident, and an old release can't either.**
    change exists would make it useless when it matters. A release after the next one drops the frozen tables and the
    command.
 
-### Decisions and the one open question
+### Decisions
 
-Open, waiting for Josh:
+No questions are left open.
 
-1. **Who may sign in to Rigging.** Proposed: **Admin only.** A Rigging admin pairs hosts (root on them), runs plans
-   and makes API and MCP tokens, and Rigging has no smaller role yet. Anyone else sees "This account can't use
-   Rigging. Ask an Admin of Rigging." Co-Admin could come in later, once Rigging has a reduced role such as
-   read-only.
+Decided by Josh, 2026-12-31:
+
+1. **Only Admins may sign in to Rigging.** A Rigging admin pairs hosts (root on them), runs plans and makes API and MCP
+   tokens, and Rigging has no smaller role yet. Co-Admins and everyone else see "This account can't use Rigging. Ask
+   an Admin of Rigging." Co-Admin could come in later, once Rigging has a reduced role such as read-only.
 
 Decided by the Rigging chat:
 
