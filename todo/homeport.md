@@ -5,21 +5,21 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 ## Now (in progress)
 
 ## Next (before suite v1)
-- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); unlabelled controls fixed in [#245](https://github.com/joshlove007/HomePort/pull/245); remaining pass in progress)
-- [ ] Front door only: consider tiles for gated apps without tabs (preference hidden in [#213](https://github.com/joshlove007/HomePort/pull/213); portal-mode API in [#212](https://github.com/joshlove007/HomePort/pull/212), both merged; from [#189](https://github.com/joshlove007/HomePort/pull/189))
-- [ ] Admin API: settings and secrets (WP2); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
-- [ ] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link [M1]
+- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); unlabelled controls fixed in [#245](https://github.com/joshlove007/HomePort/pull/245); the rest in [#269](https://github.com/joshlove007/HomePort/pull/269) and [#271](https://github.com/joshlove007/HomePort/pull/271), in review; done when they merge)
+- [ ] Front door only: consider tiles for gated apps without tabs (HomePort is sending Josh a proposal) (preference hidden in [#213](https://github.com/joshlove007/HomePort/pull/213); portal-mode API in [#212](https://github.com/joshlove007/HomePort/pull/212), both merged; from [#189](https://github.com/joshlove007/HomePort/pull/189))
+- [ ] Admin API: settings and secrets (WP2; HomePort is sending Josh a proposal); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
 - [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential [M1]
-- [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts [M1]
-- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges (password expiry reminder done in [#224](https://github.com/joshlove007/HomePort/pull/224); badges already come from SHIP's Dock status; the rest waits for SHIP's provider) [M1]
-- [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178)) [M2]
+- [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts (sign-in already passes the standard `picture` claim on; the rest comes with the "users and groups from SHIP" mode) [M1]
+- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges (password expiry reminder done in [#224](https://github.com/joshlove007/HomePort/pull/224); badges already come from SHIP's Dock status; recovery set up and MFA enrolled aren't read yet) [M1]
+- [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178); HomePort's side done, end-to-end check with SHIP still open) [M2]
 - [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu (host PRs [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203) merged; end-to-end still open) [M2]
-- [ ] Icons on docked apps' section items in the top bar, with a HomePort setting to show or hide them (waits for an optional section icon field in the Dock spec)
-- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); waits for Rigging to declare the surface) [M2]
-- [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor [M2]
-- [ ] Gate pages show Rigging's "reachable another way" flag for each app
+- [ ] Icons on docked apps' section items in the top bar, with a HomePort setting to show or hide them (unblocked: Dock 1.3 added optional section icons; tracked with the Dock 1.3 host rules in [#266](https://github.com/joshlove007/HomePort/pull/266), not started)
+- [ ] Add app opens Rigging's Wire form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); end-to-end check once Rigging declares the surface) [M2]
+- [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor (waits on Rigging) [M2]
+- [ ] Gate pages show Rigging's "reachable another way" flag for each app (waits on Rigging)
 
 ## Later (after suite v1)
+- [ ] Further translations beyond the i18n scaffolding
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
 - [ ] Signed webhooks for other HomePort events, after the Logbook
 - [ ] Personal favourites, per-user tab order and group boards
@@ -40,6 +40,7 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
 - [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link ([#249](https://github.com/joshlove007/HomePort/pull/249)) [M1]
 - [x] LDAP "both": a saved copy of an old directory password no longer signs anyone in when the directory refuses it, and promotions don't keep one ([#240](https://github.com/joshlove007/HomePort/pull/240))
 - [x] Logbook: shared test vectors for senders ([#242](https://github.com/joshlove007/HomePort/pull/242)) and entry retention, 365 days by default ([#243](https://github.com/joshlove007/HomePort/pull/243)) [M4]
 - [x] Flaky tests with short hang limits fixed ([#241](https://github.com/joshlove007/HomePort/pull/241))
