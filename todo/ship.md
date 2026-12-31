@@ -40,7 +40,7 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] My groups: join or leave open groups, owners manage members, Request access on app tiles with owner approval (M; L with multi-stage approval)
 
 ### Goal: replace Entra Connect Sync
-SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be uninstalled. Design note and a decision from Josh come first.
+SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be uninstalled. Josh chose password sync (2026-12-31); the design note comes first.
 - [ ] Design note: object matching (ms-DS-ConsistencyGuid as immutable ID), taking over from Entra Connect safely, what isn't covered (Exchange hybrid, hybrid join, writeback)
 - [ ] Users and groups to Entra through Microsoft Graph: create, update, disable, membership, from SHIP's group filter (L)
 - [ ] Sign-in route for Microsoft 365: **password sync** (Josh, 2026-12-31). Passwords changed through SHIP are synced; changes at Ctrl+Alt+Del or in ADUC need a DC component (a password notification package in LSASS), which gets its own design and risk review before Entra Connect can be removed (L)
@@ -113,7 +113,7 @@ SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be unin
 - A RADIUS server (document FreeRADIUS or NPS against the directory)
 - A Windows credential provider for now (needs code signing; revisit later)
 - Password sync to app-local stores (apps should sign in with SHIP instead)
-- A DC password filter (document Lithnet Password Protection)
+- A DC password filter that enforces SHIP's own password rules (document Lithnet Password Protection). A password notification package for Microsoft 365 sync is a separate item under the Entra Connect goal, pending its own risk review
 - A multi-instance portal
 
 ## Waiting on Josh (decisions or reviews)
