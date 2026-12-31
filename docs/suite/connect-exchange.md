@@ -18,7 +18,7 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
 | **Portal** | HomePort, by its exact origin, for example `https://home.example.com`. The same value as Dock's `host_origin` |
 | **SHIP's address** | The origin the admin typed and saw in HomePort, for example `https://ship.example.com` |
 | **The registration** | HomePort's sign-in client in SHIP (C11): its client ID, addresses, scopes and secret |
-| **The attempt** | One press of **Continue to SHIP**: one Dock `state`, one verifier, at most one code |
+| **The attempt** | One press of **Continue to SHIP**: one SHIP address, one Dock `state`, one verifier, at most one code |
 | **Same site** | Dock §13.1's list rule, decided by each app for itself. "Not known" counts as no |
 
 ## 1. The steps
@@ -133,17 +133,29 @@ SHIP answers with Dock's return, and adds `connect_result` exactly when the star
 | `error` | Anything else | No | Docked. SHIP couldn't set up sign-in. Try again |
 
 - When several apply, SHIP uses the first of: `unsupported`, `no-broker`, `wrong-address`, `other-site`, `error`, `declined`.
+- **With `allowed`, and only then, SHIP also sends `connect_issuer`:** its issuer, exactly as in its discovery document and
+  ID tokens, URL encoded, for example `connect_issuer=https%3A%2F%2Fship.example.com`. SHIP takes it from its own
+  settings, never from the request.
 - With Dock's `denied` or `error` there are no `connect_*` parameters, and nothing was approved.
 - HomePort treats a missing `connect_result` as a SHIP without this contract ("Docked. Update SHIP to connect sign-in and
   people"), and an unknown one, or `allowed` without a code, as `error`.
 
-**The code** is 43 characters of base64url: 256 random bits, new for every Allow. SHIP keeps only its SHA-256, with the
-challenge, the portal's origin and the pending approval. It MUST live **2 minutes at most** from the moment SHIP
+**The code** is 43 characters of base64url: 256 random bits, new for every Allow. SHIP keeps only its SHA-256, with
+its own issuer, the challenge, the portal's origin and the pending approval. It MUST live **2 minutes at most** from the moment SHIP
 makes it, right after the confirm, whatever the pairing's own 10 minutes say, and works once. A new Allow for the same portal, unpairing it, or Disconnect (§9) ends any
 earlier code and pending approval for it. SHIP keeps no code across a restart.
 
 HomePort accepts the return as Dock §10.4 says: the same admin and session, a live `state`, once. A code without that is
-ignored. The page it arrives on sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and HomePort takes the
+ignored. The `state` alone picks the attempt, and with it the SHIP address and the verifier.
+
+**Which SHIP answered** (the mix-up defence of RFC 9207). Before it does anything else with an `allowed` return, HomePort
+MUST check that `connect_issuer` is there once and is exactly the SHIP address of **that attempt**, compared as strings after
+URL decoding. If it isn't, HomePort MUST NOT make the exchange, with any SHIP. It drops the code and the verifier, ends
+the whole attempt with nothing saved, the docking included, audits it and says "The answer came from another SHIP". Without this, a
+SHIP that an admin was tricked into could pass the browser on to the real one, and be handed the real one's code together with
+the verifier.
+
+The page it arrives on sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and HomePort takes the
 code out of the address bar at once. Neither app writes the code to a log, access logs included.
 
 ## 5. The exchange
@@ -161,6 +173,7 @@ Accept: application/json
 
 ### HomePort MUST
 
+- Make the call only after the `connect_issuer` check in §4.
 - Call only SHIP's address, the one the admin typed and saw, kept with the attempt. Never an address from the return, the
   manifest or an answer.
 - Use https with the certificate checked, follow **no redirects**, send no cookies or other credentials, and refuse the
@@ -179,14 +192,14 @@ SHIP ignores members it doesn't know.
 | 1 | This address sent too many refused calls (below) | `429` `rate_limited`, with `Retry-After` in seconds | As it was |
 | 2 | Not a JSON object as above, or too large | `400` `invalid_request` | As it was |
 | 3 | `version` isn't `1` | `400` `unsupported_version` | As it was |
-| 4 | The code is unknown or has expired, `portal` isn't exactly the approved one, or the **verifier is wrong**, also for a used code | `400` `invalid_grant` | As it was |
-| 5 | The verifier is right and the code **was already used** | `400` `already_used` | Used. **The secret it gave is revoked** |
+| 4 | The code **was already used** and the verifier is right, also after its 2 minutes and whatever `portal` says | `400` `already_used` | Used. **The secret it gave is revoked** |
+| 5 | The code is unknown or has expired, it was made under another issuer than SHIP's present one, `portal` isn't exactly the approved one, or the **verifier is wrong**, also for a used code | `400` `invalid_grant` | As it was |
 | 6 | What Allow was based on changed since: the approving person is no longer a SHIP admin, or the registration or issuer was edited | `409` `changed` | Used up. Nothing is applied |
 | 7 | SHIP can't finish now, and is sure it applied nothing | `503` `temporarily_unavailable`, with `Retry-After` in seconds | As it was |
 | 8 | SHIP can't tell whether it applied it | `500` `server_error` | Used up |
 | 9 | Otherwise | `200` (below) | Used |
 
-- Every refusal is `{ "error": "<the word above>" }` and nothing more. It never says which part of row 4 was wrong.
+- Every refusal is `{ "error": "<the word above>" }` and nothing more. It never says which part of row 5 was wrong.
 - Every answer is `application/json` with `Cache-Control: no-store`, sets no cookie, carries no CORS header and is never a
   redirect. The path answers only `POST`. SHIP in direct LDAP mode answers `404`, and SHIP whose broker is only
   away for now answers row 7.
@@ -196,7 +209,8 @@ SHIP ignores members it doesn't know.
 - **A second use with the right verifier** means somebody else has both values, or HomePort broke the rule above. SHIP
   MUST revoke the secret that code gave, end that registration's feed and access tokens, audit it and raise its security alert. The
   registration itself stays, without a working secret. If that secret was already replaced, the newer one stays.
-  SHIP remembers a used code for at least 10 minutes after Allow.
+  SHIP remembers a used code for at least 10 minutes after Allow, and row 4 holds for all of that time, not only for the
+  2 minutes in which the code could be used.
 - Two calls with the right values at the same moment: exactly one is the first. The other is a second use.
 - **Rate limit:** 10 refused calls (rows 2 to 5) a minute from one address. A limit shared by all callers MUST NOT refuse a
   call with a live code and its right verifier. When SHIP sees only a proxy's address for everybody, the limit for that
@@ -218,6 +232,7 @@ SHIP ignores members it doesn't know.
   },
   "scopes": ["openid", "profile", "email", "groups"],
   "people": true,
+  "fullApp": true,
   "groups": ["Admins", "Family"]
 }
 ```
@@ -231,6 +246,7 @@ SHIP ignores members it doesn't know.
 | the three addresses | As registered |
 | `scopes` | What the registration may ask for at sign-in |
 | `people` | `true` when the feed is on for it |
+| `fullApp` | Whether everything works inside this portal now, as SHIP stored it (Dock §12.2). Missing or not a boolean means not known, and shows as off |
 | `groups` | The names HomePort may see. Empty without the `groups` scope |
 
 SHIP applies the pending approval and the new secret **together or not at all**, and answers `200` only after both are saved. An
@@ -256,13 +272,18 @@ API answer or message to the browser.
 
 - **Sign-in:** turns "Sign in with SHIP" on with the new values, and signing out of both as far as SHIP supports it. The
   other ways to sign in stay as they are.
+- **Existing accounts:** Connect MUST NOT turn on linking of existing Admin or Co-Admin accounts, nor any automatic
+  linking by a user name or email that isn't verified. When the SHIP is a new one for HomePort, it also turns off such linking
+  left from an earlier SHIP. An existing Admin or Co-Admin is linked only by a **separate tick with that person's name**,
+  shown with the SHIP account it would belong to, or by that person signed in to HomePort. Nothing is ticked
+  beforehand. Until then, a SHIP sign-in that claims the same user name or email gets neither that account nor its rights.
 - **People:** on a **new install that has its Local account**, HomePort may start following SHIP's people right away.
   In every other case it reads them, shows who is new, who changes and who would lose access, and waits for a click.
 - **Admins:** HomePort asks which SHIP group becomes Admin, lists the people who get it, and needs its own tick. No answer
-  means nobody becomes Admin through SHIP. An existing account matched by user name also needs that tick before it
-  becomes Admin.
-- **Docking:** Dock's own check and grants, exactly as without this contract. "Everything in HomePort" is on only when
-  SHIP returned `fullApp=1`.
+  means nobody becomes Admin through SHIP. Being linked never makes somebody Admin by itself.
+- **Docking:** Dock's own check and grants, exactly as without this contract. "Everything in HomePort" shows as on
+  only when Dock's check passed **and SHIP itself says so**, server to server in `fullApp` above, or in its docked tab's own `dock:hello`.
+  The `fullApp` in the browser's return can be edited, so it's never enough.
 - Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button.
 
 ## 7. Trying again
@@ -284,11 +305,19 @@ What's done stays done, and **Try again** repeats only what's missing.
   in with what's approved now. HomePort asks only for the parts still missing. Parts that work are never undone by a failed
   attempt, with one exception: after a lost answer, or one that didn't match, an older secret may already have stopped working. HomePort then says that SHIP
   sign-in needs a new Allow, and the Local account still works.
+- **Several attempts at once** stay apart: each has its own `state`, verifier and SHIP address, and a code is only ever
+  sent with the verifier and to the address of the attempt its `state` names. Two attempts with the same SHIP: the newer Allow ends the
+  older code (§4).
 - When the first calls come from two tabs or a double click, HomePort makes sure that only one of them sends the code.
 
 ## 8. Connecting when already connected
 
 HomePort looks first at what it has, and offers only what's missing.
+
+**One SHIP at a time.** HomePort is connected to at most one SHIP. When another one is already set up for sign-in or people,
+HomePort says which, and asks to disconnect it first. It checks this again right before the exchange: when two attempts with different
+SHIPs run at once, the first to get there wins, and the other ends without an exchange. It never replaces one SHIP's
+sign-in with another's.
 
 - **Docking works, sign-in doesn't exist or its secret is refused:** asks for `sign-in` (and `people`). The docking part
   of the page is Dock's re-approval (Dock §10.9): it starts from the current approval, and the wish never turns the
@@ -360,6 +389,7 @@ verifier, challenge, secret or its hash.
 | Continue to SHIP | | What was asked for |
 | Allow, or declined | The pairing, who may sign in, the groups, people yes or no, the full-app option, a new or existing registration | |
 | The return | | The `result` and `connect_result` |
+| The return named another SHIP, or none (§4) | | The address asked and the one named, **with a security alert** |
 | Exchange succeeded | Client ID, the calling address, that a new secret was made and an old one stopped | Client ID, what was turned on |
 | Exchange refused | The error word and the calling address. Repeats may be counted together | The error word |
 | **Second use** (`already_used`) | Yes, **with a security alert**, and that the secret was revoked | Yes, **with a security alert**, when it gets that answer, or when SHIP starts to refuse a secret HomePort got through this contract |
@@ -388,7 +418,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | S8 | A code is refused with `invalid_grant` once its 2 minutes are over, after a newer Allow, after unpairing, and after a restart |
 | S9 | A wrong verifier, a wrong `portal`, an unknown code and an expired code give byte-for-byte the same body and status |
 | S10 | After 10 wrong verifiers from one address it answers `429`, and the right verifier from another address still succeeds with the same code |
-| S11 | A second use with the right verifier gives `already_used`, and the secret, the feed and its tokens stop working. With a wrong verifier it gives `invalid_grant` and the secret keeps working |
+| S11 | A second use with the right verifier gives `already_used`, and the secret, the feed and its tokens stop working. With a wrong verifier it gives `invalid_grant` and the secret keeps working. Both also hold 3 and 9 minutes after Allow, when the code itself has expired, and with another `portal` |
 | S12 | Two correct calls at once: one `200`, one `already_used`, and the secret is revoked |
 | S13 | Extra members in the exchange (`scopes`, `groups`, `people`, another callback) change nothing in what's granted |
 | S14 | The approving admin loses their rights, or the registration is edited, before the exchange: `409 changed`, and nothing is applied |
@@ -398,6 +428,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | S18 | An existing registration keeps its second-factor rule and extra addresses. Two that fit make the page ask. One with the ID `homeport` for another address isn't touched |
 | S19 | Every exchange answer has `no-store`, no CORS, no cookie and no redirect. No log or audit entry has the code, verifier, secret or hash |
 | S20 | Disconnect removes everything in §9 in one step or nothing, always asks to confirm, and opening its page changes nothing |
+| S21 | An `allowed` return has `connect_issuer`, exactly the discovery document's issuer and whatever the request says. No other return has it. A code made under one issuer is refused with `invalid_grant` under another |
 
 **HomePort**
 
@@ -422,6 +453,11 @@ Each row is a test. Two builders who pass their own column fit together.
 | P17 | `/connect/ship?address=` contacts and changes nothing before the click and the confirm |
 | P18 | The code is gone from the address bar once the page has loaded, and that page has `no-referrer` and `no-store` |
 | P19 | Repeating Dock's check changes nothing in SHIP, never sends the code again, and is refused from another browser session, also of the same admin |
+| P20 | An `allowed` return with another `connect_issuer`, none, an empty one, two, or one that differs only in case, port or a trailing slash never leads to an exchange. Nothing is saved, and it's audited |
+| P21 | Two attempts open at once with SHIP A and SHIP B: B's return carrying A's `state` leads to no call to A or B. Each one's own return works only with its own address and verifier |
+| P22 | With SHIP A connected, or an attempt with A that finished first, an attempt with B ends before the exchange and A's sign-in is unchanged |
+| P23 | After Connect, a SHIP sign-in with the user name or the email of an existing Admin or Co-Admin gets neither that account nor its rights, also when linking by user name was on for an earlier SHIP. Only the named tick or that person's own linking changes it |
+| P24 | A return edited to `fullApp=1` while SHIP has it off never shows "Everything in HomePort" as on |
 
 ## 13. Older versions, and what's next
 
