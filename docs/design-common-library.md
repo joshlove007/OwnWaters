@@ -132,8 +132,17 @@ The library owns the entity classes and their mapping, and keeps **HomePort's ta
 (`Users`, `Groups`, `Sessions`, `ExternalLogins`, `UserIdentifiers` and so on). It provides:
 
 - `modelBuilder.ApplyOwnWatersIdentity()`, called from the app's own `OnModelCreating`.
-- `IIdentityDb`, an interface with the `DbSet`s it needs plus `SaveChangesAsync` and transactions. The app's own
-  `DbContext` implements it. HomePort's `HomePortDb` and Rigging's `RiggingDb` each add the interface and one line.
+- `IIdentityDb`, an interface with the `DbSet`s it needs plus `SaveChangesAsync`, transactions, and the two hooks
+  ending access needs (`AccessChangePending` and `OnCommit`, below). The app's own `DbContext` implements it.
+- Two helpers for what `HomePortDb` does beyond holding tables, which the app calls from its own overrides:
+  - `OwnWatersIdentityDb.SaveChangesAsync(...)`, called from the app's `SaveChanges` and `SaveChangesAsync`, keeps
+    `UserIdentifiers` in step with the accounts inside one write-locked transaction, so two accounts can never get the
+    same sign-in name. Rigging would otherwise lose that rule without any error;
+  - `configurationBuilder.ApplyOwnWatersConventions()`, called from `ConfigureConventions`, marks every date as UTC
+    when it's read, so expiry times compare correctly. No schema check would see it missing.
+
+  A startup check fails if either is missing (a test save of a duplicate sign-in name must be refused, and a date read
+  back must be UTC).
 
 The library's code keeps using EF Core LINQ as it does now, so the 49 files change a type name, not their logic. A
 repository layer would mean rewriting them, which this design avoids.
@@ -143,8 +152,20 @@ one `DbContext` and each app's database also holds its own tables. When a librar
 release notes list the change and the app adds a migration in the same pin-bump PR. A test in each app fails if the
 model and the app's last migration disagree (`has-pending-model-changes`).
 
-The four SHIP feed tables come from a separate `modelBuilder.ApplyOwnWatersShipDirectory()`, so an app that doesn't
-follow SHIP's directory (Rigging today) doesn't get them in its database.
+Only tables HomePort has today are in `ApplyOwnWatersIdentity()`. Everything else has its own mapping call, so it
+never reaches HomePort's database unless HomePort asks for it:
+
+- `ApplyOwnWatersShipDirectory()`: the four SHIP feed tables. HomePort calls it (they're HomePort's own new tables),
+  Rigging doesn't for now.
+- `ApplyOwnWatersRevokedIdentities()`: revoked identities, both kinds (deprovisioned, and provider sign-out). Rigging
+  calls it. HomePort doesn't, until it decides to use the rule, and then in a release of its own with a migration.
+- `ApplyOwnWatersAccountExtras()`: one table, `UserExtras`, keyed by user id, for the per-account options that came
+  from Rigging: the authorization deadline (`AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt`), first-enrollment
+  approval (pending state, enrollment code hash and expiry) and the "chose own display name" flag. Rigging calls it.
+  HomePort doesn't, so none of these become columns on HomePort's `Users`.
+
+Turning on an option whose mapping isn't applied fails at startup. The schema proof in section 5 covers this: an extra
+mapping call that slipped into HomePort would change its create script.
 
 HomePort's users table has exactly one column only HomePort uses: `DonorId`. It stays a typed property on the shared
 entity, documented as unused by other apps. No shadow properties. So the two HomePort files that read it
@@ -160,13 +181,27 @@ This seam is **required**: `AddOwnWatersIdentity` fails at startup if the app do
 sign-out, a disabled person or a lower level wouldn't reach the gate's cache, people would keep using gated apps, and
 every test of the library alone would still pass.
 
-- The library owns the access generation: the EF interceptor on `User` and `Session`, and an `AccessChanged()` call
-  that its own `ExecuteUpdate` and `ExecuteDelete` paths make. The app adds the interceptor to its `DbContext`, and a
-  library test fails if a bulk update on those tables skips `AccessChanged()`.
-- The app provides `IAccessGenerationStore`, where the current generation lives. HomePort's adapter keeps today's
-  stamp in the settings table, so the command line keeps bumping it the same way.
-- Readers subscribe through `IAccessGeneration`. HomePort's gate, forward auth (C16) and the work in #298 read it
-  exactly as they read `AccessGeneration` today. Only the type's namespace changes.
+- **The counter stays in memory.** The library owns the access generation as HomePort has it today: a counter in the
+  process, which every access change raises and which forward auth reads on each request. It's never written to the
+  database on each change, because that would write often, and inside transactions that are still open.
+- **Only the command-line stamp is stored.** The command line runs in another process, so it bumps a stamp in the
+  settings table, and the web app picks that up. That stamp is the only thing behind `IAccessGenerationStore`.
+  HomePort's adapter keeps today's settings key.
+- **Raised twice.** The EF interceptor on `User` and `Session` raises the counter after the save **and again after the
+  commit**, because a cache filled between the two still read the old rows. That's what `AccessChangePending` and
+  `OnCommit` on `IIdentityDb` are for.
+- **Readers take the number before they read.** A reader, such as forward auth filling its cache, takes the current
+  number first, then reads the database, and keeps the entry only while the number is unchanged. Being told
+  afterwards would leave a gap, so the seam is a number to read, not a subscription.
+- **Bulk updates.** `ExecuteUpdate` and `ExecuteDelete` skip the interceptor, so they call `AccessChanged()`. The check
+  for that runs over the library's code **and the app's**: the Organizr import and `POST /api/v2/login` stay in
+  HomePort and change users or sessions in bulk. A test scans both for bulk updates on users, sessions, groups and
+  links without `AccessChanged()`, with a short list of named exceptions (`DonorTags` leaves it out on purpose,
+  because a donor tag doesn't change access).
+- **The startup check looks for the interceptor itself** on the app's `DbContext`, not only for the store, because
+  providing the store doesn't prove the interceptor is installed.
+- HomePort's gate, forward auth (C16) and the work in #298 read the counter exactly as they read `AccessGeneration`
+  today. Only the type's namespace changes.
 - A HomePort switch test signs someone out, disables someone and lowers a level, and checks that forward auth refuses
   the next request at once.
 
@@ -308,7 +343,9 @@ as it will be. To avoid copying a moving target:
    `Users` column and four tables), #285 (public address changes while running), #298 (builds on the access
    moments), #299 (Confirm it's you in a new tab) and "Link my account". The HomePort chat reports each one as it
    merges.
-3. Each later step copies one area from HomePort `main` at a named commit. While that area's switch PR is open in
+3. `lib-v0.2.0` also can't start until all of HomePort's review points are in this text and HomePort has said they're
+   OK.
+4. Each later step copies one area from HomePort `main` at a named commit. While that area's switch PR is open in
    HomePort, fixes to that area land in the library first and HomePort takes them with the switch. The freeze is per
    area and short.
 
@@ -331,12 +368,14 @@ as it will be. To avoid copying a moving target:
   external links, sessions and remember-me all stay in the same rows. Two-factor secrets and the Entra certificate
   stay where they are too: in the secret store under the same names and purposes (section 3). The Organizr API
   keeps reading the same tables through the library's services.
-- **Proof the schema didn't change.** The migration snapshot names the CLR types (`HomePort.Data.User`), so moving
-  them changes its text, and that alone proves nothing. Each switch PR checks two things: EF finds no pending model
-  changes, and a new database made by the release before and one made after have the same schema, compared as the
-  full `sqlite_master` contents (tables, columns, collations, indexes, triggers). Old migration files stay byte for
-  byte as they are, comments included, because HomePort's deploy stops when one of them changes. Only the snapshot
-  file is updated.
+- **Proof the schema didn't change.** The check that counts comes from the model itself: the SQL from
+  `Database.GenerateCreateScript()` in the release before and in the switch PR must be the same, byte for byte. That
+  covers every mapping call, so an extra table or column from the library (section 3) can't slip in. A switch PR that
+  adds a migration is refused. Two more checks run as extras: EF finds no pending model changes, and a new database's
+  `sqlite_master` matches. Neither can prove the mapping alone: the snapshot is updated in the same PR, and a new
+  database is built by the unchanged migrations. The migration snapshot names the CLR types (`HomePort.Data.User`),
+  so it's the only migration file whose text changes. Old migration files stay byte for byte as they are, comments
+  included, because HomePort's deploy stops when one of them changes.
 - **Proof nothing else changed.** HomePort's whole test suite passes, plus the scanning test and the access test
   above. A new upgrade test opens a database and key ring made by the HomePort release before the switch, with
   made-up data:
@@ -362,8 +401,9 @@ Rigging's tables are different today (`Admins`, `AdminSessions`, `AdminLinks`, `
 can sign in. Its switch is one release, built around one rule: **after the switch, nothing can read the old tables by
 accident, and an old release can't either.**
 
-1. **Migration.** One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later
-   follows SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash. Rigging has no foreign keys:
+1. **Migration.** One migration adds the library's tables to `RiggingDb`: `ApplyOwnWatersIdentity()`,
+   `ApplyOwnWatersRevokedIdentities()` and `ApplyOwnWatersAccountExtras()` (not the SHIP feed tables, unless Rigging
+   later follows SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash. Rigging has no foreign keys:
    `ApiTokens.CreatedByAdminId` and `PairingCodes.CreatedByAdminId` are plain integer columns, so the rename carries
    nothing along and no table is rebuilt. The library adds no foreign keys or cascade deletes to Rigging's own tables,
    so deleting library rows (for example at rollback) never deletes a token or pairing code, and the old release can
@@ -457,8 +497,8 @@ accident, and an old release can't either.**
    | `AdminLinks.Provider` | `ExternalLogins.Provider` | mapped to the library's provider id for the same provider; one with no match stops the switch (step 3.2) |
    | `AdminLinks` issuer and subject | `ExternalLogins` | copied, same user id |
    | `AdminLinks.Grant` | not needed after step 3.1 | `EntraSubjects.FinishAsync` has already applied what the grant decides |
-   | `RevokedIdentities`, `Kind = Deprovisioned` | the library's revoked identity | blocks every sign-in and self-link for that identity until an admin links it again; test: a deprovisioned identity can't sign in or link itself after the switch, and can once an admin links it |
-   | `RevokedIdentities`, provider sign-out kind | the library's provider sign-out record (what back-channel logout writes) | refuses only sign-ins that started before `RevokedAt`; test: a sign-in started before is refused, one started after works |
+   | `RevokedIdentities`, `Kind = Deprovisioned` | the library's revoked identities, deprovisioned kind | blocks every sign-in and self-link for that identity until an admin links it again; test: a deprovisioned identity can't sign in or link itself after the switch, and can once an admin links it |
+   | `RevokedIdentities`, provider sign-out kind | the library's revoked identities, provider sign-out kind | refuses only sign-ins that started before `RevokedAt`; test: a sign-in started before is refused, one started after works |
 
 5. **Provider registrations keep working:** callback and back-channel paths come from options, so Rigging keeps the
    redirect addresses already registered at SHIP and Entra.
@@ -614,7 +654,9 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 | Risk | What we do |
 | --- | --- |
 | HomePort's sign-in work changes the same code during extraction | From `lib-v0.2.0` on, wait for the SHIP migration, #285, #298, #299 and "Link my account"; freeze one area at a time; fixes go to the library first while a switch PR is open |
-| A mapping difference quietly changes HomePort's schema | No pending model changes, and the same `sqlite_master` from a new database before and after, in every switch PR; old migration files untouched |
+| A mapping difference quietly changes HomePort's schema | The same `GenerateCreateScript()` output before and after, in every switch PR; no new migration; Rigging-only and optional tables behind their own mapping calls; old migration files untouched |
+| Ending access misses a change | Counter in memory, raised after save and after commit, read before the database; interceptor checked at startup; bulk-update scan over the library and the app |
+| Sign-in name uniqueness or UTC dates quietly lost | Helpers for `SaveChanges` and `ConfigureConventions`, with a startup check |
 | People keep access to gated apps after a sign-out | Ending access at once is a required seam; the app can't start without it; a switch test checks forward auth right after a sign-out, a disable and a lower level |
 | A change saved without its audit entry, or the other way round | The audit seam adds to the caller's context and never saves on its own |
 | Moved settings or pages drop out of scanning without an error | Library assemblies registered explicitly; a test compares settings sections, menu entries and routes with their levels before and after |
