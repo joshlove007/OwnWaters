@@ -8,14 +8,15 @@ Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Riggin
 - [ ] Keep the TLS test server on loopback ([#105](https://github.com/joshlove007/Rigging/pull/105))
 
 ## Next (before suite v1)
-- [ ] The Dock pairing page ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
+- [ ] Runtime settings in the UI, with the Compose values as the floor: paired HomePorts, public address, trusted proxies (UX-013), after #103 and #104 merge (Josh, 2026-12-30)
+- [ ] The Dock pairing page, on top of the runtime settings ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
+- [ ] Network isolation for rigged apps, and the host firewall helper for older Docker engines: being designed now (Josh, 2026-12-30) [M3]
 - [ ] DuckDNS follow-ups: a setup wizard ([#88](https://github.com/joshlove007/Rigging/issues/88))
 - [ ] UX review group 3, Rig preflight: Rig is disabled with the reason and the fix when it can't work, a service picker for multi-service apps, one who-gets-in choice, say up front if approval is needed
-- [ ] UX review group 4, first run: a welcome page when there's no admin yet, recovery codes after two-factor setup, a recovery-key dialog after the first secret, quiet stopped containers with "ignore"
-- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), agree the handoff in [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
+- [ ] UX review group 4, first run: a welcome page when there's no admin yet, recovery codes after two-factor setup, a recovery-key dialog after the first secret and an Overview reminder until it's saved, Get started mentions Arcane and the recovery key, quiet stopped containers with "ignore"
+- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), the read-only PEM folder handoff is being proposed to the HomePort chat in [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
 - [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors ([#54](https://github.com/joshlove007/Rigging/issues/54)) [M4]
-- [ ] Rig this app: generate, explain and verify the host firewall rule for older Docker engines (never written by Rigging) [M3]
-- [ ] Health probes for apps when Rigging runs on its own, handing over to HomePort per route [M3]
+- [ ] Health probes for apps when Rigging runs on its own, handing over to HomePort per route: asking the HomePort chat first [M3]
 - [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo, once they move from SHIP [M0]
 
 ## Later (after suite v1)
@@ -34,8 +35,8 @@ Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Riggin
 
 ## Waiting on Josh (decisions or reviews)
 - [ ] Shorter first certificate warnings for short-lived certificates: run the changed tests (branch `fix/short-cert-warnings`)
-- [ ] UX review group 5: the agent finds the LAN and public IP, one-command pairing, runtime settings in the UI, clearer action errors, invite links for new admins
-- [ ] UX review group 6: in-frame step-up so docked pages stay docked, DSM with 2-step verification, scoped write API tokens, start and stop without Arcane, certificates for DuckDNS names
+- [ ] UX review group 5: the agent finds the LAN and public IP, one-command pairing, clearer action errors, invite links for new admins
+- [ ] UX review group 6: in-frame step-up so docked pages stay docked, DSM with 2-step verification, compose edits and "publish this port" through Arcane (UX-036), scoped write API tokens and MCP snippets, start and stop without Arcane, certificates for DuckDNS names
 - [ ] Library design questions ([#51](https://github.com/joshlove007/Rigging/issues/51)), gate split ([#49](https://github.com/joshlove007/Rigging/issues/49)), container managers ([#44](https://github.com/joshlove007/Rigging/issues/44)), importers ([#43](https://github.com/joshlove007/Rigging/issues/43))
 
 ## Done recently
