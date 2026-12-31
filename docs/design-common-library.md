@@ -26,6 +26,11 @@ needs it, and replacing direct uses of HomePort's `HomePortDb`, `HomePortOptions
 section 3. About 49 files of HomePort's sign-in and user code touch `HomePortDb` today, and about 10 read
 `HomePortOptions`. Only three import gate, tab or plugin code, and those calls become hooks.
 
+Outside the sign-in folders, well over 100 HomePort files (widgets, plugins, tabs, the gate, the Organizr API) use
+users, groups and sessions directly. They keep working through a `global using` of the library's namespaces. That
+means the entities, `GroupLevels` and the session and user services they call are public API of the library too, not
+only what the sign-in pages need. Section 3 says how that surface is kept in check.
+
 ### Moves into the library
 
 | Area | From HomePort |
@@ -34,6 +39,10 @@ section 3. About 49 files of HomePort's sign-in and user code touch `HomePortDb`
 | Local sign-in | `PasswordSignIn`, `LocalPasswords` (new hashes in ASP.NET Core Identity's format, imported bcrypt hashes still verify and are replaced at the next sign-in), password rules, `SignInThrottle` and lockout, `ReturnUrls`, `SignInMethods` (nobody removes their own last way in) |
 | Two-factor | `Totp`, `TwoFactorPending`, `TwoFactorReset`, `FreshCode`, recovery codes |
 | Sessions | `Sessions`, `SessionCookie`, `SessionRevalidation`, `SessionTouches`, `ScreenLock`, remember-me, the session list and "sign out everywhere" |
+| Ending access at once | `AccessGeneration` from `HomePort.Data`: the EF interceptor on `User` and `Session`, the `AccessChanged` call for `ExecuteUpdate` and `ExecuteDelete`, and the stamp in the settings table that the command line bumps. See "Ending access" in section 3 |
+| Local account | The Local account from the SHIP work: `Users.IsLocalAccount`, its own sign-in at `/signin/local`, its alerts and its command line. Off unless the app offers it |
+| Revoked identities | Rigging's `RevokedIdentities`: someone who was unlinked can't link again just by signing in. Off by default; HomePort decides separately whether to turn it on |
+| Sign-in and account texts | The sign-in, two-factor, recovery, account and admin texts from HomePort's `UiText`, in English and French. See "Texts and languages" in section 3 |
 | Confirm it's you | `StepUp`, `StepUpAdmin`, including the new-tab flow from HomePort #299 |
 | Recovery | `PasswordRecovery`, `PasswordExpiry`, `AccountTokens`, password reset and confirm-registration flows |
 | Single sign-on | Everything in `Auth/Oidc`: SHIP sign-in (C10, C11), Microsoft Entra with certificate credentials, other providers by preset, key pins, back-channel logout, `prompt=none` renewal, group mapping, assurance (`acr`, `amr`), "Link my account" (link, see and unlink on the Account page, PR about to open) |
@@ -64,8 +73,8 @@ Each project is a future nuget.org package with the same id. None of them refere
 
 | Project | What's in it | Depends on |
 | --- | --- | --- |
-| `OwnWaters.Identity` | Entities and their EF Core mapping, local sign-in, two-factor, sessions and cookies, remember-me, lockout, Confirm it's you, recovery, groups and levels, profile pictures, and the seam interfaces | EF Core (relational only, no provider), BCrypt.Net-Next, Microsoft.AspNetCore.Identity's hasher |
-| `OwnWaters.Identity.Oidc` | Single sign-on: SHIP, Entra, other providers, account linking, back-channel logout, and the C24 directory feed client | `OwnWaters.Identity`, Microsoft.IdentityModel.JsonWebTokens |
+| `OwnWaters.Identity` | Entities and their EF Core mapping, ending access at once, local sign-in and the Local account, two-factor, sessions and cookies, remember-me, lockout, Confirm it's you, recovery, groups and levels, profile pictures, texts, and the seam interfaces | EF Core with SQLite, BCrypt.Net-Next, Microsoft.AspNetCore.Identity's hasher |
+| `OwnWaters.Identity.Oidc` | Single sign-on: SHIP, Entra, other providers, account linking, back-channel logout, revoked identities, and the C24 directory feed client with its four tables, mapped separately by `ApplyOwnWatersShipDirectory()` | `OwnWaters.Identity`, Microsoft.IdentityModel.JsonWebTokens |
 | `OwnWaters.Identity.Ldap` | LDAP sign-in, group reader, directory photos, its certificate trust | `OwnWaters.Identity`, System.DirectoryServices.Protocols |
 | `OwnWaters.UI` | Razor class library: theme from the tokens, CSS variables, status chip, theme choice, sign-in layout, small controls | MudBlazor |
 | `OwnWaters.Identity.UI` | Razor class library: the sign-in, Account and admin pages listed above | `OwnWaters.Identity`, `.Oidc`, `.Ldap`, `OwnWaters.UI` |
@@ -89,6 +98,11 @@ tests/OwnWaters.*.Tests/     xUnit v3 on Microsoft.Testing.Platform, as HomePort
 Package versions: the library pins the same versions both apps use today (MudBlazor 9.16.0, EF Core and ASP.NET
 11.0.1, JsonWebTokens 8.25.0, BCrypt.Net-Next 4.2.1, xunit.v3 4.0.4). An app may move a package ahead of the library,
 which NuGet accepts, but never behind it, which fails the build. Dependabot runs in all three repos.
+
+**SQLite is the supported database.** Both apps use it, and the code relies on it: `NOCASE` columns for unique names
+and addresses, and `Serializable` transactions meaning `BEGIN IMMEDIATE` for the "nobody else has this name", last
+Admin and sign-in link checks. The library's tests run on a real SQLite file, not an in-memory provider, so those
+rules are tested as they run in the apps.
 
 `InvariantGlobalization` differs (off in HomePort, on in Rigging). It's an app setting, and the library's tests run
 with it on, so nothing in the library depends on culture data.
@@ -126,15 +140,47 @@ one `DbContext` and each app's database also holds its own tables. When a librar
 release notes list the change and the app adds a migration in the same pin-bump PR. A test in each app fails if the
 model and the app's last migration disagree (`has-pending-model-changes`).
 
-HomePort's users table also holds columns that only HomePort uses (Organizr and donor fields, for example). They stay
-exactly where they are, as EF Core shadow properties configured by HomePort, so the table doesn't change. Other
-HomePort tables that point at `Users` keep their foreign keys.
+The four SHIP feed tables come from a separate `modelBuilder.ApplyOwnWatersShipDirectory()`, so an app that doesn't
+follow SHIP's directory (Rigging today) doesn't get them in its database.
+
+HomePort's users table also holds one or two columns only HomePort uses (`DonorId`, for example). They stay typed
+properties on the shared entity, documented as unused by other apps, so HomePort's code keeps compiler checks. Shadow
+properties would turn them into strings. Other HomePort tables that point at `Users` keep their foreign keys.
+
+Because the entities and their services are public (section 1), the library keeps that surface deliberate: public
+types are listed in a checked-in API file per project, and a CI check fails when the list changes without the file
+being updated. Everything else stays `internal`.
+
+### Ending access at once
+
+This seam is **required**: `AddOwnWatersIdentity` fails at startup if the app doesn't provide it. Without it, a
+sign-out, a disabled person or a lower level wouldn't reach the gate's cache, people would keep using gated apps, and
+every test of the library alone would still pass.
+
+- The library owns the access generation: the EF interceptor on `User` and `Session`, and an `AccessChanged()` call
+  that its own `ExecuteUpdate` and `ExecuteDelete` paths make. The app adds the interceptor to its `DbContext`, and a
+  library test fails if a bulk update on those tables skips `AccessChanged()`.
+- The app provides `IAccessGenerationStore`, where the current generation lives. HomePort's adapter keeps today's
+  stamp in the settings table, so the command line keeps bumping it the same way.
+- Readers subscribe through `IAccessGeneration`. HomePort's gate, forward auth (C16) and the work in #298 read it
+  exactly as they read `AccessGeneration` today. Only the type's namespace changes.
+- A HomePort switch test signs someone out, disables someone and lowers a level, and checks that forward auth refuses
+  the next request at once.
 
 ### Options and settings
 
-- **Fixed options** at startup: `services.AddOwnWatersIdentity(o => ...)`. The app sets its name, the cookie name
-  and scheme, the path base, callback paths, which sign-in methods it offers, and the names of its group levels.
-  HomePort passes today's values (`homeport_session` and its `__Host-` form over https), so cookies stay valid.
+- **Startup options**: `services.AddOwnWatersIdentity(o => ...)`. The app sets its name, the cookie scheme, the path
+  base, callback paths, which sign-in methods it offers, and the names of its group levels.
+- **Cookie names are asked per request**, never fixed at startup. The name depends on whether the public address is
+  https, and with HomePort #285 an Admin can change that address while the app runs, with both names accepted for a
+  while. So the library asks the app's `ISessionCookieNames` on each request for the name to write and the names to
+  accept, read from a live options source (`IOptionsMonitor` or equivalent). HomePort's adapter returns what
+  `SessionCookie` decides today (`homeport_session`, its `__Host-` form over https, and both during a change).
+- **Data Protection purpose strings are the app's.** Stored and in-flight values are encrypted with fixed purpose
+  strings such as `HomePort.Oidc.State`, `HomePort.SignIn.TwoFactorPending`, `HomePort.Totp.Enroll`, and those of
+  `SecretStore` and `EntraCertificate`, which archive restore uses too. Renaming them with the namespaces would make
+  stored secrets unreadable. So the app passes every purpose string in through options, and HomePort passes today's
+  exact strings. Rigging passes its own. A test reads values written by the release before the switch.
 - **Saved settings** (the sign-in page options, providers, LDAP, remember-me length, lockout, profile pictures):
   `IIdentitySettingsStore`, read and written by section name. HomePort's adapter uses its `SettingsStore` with the
   same section names and JSON, so nothing is re-entered. Fields only HomePort knows (the Organizr cookie options sit in
@@ -146,9 +192,12 @@ HomePort tables that point at `Users` keep their foreign keys.
 
 ### Audit and alerts
 
-`IIdentityAudit.RecordAsync(entry)` with the action names HomePort writes today. HomePort's adapter writes the same
-`AuditEntry` rows, so its audit page, filters, CSV export and security alerts see no difference. Rigging maps them into
-its own audit log.
+An audit entry is always saved in the same transaction as the change it records, as HomePort's `AdminAudit.Add` does
+today. So the seam is `IIdentityAudit.Add(db, entry)`: it adds the entry to the caller's own `IIdentityDb` and doesn't
+save. The library's next `SaveChangesAsync` writes both, or neither. The action names are HomePort's current ones.
+HomePort's adapter adds the same `AuditEntry` rows, so its audit page, filters, CSV export and security alerts see no
+difference. Rigging's adapter adds its own audit rows to `RiggingDb`. A library test fails a save on purpose and
+checks that neither the change nor its entry was written.
 
 ### Hooks
 
@@ -156,6 +205,30 @@ HomePort's `SignInHooks` becomes the library's hook point: after sign-in, after 
 change, and on a session ending. HomePort uses it for the gate cookie, Dock, new-device alerts and Organizr cookies.
 Rigging uses it for its own needs. Mail (recovery, invites, confirm registration) goes through `IAccountMail`, which
 each app sends with its own mail settings.
+
+### Things found by scanning
+
+HomePort finds some things by scanning its own assemblies, and moved classes would drop out without an error:
+
+- `SettingsCheck` (checks settings when an archive is restored) scans three assemblies and only types in namespaces
+  starting with `HomePort`.
+- `AdminNav.Discover` and `AccountLinks.Discover` build the admin and account menus from page attributes.
+
+So the library never relies on being found by accident. Each library project exposes its assembly as a marker
+(`OwnWatersIdentity.Assembly` and so on), and the app registers those assemblies explicitly with its scanners.
+HomePort's `SettingsCheck` takes the library's assemblies and the `OwnWaters` namespace prefix as well. Menu entries
+stay on the app's thin pages, which carry the attributes and the required level, so menus are still built from the
+app's own pages. Each HomePort switch PR adds a test that the list of known settings sections, menu entries and
+routes, each with its required level, is exactly the same before and after.
+
+### Texts and languages
+
+The sign-in, two-factor, recovery, account and admin texts move with the code, as embedded resources of the library in
+English and French, worded by the glossary. The library owns them. An app sets its own name in them (for example "Sign
+in to Rigging") through `ISignInBranding`, can replace any single text through its own resource provider, and adds a
+language by shipping its own resource file. A language added to the library reaches both apps at the next bump.
+HomePort's `UiText` keeps its other texts and reads the moved ones from the library, so its language switch still
+covers every page.
 
 ### UI hosting
 
@@ -181,10 +254,15 @@ each app sends with its own mail settings.
 - **C1 Dock and C12.** The library has no Dock code. Third-party sign-in stays top-level when the provider refuses
   framing, and Confirm it's you opens in a new tab (HomePort #299), as today. `dock_standalone=1` and framing stay in
   the apps.
+- **C16 forward auth and the gate** stay in HomePort. They keep reading sessions and the access generation through the
+  library's `IAccessGeneration`, so a sign-out or a lost level reaches them at once, as today.
 - **C8 Rigging sign-in** is replaced in practice: after Rigging switches, its design doc points here, and the C8 row
   says so.
-- **C15 design tokens.** `OwnWaters.UI` implements tokens v1 from HomePort's `tokens.md`. HomePort still owns C15. When
-  v1.1 is published (D5), the library takes it in a release.
+- **C15 design tokens.** `tokens.md` moves from HomePort to this repo's `docs/branding/tokens.md`, in the same PR as
+  `lib-v0.1.0` and not before, so the tokens and the code that implements them sit side by side. HomePort keeps a short
+  page at its old path that links here, because its docs and code point to it. SHIP's copy is replaced by a link too.
+  Changes still need HomePort's and SHIP's review, as for every contract. When v1.1 is published (D5), the library
+  takes it in a release.
 - **C27** is this library. Changes to its public API or to what a person sees go through the same review as any
   cross-app contract.
 
@@ -197,9 +275,12 @@ Organizr import (#289, #295) and, biggest of all, users and groups from SHIP, wh
 two-factor, read-only profile fields and the `Users` table and add four tables. The extraction is designed for the code
 as it will be. To avoid copying a moving target:
 
-1. Library projects, CI and the UI pieces go first. They don't touch the sign-in code.
-2. The entities and storage seam wait until HomePort's SHIP-mode migration (the new `Users` column and four tables) has
-   merged, so the library's mapping includes them from the start.
+1. Library projects, CI, the UI pieces and the move of `tokens.md` (`lib-v0.1.0`) start once this design merges. They
+   don't touch the sign-in code.
+2. From `lib-v0.2.0` on, the work waits until all of these have merged in HomePort: the SHIP-mode migration (the new
+   `Users` column and four tables), #285 (public address changes while running), #298 (builds on the access
+   moments), #299 (Confirm it's you in a new tab) and "Link my account". The HomePort chat reports each one as it
+   merges.
 3. Each later step copies one area from HomePort `main` at a named commit. While that area's switch PR is open in
    HomePort, fixes to that area land in the library first and HomePort takes them with the switch. The freeze is per
    area and short.
@@ -208,8 +289,8 @@ as it will be. To avoid copying a moving target:
 
 | Tag | Contents | HomePort switch |
 | --- | --- | --- |
-| `lib-v0.1.0` | `OwnWaters.UI`: theme, tokens, status chip, theme choice, sign-in layout, controls | Swap its copies for the library's. Screenshots before and after must match |
-| `lib-v0.2.0` | Entities, mapping, `IIdentityDb`, settings, secrets and audit seams | Implement the seams. The model check must show no pending changes, so no migration |
+| `lib-v0.1.0` | `OwnWaters.UI`: theme, tokens, status chip, theme choice, sign-in layout, controls. `tokens.md` moves here in the same PR | Swap its copies for the library's, and leave a link page where `tokens.md` was. Screenshots before and after must match |
+| `lib-v0.2.0` | Entities, mapping, ending access at once, `IIdentityDb`, settings, secrets, purpose strings, cookie names and audit seams | Implement the seams and register the library's assemblies. The schema checks below must show no change, so no new migration |
 | `lib-v0.3.0` | Local sign-in, passwords, two-factor, sessions, remember-me, lockout, Confirm it's you, recovery | Delete its copies, reference the library |
 | `lib-v0.4.0` | Single sign-on (SHIP, Entra, others, linking, back-channel logout) and LDAP, directory groups and photos, the C24 feed client | Same |
 | `lib-v0.5.0` | `OwnWaters.Identity.UI` pages | Same, with screenshot checks |
@@ -222,11 +303,28 @@ as it will be. To avoid copying a moving target:
   password hashes (including imported Organizr bcrypt hashes and their rehash at the next sign-in), two-factor
   secrets and recovery codes, external links, sessions and remember-me all stay in the same rows. The Organizr API
   keeps reading the same tables through the library's services.
-- **Proof in each switch PR.** HomePort's whole test suite passes. A new upgrade test opens a database made by the
-  HomePort release before the switch (made-up data: a local account, an imported bcrypt hash, two-factor on, a SHIP
-  link, a remembered session) and checks that each person signs in the same way and the session is still valid.
-- **Cookies and claims.** Cookie names, the cookie scheme, claim type strings and the Data Protection key ring stay the
-  same, so nobody is signed out by the upgrade.
+- **Proof the schema didn't change.** The migration snapshot names the CLR types (`HomePort.Data.User`), so moving
+  them changes its text, and that alone proves nothing. Each switch PR checks two things: EF finds no pending model
+  changes, and a new database made by the release before and one made after have the same schema, compared as the
+  full `sqlite_master` contents (tables, columns, collations, indexes, triggers). Old migration files stay byte for
+  byte as they are, comments included, because HomePort's deploy stops when one of them changes. Only the snapshot
+  file is updated.
+- **Proof nothing else changed.** HomePort's whole test suite passes, plus the scanning test and the access test
+  above. A new upgrade test opens a database and key ring made by the HomePort release before the switch, with
+  made-up data:
+  - a local account, an imported Organizr bcrypt hash, two-factor on, a SHIP link, a Local account;
+  - someone disabled, a remembered session and a locked session;
+  - a pending invite and a password reset link;
+  - an uploaded profile picture;
+  - a stored client secret and an Entra certificate;
+  - an archive made by the release before, restored after.
+
+  It checks that each person signs in the same way (including through `POST /api/v2/login`), the disabled person
+  can't, the sessions are still valid and the locked one is still locked, the invite and reset link still work, the
+  picture still shows, the secret and certificate still decrypt, the archive restores, and forward auth refuses the
+  next request right after a sign-out.
+- **Cookies and claims.** Cookie names and their per-request rules, the cookie scheme, claim type strings, purpose
+  strings and the Data Protection key ring stay the same, so nobody is signed out by the upgrade.
 - **Going back.** The schema doesn't change, so reverting a switch PR loses nothing.
 
 ### Rigging, after `lib-v1.0.0`
@@ -234,7 +332,8 @@ as it will be. To avoid copying a moving target:
 Rigging's tables are different today (`Admins`, `AdminSessions`, `AdminLinks`, `RevokedIdentities`) and only admins
 can sign in. Its switch:
 
-1. One migration adds the library's tables to `RiggingDb`. Rigging's `Settings`, `Audit` and `ApiTokens` don't clash.
+1. One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later follows
+   SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash.
 2. A one-time startup step copies each admin into `Users` at the Admin level and each link into `ExternalLogins`.
    Rigging's password hashes use its own PBKDF2 format, so the library gets an optional extra hash format (the same
    pattern as bcrypt: verify, then rehash at the next sign-in). Rigging's two-factor secrets are protected with its
@@ -244,6 +343,8 @@ can sign in. Its switch:
 4. Its provider registrations keep working: callback and back-channel paths come from options, so Rigging keeps the
    redirect addresses already registered at SHIP and Entra.
 5. API tokens stay Rigging's. Each one's owner id is remapped to the new user id in the same step.
+6. Rigging's `RevokedIdentities` rows are copied into the library's revoked-identities table, with that rule on for
+   Rigging.
 
 ### Open questions where an app would change behaviour
 
@@ -261,15 +362,12 @@ For the Rigging chat:
    after the upgrade, said in the release notes. Is that acceptable?
 5. **OIDC handler.** Rigging uses ASP.NET's OpenID Connect handler. HomePort uses its own flow, which is what moves.
    Rigging's behaviour should stay the same, but its tests must prove it.
-6. **Revoked identities.** Rigging refuses identities it revoked (`RevokedIdentities`). HomePort has no table for it.
-   Bring it into the library, or keep it in Rigging through the sign-in hook?
+Answered by HomePort:
 
-For the HomePort chat:
-
-7. **Nothing should change for people.** If a Rigging rule comes into the library (questions 2 and 6), it stays off for
-   HomePort unless the HomePort chat asks for it.
-8. **Where tokens live.** Should C15's `tokens.md` move to this repo next to the code that implements it, with HomePort
-   and SHIP linking to it? It stays HomePort's for now.
+- **Rigging rules in the library stay off for HomePort** unless the HomePort chat asks for one.
+- **Revoked identities move into the library,** off by default, because unlinking someone who can link again just by
+  signing in is a gap for any app. HomePort decides separately whether to turn it on.
+- **`tokens.md` moves here** in the same PR as `lib-v0.1.0` (section 4).
 
 ## 6. Security fixes and releases
 
@@ -287,6 +385,10 @@ A fix in the library must reach both apps the same day.
 5. **Merge and deploy.** Each app's reviewer merges once CI passes, and each app deploys as it does for any merge.
 6. **Publish** the advisory once both apps are deployed.
 
+A security fix in an area that is being extracted never waits for the library. If fixing the app's own copy is faster,
+the app fixes it there first, and the library takes the same fix before that area's switch, so nothing is lost when
+the copy is deleted.
+
 Target: under a day from fix to both apps running it. Each app should show the library tag it was built with next to its own version.
 
 ## 7. Building in the apps
@@ -298,7 +400,7 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
   confusing compile error.
 - **CI.** Every job that builds uses `actions/checkout@v7` with `submodules: true`. The repo is public, so no token is
   needed. HomePort's docs-only skip must treat a change to `external/OwnWaters` (the pointer) as a code change.
-- **Docker.** The build context stays the repo root, which after the checkout above already holds the submodule's
+- **Docker.** HomePort's `docker/Dockerfile` keeps the repo root as its context, which after the checkout above already holds the submodule's
   files. The Dockerfile copies the library's `Directory.Build.props`, `Directory.Packages.props`, `global.json` and each
   project's `.csproj` and `packages.lock.json` before `dotnet restore`, so the restore layer stays cached, then copies
   `external/OwnWaters/src/`. `.dockerignore` adds `external/OwnWaters/docs/`, `external/OwnWaters/todo/`,
@@ -313,17 +415,22 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 
 | Risk | What we do |
 | --- | --- |
-| HomePort's SHIP-mode work changes the same code during extraction | Wait for its migration before step 2; freeze one area at a time; fixes go to the library first while a switch PR is open |
-| A mapping difference quietly changes HomePort's schema | Model check with no pending changes in every switch PR; HomePort's migration snapshot must not change |
-| People signed out at upgrade | Same cookie names, scheme, claim strings and key ring; the upgrade test checks a remembered session |
+| HomePort's sign-in work changes the same code during extraction | From `lib-v0.2.0` on, wait for the SHIP migration, #285, #298, #299 and "Link my account"; freeze one area at a time; fixes go to the library first while a switch PR is open |
+| A mapping difference quietly changes HomePort's schema | No pending model changes, and the same `sqlite_master` from a new database before and after, in every switch PR; old migration files untouched |
+| People keep access to gated apps after a sign-out | Ending access at once is a required seam; the app can't start without it; a switch test checks forward auth right after a sign-out, a disable and a lower level |
+| A change saved without its audit entry, or the other way round | The audit seam adds to the caller's context and never saves on its own |
+| Moved settings or pages drop out of scanning without an error | Library assemblies registered explicitly; a test compares settings sections, menu entries and routes with their levels before and after |
+| Stored secrets become unreadable | Purpose strings come from the app, unchanged; the upgrade test decrypts values from the release before |
+| People signed out at upgrade, or during an address change | Same cookie names, asked per request; same scheme, claim strings and key ring; the upgrade test checks remembered and locked sessions |
+| SQLite-specific rules break unseen | SQLite is the supported database; library tests run on a real SQLite file |
 | A settings write drops HomePort-only fields | The settings seam keeps fields it doesn't know; a test saves through the library and reads the Organizr fields back |
-| The public API grows large because `internal` became `public` | Only what an app calls is public; the rest stays internal with tests in the library |
+| The public API is large, because over 100 HomePort files use users, groups and sessions | A checked-in public API list per project, checked in CI; everything else stays internal |
 | Apps fall behind on fixes | `lib-release` branch, daily Dependabot bumps, and the same-day flow in section 6 |
 | Package version clashes between library and app | Same versions pinned; apps never go behind the library; Dependabot in all three |
 | A missing submodule breaks a build in a confusing way | Build target with the exact fix |
 | Rigging's stricter rules get lost | Open questions 2, 3 and 6 are answered before Rigging switches |
 | A real name or address slips into this public repo with copied code | Private-names check in CI on `src/` and `tests/` |
-| Two copies of the tokens drift | `OwnWaters.UI` is the one implementation; open question 8 |
+| Two copies of the tokens drift | `tokens.md` moves here with `lib-v0.1.0`; HomePort and SHIP link to it |
 
 ## 9. Build time
 
