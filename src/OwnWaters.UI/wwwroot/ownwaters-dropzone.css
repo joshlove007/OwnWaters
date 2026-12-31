@@ -1,0 +1,179 @@
+/* The shared drop zone (Controls/DropZone.razor): a dashed box with the real file input lying invisibly over it.
+   Portal colours by default; inside the MudBlazor admin it follows Mud's palette, so its dark mode matches. */
+.ow-dropzone {
+  /* Stronger than --ow-border, so the dashed edge reads in both themes. */
+  --ow-dz-border: color-mix(in srgb, var(--ow-muted) 55%, transparent);
+  --ow-dz-bg: var(--ow-surface);
+  --ow-dz-hover: var(--ow-hover);
+  --ow-dz-text: var(--ow-text);
+  --ow-dz-muted: var(--ow-muted);
+  --ow-dz-accent: var(--ow-focus);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 128px;
+  padding: 20px 16px;
+  box-sizing: border-box;
+  border: 2px dashed var(--ow-dz-border);
+  border-radius: 12px;
+  background: var(--ow-dz-bg);
+  color: var(--ow-dz-text);
+  text-align: center;
+  transition: border-color 150ms cubic-bezier(.2, 0, 0, 1), background-color 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.mud-layout .ow-dropzone {
+  --ow-dz-border: var(--mud-palette-lines-inputs);
+  --ow-dz-bg: var(--mud-palette-surface);
+  --ow-dz-hover: var(--mud-palette-action-default-hover);
+  --ow-dz-text: var(--mud-palette-text-primary);
+  --ow-dz-muted: var(--mud-palette-text-secondary);
+  --ow-dz-accent: var(--mud-palette-primary);
+}
+
+/* Covers the whole zone: clicks open the picker, drops land in it, and the browser handles both without script. */
+.ow-dropzone-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ow-dropzone:hover,
+.ow-dropzone[data-dragging="true"] {
+  border-color: var(--ow-dz-accent);
+  background: var(--ow-dz-hover);
+}
+
+.ow-dropzone[data-dragging="true"] {
+  border-style: solid;
+}
+
+.ow-dropzone:has(.ow-dropzone-input:focus-visible) {
+  outline: 2px solid var(--ow-dz-accent);
+  outline-offset: 2px;
+}
+
+.ow-dropzone[data-disabled="true"] {
+  opacity: .6;
+}
+
+.ow-dropzone[data-disabled="true"] .ow-dropzone-input {
+  cursor: not-allowed;
+}
+
+.ow-dropzone-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.ow-dropzone-icon {
+  color: var(--ow-dz-accent);
+}
+
+.ow-dropzone-browse {
+  color: var(--ow-dz-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ow-dropzone-hint {
+  color: var(--ow-dz-muted);
+  font-size: .8125rem;
+}
+
+.ow-dropzone-hint:empty {
+  display: none;
+}
+
+/* The chosen file, as a chip under the zone. */
+.ow-dropzone-file {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 8px 0 0;
+  padding: 4px 4px 4px 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--ow-dz-hover, var(--ow-hover));
+  font-size: .875rem;
+}
+
+.ow-dropzone-file[hidden] {
+  display: none;
+}
+
+.ow-dropzone-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ow-dropzone-size {
+  color: var(--ow-muted);
+  white-space: nowrap;
+}
+
+.mud-layout .ow-dropzone-file {
+  background: var(--mud-palette-action-default-hover);
+}
+
+.mud-layout .ow-dropzone-size {
+  color: var(--mud-palette-text-secondary);
+}
+
+.ow-dropzone-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ow-dropzone-clear:hover {
+  background: var(--ow-hover);
+}
+
+.ow-dropzone-clear:focus-visible {
+  outline: 2px solid var(--ow-focus);
+  outline-offset: 2px;
+}
+
+/* A calm hint, not an alarm: the server has the last word. */
+.ow-dropzone-problem {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ow-warn-bg, #fef3c7);
+  color: var(--ow-warn, #78350f);
+  font-size: .875rem;
+}
+
+.ow-dropzone-problem[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ow-dropzone {
+    transition: none;
+  }
+}

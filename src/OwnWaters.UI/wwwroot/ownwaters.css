@@ -184,3 +184,32 @@
   color: var(--mud-palette-text-secondary, var(--ow-muted));
   font-weight: 400;
 }
+
+/* Empty states (EmptyState): a 48px muted icon, one sentence, optionally the primary action. */
+.ow-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.ow-empty-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  color: var(--ow-muted);
+}
+
+.ow-empty-text {
+  max-width: 36rem;
+  margin: 0;
+  color: var(--ow-muted);
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+
+.ow-empty-action {
+  margin-top: 4px;
+}
