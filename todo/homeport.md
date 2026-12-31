@@ -1,46 +1,86 @@
 # HomePort todo
 
-Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort).
+Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A ticked item is merged.
 
 ## Now (in progress)
+- [ ] Link your own sign-in on the Account page: being worked on
+- [ ] Admin API: change settings by area ([#280](https://github.com/joshlove007/HomePort/issues/280)): being worked on, sign-in last
+- [ ] From the UX review, being worked on:
+  - Docking an app: Add tab works for a docked app, a Fix it button, and a list of HomePort's own pages
+  - Seeing and reaching things: a clear keyboard focus in Admin, tables that fit a laptop, error messages that don't cover buttons, and a question before Escape drops your edits
+  - First run, invites and accounts: setup commands for any install, a Copy invite link button, and clear rules for user names
+  - Pictures and wording: a switch for Gravatar pictures, correct menu paths, and plain words instead of codes
 
 ## Next (before suite v1)
-- [ ] Accessibility pass (keyboard and screen readers) and i18n scaffolding (first step: [#205](https://github.com/joshlove007/HomePort/pull/205), merged; homepage follow-up: [#206](https://github.com/joshlove007/HomePort/pull/206); unlabelled controls fixed in [#245](https://github.com/joshlove007/HomePort/pull/245); the rest in [#269](https://github.com/joshlove007/HomePort/pull/269) and [#271](https://github.com/joshlove007/HomePort/pull/271), in review; done when they merge)
-- [ ] Front door only: consider tiles for gated apps without tabs (HomePort is sending Josh a proposal) (preference hidden in [#213](https://github.com/joshlove007/HomePort/pull/213); portal-mode API in [#212](https://github.com/joshlove007/HomePort/pull/212), both merged; from [#189](https://github.com/joshlove007/HomePort/pull/189))
-- [ ] Admin API: settings and secrets (WP2; HomePort is sending Josh a proposal); decide whether announcements need a stable by-key route (from [#198](https://github.com/joshlove007/HomePort/pull/198))
-- [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential [M1]
-- [ ] Profile photos from SHIP for people who sign in through SHIP (claims plus SHIP's picture, cached at sign-in); keep AvatarSync for local accounts (HomePort's side done: SHIP sends `picture` in userinfo and AvatarSync caches it at sign-in; end-to-end check with SHIP still open) [M1]
-- [ ] Read SHIP's claims (password expiry, recovery set up, MFA enrolled) for the expiry reminder and user badges (password expiry reminder done in [#224](https://github.com/joshlove007/HomePort/pull/224); badges already come from SHIP's Dock status; recovery set up and MFA enrolled aren't read yet) [M1]
-- [ ] SHIP surfaces and status working end to end on Account, Security and the Users list ([#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178); HomePort's side done, end-to-end check with SHIP still open) [M2]
-- [ ] Gated docking for Rigging (Dock 1.2 host side), with its sections, badges and search in HomePort's menu (host PRs [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203) merged; end-to-end still open) [M2]
-- [ ] Icons on docked apps' section items in the top bar, with a HomePort setting to show or hide them (unblocked: Dock 1.3 added optional section icons; tracked with the Dock 1.3 host rules in [#266](https://github.com/joshlove007/HomePort/issues/266), not started)
-- [ ] Dock 1.3 host rules: "Open in a new window" adds `dock_standalone=1` (a MUST, §9.1 and H18), no overlays over the frame after welcome except the loading cover, and every reported path treated as visible in history ([#266](https://github.com/joshlove007/HomePort/issues/266), not started)
-- [ ] Add app opens Rigging's rig form in place (the rigging.wire surface) (host side done in [#222](https://github.com/joshlove007/HomePort/pull/222); end-to-end check once Rigging declares the surface) [M2]
+- [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential (while HomePort follows SHIP, people already sign in with SHIP only, [#308](https://github.com/joshlove007/HomePort/pull/308); still to decide: whether the directory's lookup account can go too) [M1]
+- [ ] Profile photos from SHIP for people who sign in through SHIP: end-to-end check with SHIP (HomePort's side is done: AvatarSync caches SHIP's `picture` at sign-in) [M1]
+- [ ] Read "recovery set up" and "MFA enrolled" from SHIP's claims for the user badges (the password expiry reminder is done, [#224](https://github.com/joshlove007/HomePort/pull/224)) [M1]
+- [ ] SHIP surfaces and status on Account, Security and the Users list: end-to-end check with SHIP (HomePort's side is done, [#175](https://github.com/joshlove007/HomePort/pull/175), [#178](https://github.com/joshlove007/HomePort/pull/178), [#315](https://github.com/joshlove007/HomePort/pull/315)) [M2]
+- [ ] Gated docking for Rigging, with its sections, badges and search in HomePort's menu: end-to-end check (HomePort's side is done, [#199](https://github.com/joshlove007/HomePort/pull/199), [#203](https://github.com/joshlove007/HomePort/pull/203)) [M2]
+- [ ] Add app opens Rigging's rig form in place: end-to-end check once Rigging declares the `rigging.wire` surface (HomePort's side is done, [#222](https://github.com/joshlove007/HomePort/pull/222)) [M2]
 - [ ] Rigging's DNS and certificate status next to the wildcard self-check in the tab editor (waits on Rigging) [M2]
 - [ ] Gate pages show Rigging's "reachable another way" flag for each app (waits on Rigging)
+- [ ] The gate API for Rigging: the contract is agreed ([#296](https://github.com/joshlove007/HomePort/pull/296)), building it is next ([#276](https://github.com/joshlove007/HomePort/issues/276), section 8)
+- [ ] Dock 1.4, host side: manage links and `admin.group`. Apps paired before then have to pair again
+- [ ] Decide whether announcements need a stable by-key route in the admin API (from [#198](https://github.com/joshlove007/HomePort/pull/198))
+- [ ] Try "Confirm with your provider" against a real Entra tenant ([#258](https://github.com/joshlove007/HomePort/issues/258))
+- [ ] Fewer database reads on Account > Security, and on other pages that do many
+- [ ] The rest of the UX review, one pull request per group:
+  - Confirming it's you: clearer messages, and recovery codes you can copy, download, count and replace
+  - Small helpers: add my current network, email presets, a widget's address from its tab, and a forward-auth snippet for nginx, Traefik or Caddy
 
 ## Later (after suite v1)
+- [ ] The gate as a full reverse proxy, the rest ([#276](https://github.com/joshlove007/HomePort/issues/276)): several host names and redirects per app, path rewriting, several backends, rate limits, traffic per app, TCP and UDP, and updates without downtime
+- [ ] The optional parts of Dock 1.3: passkeys inside the frame, and sign-in in the tab chosen from the app's `fullApp` report ([#266](https://github.com/joshlove007/HomePort/issues/266))
+- [ ] Tab dots: Off for a container that was stopped on purpose (needs a contract with Rigging)
+- [ ] The suite's shared look (`lib-v0.1.0`), with the `hp-` names kept as aliases for people's custom CSS
+- [ ] Settings: basic and advanced, one way to save, and search inside them
+- [ ] People change their own email address
 - [ ] Further translations beyond the i18n scaffolding
 - [ ] Dock helper script for third-party apps and a "Test a docked app" page
 - [ ] Signed webhooks for other HomePort events, after the Logbook
 - [ ] Personal favourites, per-user tab order and group boards
-- [ ] App status dots on tabs and launcher tiles, coordinated with Rigging's rigged status
 - [ ] Passkeys for local sign-in and admin step-up
 - [ ] Access requests with owner approval
-- [ ] HomePort's gate as a certificate deploy target for Rigging, designed together
 - [ ] HomePort SSO plugin for Jellyfin: refresh a stale server address on older hand-offs, with the next plugin release
 
 ## Waiting on Josh (decisions or reviews)
 - [ ] Rename "Gate" to "App access", then rework the page (apps first, a wildcard checklist, import in the side panel with a reason when Apply is disabled, a phone layout)
 - [ ] Multi-domain directories: refuse a `DOMAIN\name` from another domain, or send it to that domain's controller
-- [ ] Should a token with config:apply apply its own Normal-risk plans without approval?
 - [ ] Jackett and Prowlarr "send": Co-Admins and Admins, or Admins only
 - [ ] Organizr parity freeze: confirm it covers invite provisioning and the Plex, Jellyfin, Emby and FTP sign-in backends
 - [ ] Product choices: a WebAuthn package for passkeys, and the UI design for favourites and group boards
+- [ ] Bigger redesigns from the UX review: one place for an app, setup steps that do the work, pairing the suite with one code, and Rigging doing the steps on the host
 - [ ] Update notices: should a same-commit image rebuild count as an update ([#179](https://github.com/joshlove007/HomePort/pull/179))
 - [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] Users and groups from SHIP, off until an Admin turns it on: a preview, a local copy kept up to date, account rules, a checklist to turn it on and off, SHIP's cards inside HomePort, and SHIP's second step for someone who lost their HomePort code ([#297](https://github.com/joshlove007/HomePort/pull/297), [#306](https://github.com/joshlove007/HomePort/pull/306), [#307](https://github.com/joshlove007/HomePort/pull/307), [#308](https://github.com/joshlove007/HomePort/pull/308), [#312](https://github.com/joshlove007/HomePort/pull/312), [#315](https://github.com/joshlove007/HomePort/pull/315), [#317](https://github.com/joshlove007/HomePort/pull/317), [#322](https://github.com/joshlove007/HomePort/pull/322), [#328](https://github.com/joshlove007/HomePort/pull/328)) [M1]
+- [x] Confirming it's you before sensitive changes: the second factor is optional, single sign-on with a second step counts, a half-filled form stays, and it now covers two-factor set-up, account sign-in details and the sign-in settings ([#260](https://github.com/joshlove007/HomePort/pull/260), [#263](https://github.com/joshlove007/HomePort/pull/263), [#267](https://github.com/joshlove007/HomePort/pull/267), [#299](https://github.com/joshlove007/HomePort/pull/299), [#318](https://github.com/joshlove007/HomePort/pull/318), [#321](https://github.com/joshlove007/HomePort/pull/321), [#327](https://github.com/joshlove007/HomePort/pull/327))
+- [x] Confirming it's you covers more admin settings, app sign-on, imports, exports and restores, tabs that lead to a new site and the gate's header rules, and Admins are told when a provider doesn't say when people signed in ([#329](https://github.com/joshlove007/HomePort/pull/329), [#334](https://github.com/joshlove007/HomePort/pull/334), [#335](https://github.com/joshlove007/HomePort/pull/335), [#336](https://github.com/joshlove007/HomePort/pull/336), [#331](https://github.com/joshlove007/HomePort/pull/331))
+- [x] Homepage: HomePort says so when no tab shows it, with one click to fix it, and a widget is only OK once its app has answered ([#332](https://github.com/joshlove007/HomePort/pull/332))
+- [x] Backups: restore from the ones HomePort makes itself, and a restart button that waits for HomePort to come back ([#333](https://github.com/joshlove007/HomePort/pull/333))
+- [x] The suite glossary's words, and up/down dots that don't rely on colour alone ([#316](https://github.com/joshlove007/HomePort/pull/316))
+- [x] People's names and backup passwords with accents work the same everywhere (the gate comes later), and web addresses with a host name that isn't valid are refused ([#337](https://github.com/joshlove007/HomePort/pull/337), [#338](https://github.com/joshlove007/HomePort/pull/338), [#339](https://github.com/joshlove007/HomePort/pull/339), [#340](https://github.com/joshlove007/HomePort/pull/340))
+- [x] The error bar on admin pages lies above the menu and dialogs ([#310](https://github.com/joshlove007/HomePort/pull/310)), and updates of MudBlazor, QRCoder and Microsoft.IdentityModel ([#326](https://github.com/joshlove007/HomePort/pull/326))
+- [x] HTTPS from HomePort itself, off until an Admin turns it on, with a check of everything HomePort connects to ([#311](https://github.com/joshlove007/HomePort/pull/311), [#319](https://github.com/joshlove007/HomePort/pull/319), [#323](https://github.com/joshlove007/HomePort/pull/323))
+- [x] Certificates: HomePort keeps its own, chooses which address uses which, and has an API for Rigging to get and renew them (C26, [#288](https://github.com/joshlove007/HomePort/pull/288), [#302](https://github.com/joshlove007/HomePort/pull/302), [#305](https://github.com/joshlove007/HomePort/pull/305))
+- [x] The gate as a reverse proxy, first steps: WebSockets and streaming proven by tests, custom headers per app with secret values, origin checks, and open connections that end when someone signs out or loses access ([#282](https://github.com/joshlove007/HomePort/pull/282), [#286](https://github.com/joshlove007/HomePort/pull/286), [#290](https://github.com/joshlove007/HomePort/pull/290), [#291](https://github.com/joshlove007/HomePort/pull/291), [#298](https://github.com/joshlove007/HomePort/pull/298), [#300](https://github.com/joshlove007/HomePort/pull/300))
+- [x] Address and network settings on an admin page ([#285](https://github.com/joshlove007/HomePort/pull/285))
+- [x] Dock 1.3 host rules, and section icons with a setting to hide them ([#287](https://github.com/joshlove007/HomePort/pull/287), [#293](https://github.com/joshlove007/HomePort/pull/293))
+- [x] Docked apps: every section that fits is shown, and the keyboard keeps its place when one opens ([#294](https://github.com/joshlove007/HomePort/pull/294), [#320](https://github.com/joshlove007/HomePort/pull/320))
+- [x] Up/down dots on tabs, and gated apps on the start page and in the launcher without a tab ([#284](https://github.com/joshlove007/HomePort/pull/284), [#303](https://github.com/joshlove007/HomePort/pull/303))
+- [x] Signing in from a gated app's address and inside docked tabs ([#283](https://github.com/joshlove007/HomePort/pull/283))
+- [x] Import from Organizr leaves HomePort's own accounts, tabs, bookmarks and groups alone ([#289](https://github.com/joshlove007/HomePort/pull/289), [#295](https://github.com/joshlove007/HomePort/pull/295))
+- [x] First fixes from the UX review: invites, stale admin lists, bad tab addresses, refused switches, the Users table and page titles ([#268](https://github.com/joshlove007/HomePort/pull/268), [#272](https://github.com/joshlove007/HomePort/pull/272), [#273](https://github.com/joshlove007/HomePort/pull/273), [#275](https://github.com/joshlove007/HomePort/pull/275))
+- [x] Accessibility pass and i18n scaffolding, with the header, launcher and skip links in French ([#205](https://github.com/joshlove007/HomePort/pull/205), [#206](https://github.com/joshlove007/HomePort/pull/206), [#245](https://github.com/joshlove007/HomePort/pull/245), [#269](https://github.com/joshlove007/HomePort/pull/269), [#271](https://github.com/joshlove007/HomePort/pull/271))
+- [x] Pages no longer fail when the database is slow or someone clicks on early ([#309](https://github.com/joshlove007/HomePort/pull/309), [#314](https://github.com/joshlove007/HomePort/pull/314))
+- [x] Security alerts: urgent ones go before waiting retries, and a channel that hangs no longer holds up the others ([#313](https://github.com/joshlove007/HomePort/pull/313), [#324](https://github.com/joshlove007/HomePort/pull/324))
+- [x] API tokens: compact rows and editable pages, service tokens that never expire within network limits, and revoked tokens that stay revoked after a restore ([#255](https://github.com/joshlove007/HomePort/pull/255), [#270](https://github.com/joshlove007/HomePort/pull/270), [#274](https://github.com/joshlove007/HomePort/pull/274), [#301](https://github.com/joshlove007/HomePort/pull/301))
+- [x] Rigging can apply its own changes without approval, once an Admin allows it ([#254](https://github.com/joshlove007/HomePort/pull/254))
+- [x] Portal-mode API, and the unused navigation preference hidden in front door only mode ([#212](https://github.com/joshlove007/HomePort/pull/212), [#213](https://github.com/joshlove007/HomePort/pull/213))
+- [x] The design tokens page points to OwnWaters ([#325](https://github.com/joshlove007/HomePort/pull/325))
+- [x] Example names in docs and tests, with a check for private names ([#281](https://github.com/joshlove007/HomePort/pull/281))
 - [x] SHIP as HomePort's OIDC provider, with "Sign in with SHIP" as the main button and the password form behind a link ([#249](https://github.com/joshlove007/HomePort/pull/249)) [M1]
 - [x] LDAP "both": a saved copy of an old directory password no longer signs anyone in when the directory refuses it, and promotions don't keep one ([#240](https://github.com/joshlove007/HomePort/pull/240))
 - [x] Logbook: shared test vectors for senders ([#242](https://github.com/joshlove007/HomePort/pull/242)) and entry retention, 365 days by default ([#243](https://github.com/joshlove007/HomePort/pull/243)) [M4]
