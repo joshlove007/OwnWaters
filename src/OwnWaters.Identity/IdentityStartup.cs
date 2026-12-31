@@ -1,20 +1,25 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Logging;
 
 namespace OwnWaters.Identity;
 
 /// <summary>
-/// What the app runs at startup, after its migrations and before anything looks for an account by name: first
-/// <see cref="CheckAsync"/>, then <see cref="FillIdentifiersAsync"/>, on a fresh context. The library calls neither by
-/// itself, so an app that leaves them out gets neither the check nor the fill.
+/// What runs at startup, before anything looks for an account by name: first <see cref="CheckAsync"/> (and
+/// <see cref="IdentityServices.CheckSeams"/>), then <see cref="FillIdentifiersAsync"/>, then
+/// <see cref="ClearReservedEmailsAsync"/>, on a fresh context. The startup service that
+/// <see cref="IdentityServices.AddOwnWatersIdentity"/> registers always runs the checks when the host starts, and stops it
+/// if they fail. The fill and the clean-up need the app's migrations first: the service runs them with
+/// <see cref="OwnWatersIdentityOptions.FillIdentifiersAtStart"/>, or the app calls them after its migrations.
 /// </summary>
 public static partial class IdentityStartup
 {
     /// <summary>
     /// Fails when the app's context leaves out what the library needs and no schema check would notice: the mapping
-    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>), the UTC dates
+    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>, compared index by index, with its collations, cascades
+    /// and default groups, so an app that maps the entities some other way fails too), the UTC dates
     /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersConventions"/>), the access interceptor
     /// (<see cref="AccessGeneration.Interceptor"/>) or the identifier sync in its saves
     /// (<see cref="OwnWatersIdentityDb"/>). Writes nothing, so a database that can't be written to still starts. Call it on
@@ -38,6 +43,14 @@ public static partial class IdentityStartup
         {
             throw new InvalidOperationException(
                 "The app's ConfigureConventions must call configurationBuilder.ApplyOwnWatersConventions(), or dates read back aren't UTC and expiry times compare wrongly.");
+        }
+
+        // The entities alone aren't enough: without the unique NOCASE names, two accounts could share a sign-in name.
+        var difference = IdentityModelCheck.Difference(context.GetService<IDesignTimeModel>().Model);
+        if (difference is not null)
+        {
+            throw new InvalidOperationException(
+                $"The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity() and keep all of its mapping, but {difference}.");
         }
 
         // The interceptor itself, not only the store: without it, a sign-out or a lower level wouldn't reach the caches.
@@ -112,6 +125,49 @@ public static partial class IdentityStartup
             return 0;
         }
     }
+
+    /// <summary>
+    /// Clears <see cref="User.GuestEmail"/> from accounts that got it before it was reserved, so no account shares the
+    /// identity forward auth reports for a guest with a stale cookie. Runs at every start after the migrations and
+    /// changes nothing once the address is gone. Each account it changes gets a <c>user.update</c> audit entry, saved
+    /// with the change. From HomePort's <c>DatabaseSetup.ClearReservedEmailsAsync</c>.
+    /// </summary>
+    /// <returns>How many accounts were changed.</returns>
+    public static async Task<int> ClearReservedEmailsAsync(IIdentityDb db, IIdentityAudit audit, TimeProvider time, ILogger logger, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(audit);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        // NOCASE, like the column: any case, and any spaces around it.
+        var users = await db.Users
+            .Where(u => u.Email != null && EF.Functions.Collate(u.Email.Trim(), "NOCASE") == User.GuestEmail)
+            .ToListAsync(cancellationToken);
+        if (users.Count == 0)
+        {
+            return 0;
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        foreach (var user in users)
+        {
+            user.Email = null;
+            audit.Add(db, new IdentityAuditEntry
+            {
+                Time = now,
+                Action = "user.update",
+                Detail = $"user {user.Id} ({user.Username}): email {User.GuestEmail} cleared at startup; it is reserved for forward auth's guest",
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        LogClearedReservedEmails(logger, users.Count);
+        return users.Count;
+    }
+
+    [LoggerMessage(EventId = 102, Level = LogLevel.Warning, Message = "Cleared the reserved guest email from {Count} account(s); see the audit log")]
+    private static partial void LogClearedReservedEmails(ILogger logger, int count);
 
     [LoggerMessage(EventId = 103, Level = LogLevel.Information, Message = "Indexed {Count} account identifier(s) for sign-in and collision checks")]
     private static partial void LogIdentifiersFilled(ILogger logger, int count);

@@ -3,7 +3,7 @@
 The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
 what each release is for.
 
-## Unreleased (0.2.0)
+## 0.2.0
 
 - `OwnWaters.Identity`, part 1: the account entities (`User`, `Group`, `GroupLevels`, `Session`, `ExternalLogin`,
   `UserIdentifier`, `DirectoryIdentity`, `AccountToken`, `Invite`, `KnownDevice`) and their mapping
@@ -23,6 +23,24 @@ what each release is for.
   statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves
   the context keeps one `AccessHooks`. An `ExecuteUpdate` through a navigation counts as a write to that entity, and `.razor` and
   `.cshtml` files are read as text, failing closed.
+
+- `OwnWaters.Identity`, part 3: the seams each app provides. `IIdentitySettingsStore` with `IdentitySettings`
+  (keeps fields the library doesn't know, saves only at the version read), `IIdentitySecretStore` with
+  `IdentitySecrets` (the mask, and pasted keys trimmed, as HomePort #336), `IdentityProtectionNames` (every purpose
+  string and secret name, HomePort's today in `IdentityProtectionNames.HomePort`), `ISessionCookieNames` with
+  `HostOnlySessionCookieNames`, `IIdentityAudit`, `HostNames` (from HomePort, with #337 and #345),
+  `AddOwnWatersIdentity`, `IdentityServices.CheckSeams` and `IdentityStartup.ClearReservedEmailsAsync`.
+  `IdentityStartup.CheckAsync` now compares the app's model with what `ApplyOwnWatersIdentity()` declares, so
+  entities mapped without it (no unique NOCASE sign-in names, no cascades, no default groups) stop the app. It also
+  compares column types, value converters, concurrency tokens and value generation, and refuses query filters on
+  library entities.
+  `AddOwnWatersIdentity` registers a hosted service that runs `CheckSeams` and `CheckAsync` when the host starts and
+  stops it on failure, and the fill too with `FillIdentifiersAtStart`. `IIdentitySecretStore.ResolveAsync` and
+  `IdentitySecrets.ResolveAsync` for `file:` secrets (only under `SecretFileRules` roots, `/run/secrets` by default,
+  never in the data folder `AddOwnWatersIdentity` now requires; bad roots are dropped and reported in
+  `IdentityStartupReport`, or stop the host with `OnBadRoot = Stop`), `IdentitySettings.GetCheckedAsync`, and a field stored twice
+  keeps its last value on save. `IIdentityDb` is now a required seam. Known limit: a version made from `Updated`
+  doesn't promise a new one on every write.
 
 ## 0.1.1
 
