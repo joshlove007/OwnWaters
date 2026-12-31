@@ -7,7 +7,8 @@ namespace OwnWaters.Identity;
 /// <summary>
 /// Compares the app's model with what <see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/> declares, so a context
 /// that only finds the entities through its DbSets (no unique names, no NOCASE, no default groups, no cascades) or that
-/// changes the mapping afterwards doesn't start. The app may add to the identity tables but not take anything away.
+/// changes the mapping afterwards doesn't start. That covers column types, value converters (the UTC one on every
+/// date), concurrency tokens and value generation, and no query filter on a library entity. The app may add to the identity tables but not take anything away.
 /// </summary>
 internal static class IdentityModelCheck
 {
@@ -48,6 +49,12 @@ internal static class IdentityModelCheck
                 return $"{name} has a different key";
             }
 
+            // A filter would hide accounts from sign-in, lookups and the collision checks.
+            if (found.GetDeclaredQueryFilters().Count > 0)
+            {
+                return $"{name} has a query filter, and the library's entities can't have one";
+            }
+
             var problem = Properties(name, found, wanted) ?? Indexes(name, found, wanted)
                 ?? ForeignKeys(name, found, wanted) ?? SeedData(name, found, wanted);
             if (problem is not null)
@@ -84,10 +91,28 @@ internal static class IdentityModelCheck
             {
                 return $"{name}.{property.Name} has a different default";
             }
+
+            if (!string.Equals(other.GetColumnType(), property.GetColumnType(), StringComparison.OrdinalIgnoreCase))
+            {
+                return $"{name}.{property.Name} must be stored as {property.GetColumnType()}";
+            }
+
+            if (ConverterOf(other) != ConverterOf(property))
+            {
+                return $"{name}.{property.Name} must use the converter {ConverterOf(property)?.Name ?? "none"} (dates: ApplyOwnWatersConventions)";
+            }
+
+            if (other.IsConcurrencyToken != property.IsConcurrencyToken || other.ValueGenerated != property.ValueGenerated)
+            {
+                return $"{name}.{property.Name} has a different concurrency token or value generation";
+            }
         }
 
         return null;
     }
+
+    private static Type? ConverterOf(IProperty property) =>
+        (property.GetValueConverter() ?? property.FindTypeMapping()?.Converter)?.GetType();
 
     private static string? Indexes(string name, IEntityType found, IEntityType wanted)
     {

@@ -39,18 +39,18 @@ public static partial class IdentityStartup
             throw new InvalidOperationException("The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity().");
         }
 
+        if ((created.GetValueConverter() ?? created.GetTypeMapping().Converter) is not OwnWatersIdentityModel.UtcConverter)
+        {
+            throw new InvalidOperationException(
+                "The app's ConfigureConventions must call configurationBuilder.ApplyOwnWatersConventions(), or dates read back aren't UTC and expiry times compare wrongly.");
+        }
+
         // The entities alone aren't enough: without the unique NOCASE names, two accounts could share a sign-in name.
         var difference = IdentityModelCheck.Difference(context.GetService<IDesignTimeModel>().Model);
         if (difference is not null)
         {
             throw new InvalidOperationException(
                 $"The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity() and keep all of its mapping, but {difference}.");
-        }
-
-        if ((created.GetValueConverter() ?? created.GetTypeMapping().Converter) is not OwnWatersIdentityModel.UtcConverter)
-        {
-            throw new InvalidOperationException(
-                "The app's ConfigureConventions must call configurationBuilder.ApplyOwnWatersConventions(), or dates read back aren't UTC and expiry times compare wrongly.");
         }
 
         // The interceptor itself, not only the store: without it, a sign-out or a lower level wouldn't reach the caches.

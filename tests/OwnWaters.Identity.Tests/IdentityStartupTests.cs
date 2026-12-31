@@ -227,6 +227,24 @@ public sealed class IdentityStartupTests
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
             Assert.Contains("KnownDevice.UserId must be deleted with its User", error.Message, StringComparison.Ordinal);
         }
+
+        await using (var db = new NoExpiresConverterDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("Session.Expires must use the converter UtcConverter", error.Message, StringComparison.Ordinal);
+        }
+
+        await using (var db = new UserFilterDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("User has a query filter", error.Message, StringComparison.Ordinal);
+        }
+
+        await using (var db = new ColumnTypeDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("User.Username must be stored as TEXT", error.Message, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -308,6 +326,33 @@ public sealed class IdentityStartupTests
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<KnownDevice>().HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+
+    private sealed class NoExpiresConverterDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Session>().Property(s => s.Expires).HasConversion((Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter?)null);
+        }
+    }
+
+    private sealed class UserFilterDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<User>().HasQueryFilter(u => u.Id > 0);
+        }
+    }
+
+    private sealed class ColumnTypeDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<User>().Property(u => u.Username).HasColumnType("BLOB");
         }
     }
 
