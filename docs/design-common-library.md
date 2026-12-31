@@ -186,9 +186,11 @@ every test of the library alone would still pass.
 
   | What | Purpose string or name, unchanged |
   | --- | --- |
-  | Secret store (client secrets, LDAP bind password, two-factor secrets) | `HomePort.Secrets` (`SecretStore.Purpose`) |
+  | Secret store | `HomePort.Secrets` (`SecretStore.Purpose`) |
   | Two-factor secret of a user | secret name `users.<id>.totpSecret` |
-  | Entra certificate | `HomePort.Oidc.EntraCertificate` (`EntraCertificate.Purpose`) |
+  | LDAP bind password | secret name `ldap.bindPassword` (`LdapSettings.BindPasswordSecret`) |
+  | Client secret of each single sign-on provider | secret name `<provider section>.clientSecret` (`OidcSettings.SecretName`) |
+  | Entra certificate | not in the secret store: the file `<DataPath>/keys/oidc-entra-client.pfx.protected` (`EntraCertificate.FileName`), protected with `HomePort.Oidc.EntraCertificate` (`EntraCertificate.Purpose`); file name and folder unchanged |
   | Sign-in state during single sign-on | `HomePort.Oidc.State` |
   | ID token hint kept for sign-out | `HomePort.Oidc.IdTokenHint` |
   | Two-factor step between password and code | `HomePort.SignIn.TwoFactorPending` |
@@ -198,7 +200,11 @@ every test of the library alone would still pass.
   | Cookie ticket | derived by ASP.NET from the cookie scheme name, which stays the same |
 
   HomePort's `Backups/ArchiveSecrets.cs` stays in HomePort and uses `EntraCertificate.Purpose` and
-  `SecretStore.Purpose`, so it reads them from the same options. Purposes of code that stays in HomePort (gate,
+  `SecretStore.Purpose`, so it reads them from the same options. The Organizr import (`OrganizrImport.People.cs`)
+  also stays: it writes `users.{id}.totpSecret` as a literal today and clears a user's secrets by the `users.{id}.`
+  prefix, next to `users.<id>.totpPending` (Organizr API) and `users.<id>.plexToken` (Plex). In the switch PR it takes
+  the two-factor secret name and the per-user prefix from the same option the library uses, so a renamed option can't
+  silently break imported two-factor. Purposes of code that stays in HomePort (gate,
   Jellyfin, Plex, widgets) aren't touched at all.
 - **Saved settings** (the sign-in page options, providers, LDAP, remember-me length, lockout, profile pictures):
   `IIdentitySettingsStore`, read and written by section name. HomePort's adapter uses its `SettingsStore` with the
@@ -352,24 +358,49 @@ as it will be. To avoid copying a moving target:
 ### Rigging, after `lib-v1.0.0`
 
 Rigging's tables are different today (`Admins`, `AdminSessions`, `AdminLinks`, `RevokedIdentities`) and only admins
-can sign in. Its switch:
+can sign in. Its switch is one release, built around one rule: **after the switch, nothing can read the old tables by
+accident, and an old release can't either.**
 
-1. One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later follows
-   SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash.
-2. A one-time startup step copies each admin into `Users` **with the same `Id`** (both are `int`, and Rigging's `Users`
-   table starts empty), at the Admin level, and each link into `ExternalLogins` with the same `AdminId` as `UserId`.
-   Because ids don't change, no API token owner is rewritten and `ApiTokens` isn't touched at all. The step runs in
-   code, not SQL, because it needs Rigging's Data Protection keys. It writes a switch report to the audit log.
-3. The fields map like this:
+1. **Migration.** One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later
+   follows SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash. Tables with a foreign key to
+   `Admins` (`ApiTokens`, `PairingCodes`) are rebuilt to point at `Users`, because SQLite would otherwise carry the key
+   along to the renamed table.
+2. **Every reader and writer moves to `Users` in the same release.** The `Admins`, `AdminLinks` and
+   `RevokedIdentities` sets are removed from `RiggingDb`, so a forgotten use is a compile error. Moved:
+   - the per-call token check in `Api/ApiTokens.cs` (creator disabled, below Admin, or not authorized any more);
+   - expiry warnings (`RiggingExpirySource`) and pairing codes (`CreatedByAdminId`);
+   - `Data/EntraSubjects.cs` at startup, `AuthorizationRenewal` and `AdminCli`;
+   - all of Rigging's own sign-in code, which the library replaces.
+
+   Disabling, removing or lowering a user still revokes their API tokens, as `AdminCli`, `AuthorizationRenewal` and
+   `EntraSubjects` do today, through the library's hook for those moments. A test greps Rigging's source, raw SQL
+   included, and fails if anything still names `Admins`, `AdminLinks` or `RevokedIdentities` outside the switch step
+   and the rollback command.
+3. **The switch step, in one transaction.** At startup, when `Admins` exists and `Admins_frozen` doesn't, Rigging:
+   1. checks first that the copy can't fail, and if it can, stops with a report and writes nothing: two user names
+      that differ only in case (Rigging's index is case-sensitive, `Users.Username` is `NOCASE`), or a link whose
+      provider has no library provider id;
+   2. copies each admin into `Users` **with the same `Id`**, and each link into `ExternalLogins` with the same user
+      id, so `ApiTokens` rows keep their owners;
+   3. revokes every `AdminSessions` row (everyone signs in again, question 4);
+   4. renames `Admins`, `AdminLinks` and `RevokedIdentities` to `Admins_frozen`, `AdminLinks_frozen` and
+      `RevokedIdentities_frozen`;
+   5. writes a switch report to the audit log.
+
+   SQLite runs table changes inside transactions too, so a crash halfway leaves nothing behind, and the next start
+   redoes the step from the beginning. It runs in code, not SQL, because it needs Rigging's Data Protection keys.
+4. **The fields map like this:**
 
    | Rigging | Library | How |
    | --- | --- | --- |
    | `Id`, `Email`, `DisplayName`, `Disabled` | same | copied |
+   | `UserName` | `Username` | copied; a case-only collision stops the switch before anything is written (step 3) |
+   | none | `IdentifiersTrusted` | always `false`, so single sign-on never links to a copied admin by user name or email |
    | `CreatedAt`, `LastSignInAt` (`DateTimeOffset` as ticks) | `Created`, `LastLogin` (UTC `DateTime`) | converted to UTC |
    | `Origin` | `AuthSource` | `local`, or the provider or LDAP source |
    | `PasswordHash` (Rigging's PBKDF2-SHA256 format) | `PasswordHash` | copied as is; an extra hash format in the library verifies it and rehashes at the next sign-in, as for bcrypt |
    | `TotpSecretProtected` | secret store, `users.<id>.totpSecret` | unprotected with Rigging's key, stored through Rigging's secret store |
-   | `RecoveryCodes` (base64url SHA-256) | `TotpRecoveryCodes` (hex SHA-256) | each hash decoded from base64url and written as hex, in HomePort's list form; a test checks a code made by Rigging still works after the switch |
+   | `RecoveryCodes` | `TotpRecoveryCodes` | copied as is: Rigging already stores lower-case hex SHA-256 with the same generator and normalization as HomePort (the base64url comment on `Admin.RecoveryCodes` is stale); a test checks a Rigging-made code still works |
    | `LastTotpStep` | `TotpLastStep` | copied, so a used code can't be replayed |
    | `CredentialStamp` | `SecurityStamp` | copied |
    | `Picture` (a file name in `<data>/avatars`) | `Image` | the file is copied into the library's picture folder, checked again with `ImageCheck`, and `Image` set to its path; a file that fails the check is left out and the person gets initials, noted in the report |
@@ -377,27 +408,38 @@ can sign in. Its switch:
    | `EnrollmentCodeHash`, `EnrollmentCodeExpiresAt` | not copied | the codes are short-lived; `admin approve` issues a new one after the switch |
    | `AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt` | depends on question 2 | if Rigging's freshness rules come into the library, they map one to one; if not, every external admin must sign in again before acting, so nothing is authorized longer than before |
    | `DisplayNameChosen` | question 6 | |
-   | `AdminLinks` | `ExternalLogins` | same user id, issuer and subject |
-   | `RevokedIdentities` | the library's revoked identities | copied, with the rule on for Rigging |
+   | `AdminLinks.Provider` | `ExternalLogins.Provider` | mapped to the library's provider id for the same provider; one with no match stops the switch (step 3) |
+   | `AdminLinks` issuer and subject | `ExternalLogins` | copied, same user id |
+   | `AdminLinks.Grant` | reconciled during the copy | a link made with `admin link` (`cli`) wins over an older revocation of the same identity, as `EntraSubjects` decides today: that revocation isn't copied, so nobody re-linked on purpose is locked out. Other links copy normally |
+   | `RevokedIdentities` | the library's revoked identities | copied after that reconciliation, with the rule on for Rigging |
 
-4. Its provider registrations keep working: callback and back-channel paths come from options, so Rigging keeps the
+5. **Provider registrations keep working:** callback and back-channel paths come from options, so Rigging keeps the
    redirect addresses already registered at SHIP and Entra.
-5. **The old tables are frozen, and going back writes security changes back.** After the copy, SQLite triggers make
-   `Admins`, `AdminLinks` and `RevokedIdentities` refuse every write, so nothing changes them by mistake. Going back to
-   the release before is only done with `rigging identity rollback`, run with the new release before downgrading. It
-   lifts the triggers, writes back every security change made since the switch, revokes every old session and writes
-   an audit entry:
-   - someone disabled, deleted or lowered below Admin: disabled in `Admins`;
-   - a password, two-factor or recovery code changed or reset, or a link removed: that admin is disabled in `Admins`
-     and their link rows removed, because the new values can't be written in the old formats;
+6. **A plain downgrade fails closed.** If someone runs the old image without the rollback command, the old release
+   finds no `Admins`, `AdminLinks` or `RevokedIdentities`. It won't start, or refuses every sign-in and token, until
+   the command has run, and the old sessions were revoked at the switch anyway. Nobody gets in through stale rows.
+7. **Going back: `rigging identity rollback`.** It runs from the new image without starting the web host, so it works
+   when the new release won't start (for example `docker run --rm` with the data volume and the command). In one
+   transaction it writes back every security change made since the switch, failing closed, then renames the frozen
+   tables back, revokes every session, deletes the library's identity rows so a later upgrade starts clean, and
+   writes an audit entry:
+   - disabled, deleted or lowered below Admin: disabled in `Admins`;
+   - a real password change or reset: that admin is disabled in `Admins`, because the new hash can't be written in
+     Rigging's format. A real change is told apart from the automatic rehash at sign-in by `SecurityStamp`: the
+     library rotates it on a password set or reset, a two-factor change and a removed link, never on a rehash, and a
+     test proves the rehash leaves it alone. The rollback compares it with the copied `CredentialStamp`;
+   - a two-factor secret set or reset: written back, protected again with Rigging's key;
+   - recovery codes: the remaining ones written back as they are, so used codes stay used;
+   - `TotpLastStep` written back, so a code used just before the rollback can't be used again;
+   - a link removed: removed from `AdminLinks`; a link added is not copied back;
    - a revoked identity: added to `RevokedIdentities`;
    - an admin created after the switch: not copied back, so they have no access in the old release.
 
    So a rollback never brings back an old password, code, link or access, and the worst case is an admin re-enabled
-   with Rigging's own CLI. **Why this and not refusing rollback:** going back is most needed exactly when the new
-   release misbehaves, usually after people have already signed in and changed things, so refusing it once any
-   change exists would make it useless when it matters. Writing back by failing closed keeps it both usable and safe.
-   A release after the next one drops the old tables and the command.
+   with Rigging's own CLI. **Why write back instead of refusing rollback:** going back is most needed exactly when the
+   new release misbehaves, usually after people have already signed in and changed things, so refusing it once any
+   change exists would make it useless when it matters. A release after the next one drops the frozen tables and the
+   command.
 
 ### Open questions where an app would change behaviour
 
@@ -411,8 +453,8 @@ For the Rigging chat:
    C8? If not, Rigging's rules come into the library as an option, off for HomePort.
 3. **First enrollment.** Rigging approves new admins from the command line (`admin approve`). HomePort has invites and
    registration. Keep Rigging's command as a Rigging-only step on top of the library?
-4. **Sessions at the switch.** Copying Rigging's sessions is possible but fiddly. Proposed: Rigging admins sign in once
-   after the upgrade, said in the release notes. Is that acceptable?
+4. **Sessions at the switch.** The switch revokes every old session (step 3), so Rigging admins sign in once after the
+   upgrade, said in the release notes. That is now part of the safety design, not only a convenience. Any objection?
 5. **OIDC handler.** Rigging uses ASP.NET's OpenID Connect handler. HomePort uses its own flow, which is what moves.
    Rigging's behaviour should stay the same, but its tests must prove it.
 6. **A name the admin chose.** Rigging keeps a display name the admin picked (`DisplayNameChosen`) over the
@@ -433,7 +475,9 @@ A fix in the library must reach both apps the same day.
    built against it. No private advisory fork is used: Actions don't run there, and merging from the advisory page
    would need Josh, which would make this the one PR that waits for him.
 2. **PR and merge.** It lands as a normal library PR with a plain title that doesn't reveal the problem ("Tighten
-   session checks", for example). CI runs as usual, and a separate local reviewer reviews it and merges. A fix that
+   session checks", for example). Everything public stays as plain as the title until the advisory is published: the
+   reviewer's comments, commit messages, the library's release notes and both apps' bump PRs. The details go to the
+   advisory, and the reviewer discusses them with the author locally, not on GitHub. CI runs as usual, and a separate local reviewer reviews it and merges. A fix that
    changes nothing a person sees needs no suite sign-off first. The Suite chat is told when it merges.
 3. **Release, within the same hour.** The OwnWaters chat tags `lib-vX.Y.Z` on the merge commit and moves the
    `lib-release` branch to that tag.
@@ -472,6 +516,9 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
   stops it early if it isn't.
 - **Which library commit.** The pointer in the app's repo is the only source. The Dockerfile passes the library's
   commit as a build argument next to `VCS_REF`, so the image records both.
+- **Solutions.** The library's projects come in only through ProjectReferences from the app's projects. They are never
+  added to `HomePort.slnx` or `Rigging.slnx`: a solution that lists them would fail while loading (MSB3202) when the
+  submodule is missing, before `InitialTargets` runs, and people would see that instead of the clear message.
 - **MSBuild files.** Library projects pick up the library's own `Directory.Build.props` and `Directory.Packages.props`,
   not the app's, because MSBuild uses the nearest one. That keeps the library building the same in either app.
 
@@ -492,8 +539,11 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 | Apps fall behind on fixes | `lib-release` branch, daily Dependabot bumps, and the same-day flow in section 6 |
 | Package version clashes between library and app | Same versions pinned; apps never go behind the library; Dependabot in all three |
 | A missing submodule breaks a build in a confusing way | `InitialTargets` check before restore, and a check first in the Dockerfile, both with the exact fix |
-| A Rigging rollback brings back old credentials or access | Old tables frozen by triggers; `rigging identity rollback` writes back every security change, failing closed |
-| A Rigging format doesn't carry over (recovery codes, pictures, pending admins) | The mapping table in section 5, with a test per format |
+| A forgotten Rigging reader or writer uses stale admin rows | Old tables renamed at the switch and removed from `RiggingDb`; a grep test fails on any use |
+| A plain image downgrade lets someone back in | Old sessions revoked at the switch; renamed tables make the old release fail closed |
+| A Rigging rollback brings back old credentials or access | `rigging identity rollback` writes back every security change, failing closed, and runs without the web host |
+| The switch fails halfway | Collisions checked first; copy and rename in one transaction, redone at the next start |
+| A Rigging format doesn't carry over (user names, links, recovery codes, pictures, pending admins) | The mapping table in section 5, with a test per format |
 | A security fix is public before both apps run it | Plain PR title; tag and bump PRs within the hour; target under 4 hours from merge to the last deploy |
 | Rigging's stricter rules get lost | Open questions 2, 3 and 6 are answered before Rigging switches |
 | A real name or address slips into this public repo with copied code | Private-names check in CI on `src/` and `tests/` |
