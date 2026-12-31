@@ -66,17 +66,11 @@ shows a dash, never a fifth word such as "Unknown".
 
 Container states are their own documented set, shown only for containers: **Running**, **Stopped**, **Restarting**.
 
-Whether an app answers when it's checked (its health check, contract C25) is a third set, shown as a dot on tabs and
-on health pages:
-
-| Word | Colour and shape | Use it for |
-| --- | --- | --- |
-| **Up** | Green, filled dot | The app answered the last check |
-| **Down** | Red, ring | The app didn't answer, and it should be running |
-| (dash) | Grey | Not checked yet, or the checker can't be reached |
-
-An app that's stopped on purpose isn't down. When Rigging knows a container was stopped on purpose, the dot shows
-the grey **Stopped** container state instead, so red always means something needs a look.
+Health checks (whether an app answers, contract C25) use the same four words, as HomePort's gate page already
+does: **OK** with the status code when the app answered ("OK · 200"), **Problem** with the reason when it didn't,
+**Off** when the app is turned off or in maintenance, and a dash before the first check. "Up" and "Down" may be
+used as exact labels on OK and Problem where a page needs them; the colour stays. A dot, such as a later health dot on
+tabs, uses the same colours plus a shape (filled for OK, a ring for Problem), so colour is never the only sign.
 
 ## Sign-in and safety
 
