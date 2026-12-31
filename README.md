@@ -28,6 +28,7 @@ This repo holds the suite-level docs and the shared library the apps build on. N
 | [Feature ownership](docs/ownership.md) | Which app owns each feature, and how standalone copies step aside |
 | [Docked and connected](docs/docked.md) | What each app does alone, connected, and docked in HomePort |
 | [Contracts](docs/contracts.md) | Every cross-app contract, its owner, version and where it's written down |
+| [Sign-in profile](docs/suite/sign-in-profile.md) | How the apps sign people in, with [test vectors](docs/suite/sign-in-vectors.json) each app runs |
 | [Roadmap](docs/roadmap.md) | What blocks what on the way to suite v1 |
 | [Decisions](docs/decisions.md) | The suite-level decisions, with dates |
 | [Todo lists](todo/README.md) | What each app is doing now, next and later, with checkboxes |

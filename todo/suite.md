@@ -6,7 +6,7 @@ The shared docs and contracts in this repo.
 - [ ] Per-app todo lists (this folder)
 
 ## Next (before suite v1)
-- [ ] Move SHIP's suite sign-in profile and its test vectors here, with history; Rigging re-pins [M0]
+- [ ] Move SHIP's suite sign-in profile and its test vectors here, with history (moved; HomePort and Rigging still to pin this copy) [M0]
 - [ ] Draw the remaining lockups as outlined SVGs: logo light and dark, the family line, the social preview
 - [ ] Trademark search for OwnWaters, Rigging and Dock before 1.0
 
