@@ -22,12 +22,25 @@ public static class IdentityServices
     /// runs there too with <see cref="OwnWatersIdentityOptions.FillIdentifiersAtStart"/>; otherwise the app calls
     /// <see cref="IdentityStartup.FillIdentifiersAsync"/> after its migrations, as today.
     /// </summary>
-    public static IServiceCollection AddOwnWatersIdentity(this IServiceCollection services, Action<OwnWatersIdentityOptions> configure)
+    /// <param name="services">The app's services.</param>
+    /// <param name="dataFolder">
+    /// The app's data folder (its keys and database), as a full path. File secrets are never read from it, whatever
+    /// <see cref="SecretFileRules.Refused"/> says, and a secret root that contains it or is inside it is dropped.
+    /// </param>
+    /// <param name="configure">Sets the options.</param>
+    public static IServiceCollection AddOwnWatersIdentity(this IServiceCollection services, string dataFolder, Action<OwnWatersIdentityOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configure);
+        if (!SecretFileRules.Acceptable(dataFolder))
+        {
+            throw new ArgumentException("The app's data folder must be a full local path.", nameof(dataFolder));
+        }
+
+        services.TryAddSingleton<IdentityStartupReport>();
         services.AddOptions<OwnWatersIdentityOptions>()
             .Configure(configure)
+            .PostConfigure(options => options.SecretFiles = (options.SecretFiles ?? new()) with { DataFolder = dataFolder })
             .Validate(options => !string.IsNullOrWhiteSpace(options.AppName), "OwnWatersIdentityOptions.AppName is blank.")
             .Validate(options => options.ProtectionNames is { } names && names.Problem() is null,
                 "OwnWatersIdentityOptions.ProtectionNames is missing, has a blank name or uses a purpose twice.")

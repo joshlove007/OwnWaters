@@ -15,6 +15,8 @@ public sealed class SeamTests
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    private static readonly string DataFolder = Path.Combine(Path.GetTempPath(), "ownwaters-data");
+
     // Settings
 
     private sealed class SigninSettings
@@ -173,21 +175,24 @@ public sealed class SeamTests
         public SecretFileRules Rules { get; set; } = new();
     }
 
-    /// <summary>A secrets folder with a data folder inside it, both removed afterwards.</summary>
+    /// <summary>A secrets folder with a refused folder in it, a data folder and a folder outside both, removed afterwards.</summary>
     private sealed class SecretFolders : IDisposable
     {
         public string Root { get; } = Directory.CreateTempSubdirectory("ownwaters-secrets-").FullName;
 
-        public string Data => Path.Combine(Root, "data");
+        public string Private => Path.Combine(Root, "private");
+
+        public string Data { get; } = Directory.CreateTempSubdirectory("ownwaters-data-").FullName;
 
         public string Outside { get; } = Directory.CreateTempSubdirectory("ownwaters-outside-").FullName;
 
-        public SecretFileRules Rules => new() { Roots = [Root], Refused = [Data] };
+        public SecretFileRules Rules => new() { Roots = [Root], Refused = [Private], DataFolder = Data };
 
         public SecretFolders()
         {
-            Directory.CreateDirectory(Data);
+            Directory.CreateDirectory(Private);
             File.WriteAllText(Path.Combine(Root, "client"), "from-file \n");
+            File.WriteAllText(Path.Combine(Private, "note"), "private");
             File.WriteAllText(Path.Combine(Data, "key.xml"), "key");
             File.WriteAllText(Path.Combine(Outside, "other"), "other");
         }
@@ -195,6 +200,7 @@ public sealed class SeamTests
         public void Dispose()
         {
             Directory.Delete(Root, recursive: true);
+            Directory.Delete(Data, recursive: true);
             Directory.Delete(Outside, recursive: true);
         }
     }
@@ -221,6 +227,7 @@ public sealed class SeamTests
         [
             Path.Combine(folders.Outside, "other"),
             Path.Combine(folders.Data, "key.xml"),
+            Path.Combine(folders.Private, "note"),
             folders.Root + Path.DirectorySeparatorChar + ".." + Path.DirectorySeparatorChar + Path.GetFileName(folders.Outside) + Path.DirectorySeparatorChar + "other",
             Path.Combine(folders.Root, "missing"),
             folders.Root,
@@ -474,7 +481,7 @@ public sealed class SeamTests
     public void Startup_names_every_seam_the_app_left_out()
     {
         var services = new ServiceCollection();
-        services.AddOwnWatersIdentity(o =>
+        services.AddOwnWatersIdentity(DataFolder, o =>
         {
             o.AppName = "Rigging";
             o.ProtectionNames = IdentityProtectionNames.HomePort;
@@ -491,7 +498,7 @@ public sealed class SeamTests
     public void Startup_refuses_options_without_an_app_name_or_protection_names()
     {
         var services = new ServiceCollection();
-        services.AddOwnWatersIdentity(_ => { });
+        services.AddOwnWatersIdentity(DataFolder, _ => { });
         foreach (var seam in IdentityServices.RequiredSeams)
         {
             services.AddSingleton(seam, _ => null!);
@@ -503,15 +510,16 @@ public sealed class SeamTests
         Assert.Equal(2, error.Failures.Count());
     }
 
-    private static ServiceCollection Registered(TempDatabase temp, Func<DbContextOptions, TestDb> context, bool fill)
+    private static ServiceCollection Registered(TempDatabase temp, Func<DbContextOptions, TestDb> context, bool fill, SecretFileRules? secretFiles = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddOwnWatersIdentity(o =>
+        services.AddOwnWatersIdentity(DataFolder, o =>
         {
             o.AppName = "Rigging";
             o.ProtectionNames = IdentityProtectionNames.HomePort;
             o.FillIdentifiersAtStart = fill;
+            o.SecretFiles = secretFiles ?? new();
         });
         services.AddScoped<IIdentityDb>(_ => context(temp.Options));
         services.AddSingleton<IAccessGenerationStore>(_ => null!);
@@ -582,6 +590,101 @@ public sealed class SeamTests
         {
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(provider));
             Assert.Contains("IIdentityAudit", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Bad_secret_roots_are_listed_with_why()
+    {
+        var data = Path.GetFullPath(DataFolder);
+        var parent = Path.GetDirectoryName(data)!;
+        var good = Path.Combine(parent, "ownwaters-secret-root");
+        var rules = new SecretFileRules
+        {
+            DataFolder = data,
+            Roots = [good, "/", @"C:\", data, parent, Path.Combine(data, "inner"), "relative", @"\\server\share", @"\\?\C:\x", @"\\.\pipe\x", good + "/../x"],
+        };
+
+        var problems = rules.Check();
+
+        Assert.DoesNotContain(problems, p => p.Root == good);
+        Assert.Equal(rules.Roots.Count - 1, problems.Count);
+        Assert.Contains(problems, p => p.Root == data && p.Reason == "contains the app's data folder");
+        Assert.Contains(problems, p => p.Root == parent && p.Reason == "contains the app's data folder");
+        Assert.Contains(problems, p => p.Root == Path.Combine(data, "inner") && p.Reason == "is inside the app's data folder");
+        Assert.Contains(problems, p => p.Root == @"\\server\share" && p.Reason == "is a network or device path");
+        Assert.Contains(problems, p => p.Root == "relative" && p.Reason == "is not a full path");
+        Assert.Contains(problems, p => p.Root == (OperatingSystem.IsWindows() ? @"C:\" : "/") && p.Reason == "is a filesystem root");
+    }
+
+    [Fact]
+    public async Task A_file_under_a_dropped_root_is_refused_and_good_roots_still_work()
+    {
+        using var folders = new SecretFolders();
+        var holder = Directory.CreateTempSubdirectory("ownwaters-holder-").FullName;
+        try
+        {
+            // A root that contains the data folder is dropped, so a file next to the data folder isn't read.
+            var data = Directory.CreateDirectory(Path.Combine(holder, "data")).FullName;
+            File.WriteAllText(Path.Combine(holder, "near"), "near");
+            var store = new MemorySecrets { Rules = new() { Roots = [holder, folders.Root], DataFolder = data } };
+
+            Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(holder, "near"), Cancel));
+            Assert.Equal("from-file", await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client"), Cancel));
+
+            // Without a data folder, nothing is read.
+            store.Rules = new() { Roots = [folders.Root] };
+            Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client"), Cancel));
+        }
+        finally
+        {
+            Directory.Delete(holder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task The_data_folder_is_required_and_always_refused()
+    {
+        Assert.Throws<ArgumentException>(() => new ServiceCollection().AddOwnWatersIdentity("relative", _ => { }));
+
+        using var folders = new SecretFolders();
+        var services = new ServiceCollection();
+        services.AddOwnWatersIdentity(folders.Data, o =>
+        {
+            o.AppName = "Rigging";
+            o.ProtectionNames = IdentityProtectionNames.HomePort;
+            o.SecretFiles = new() { Roots = [folders.Root], DataFolder = folders.Outside };
+        });
+        using var provider = services.BuildServiceProvider();
+        var rules = provider.GetRequiredService<IOptions<OwnWatersIdentityOptions>>().Value.SecretFiles;
+
+        Assert.Equal(folders.Data, rules.DataFolder);
+        var store = new MemorySecrets { Rules = rules };
+        Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Data, "key.xml"), Cancel));
+    }
+
+    [Fact]
+    public async Task A_bad_secret_root_is_reported_and_only_stops_the_host_when_asked()
+    {
+        using var temp = new TempDatabase();
+        await using (var setup = new AuditDb(temp.Options))
+        {
+            await setup.Database.EnsureCreatedAsync(Cancel);
+        }
+
+        var ignore = Registered(temp, options => new AuditDb(options), fill: false, new() { Roots = ["/run/secrets", "relative"] });
+        await using (var provider = ignore.BuildServiceProvider())
+        {
+            await StartAsync(provider);
+            var problem = Assert.Single(provider.GetRequiredService<IdentityStartupReport>().SecretRootProblems);
+            Assert.Equal(("relative", "is not a full path"), (problem.Root, problem.Reason));
+        }
+
+        var stop = Registered(temp, options => new AuditDb(options), fill: false, new() { Roots = ["relative"], OnBadRoot = BadSecretRoot.Stop });
+        await using (var provider = stop.BuildServiceProvider())
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(provider));
+            Assert.Contains("relative", error.Message, StringComparison.Ordinal);
         }
     }
 }

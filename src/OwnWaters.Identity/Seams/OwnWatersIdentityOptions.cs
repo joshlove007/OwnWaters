@@ -1,6 +1,6 @@
 namespace OwnWaters.Identity;
 
-/// <summary>The app's startup options for the library: <c>services.AddOwnWatersIdentity(o =&gt; ...)</c>.</summary>
+/// <summary>The app's startup options for the library: <c>services.AddOwnWatersIdentity(dataFolder, o =&gt; ...)</c>.</summary>
 public sealed class OwnWatersIdentityOptions
 {
     /// <summary>The app's name in messages, for example "HomePort".</summary>
@@ -20,8 +20,8 @@ public sealed class OwnWatersIdentityOptions
 
     /// <summary>
     /// Where <c>file:</c> secrets may be read from (<see cref="SecretFileRules"/>): <c>/run/secrets</c> unless the operator
-    /// names other folders. Set it from configuration or the environment, never from a setting a page or token can write,
-    /// and put the app's data folder in <see cref="SecretFileRules.Refused"/>.
+    /// names other folders. Set it from configuration or the environment, never from a setting a page or token can write.
+    /// The data folder given to <see cref="IdentityServices.AddOwnWatersIdentity"/> is always refused.
     /// </summary>
     public SecretFileRules SecretFiles { get; set; } = new();
 }

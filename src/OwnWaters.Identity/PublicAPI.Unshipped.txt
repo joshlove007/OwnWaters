@@ -29,6 +29,9 @@ OwnWaters.Identity.AccountToken.UserId.get -> int?
 OwnWaters.Identity.AccountToken.UserId.set -> void
 OwnWaters.Identity.AccountToken.Username.get -> string?
 OwnWaters.Identity.AccountToken.Username.set -> void
+OwnWaters.Identity.BadSecretRoot
+OwnWaters.Identity.BadSecretRoot.Ignore = 0 -> OwnWaters.Identity.BadSecretRoot
+OwnWaters.Identity.BadSecretRoot.Stop = 1 -> OwnWaters.Identity.BadSecretRoot
 OwnWaters.Identity.DirectoryIdentity
 OwnWaters.Identity.ExternalLogin
 OwnWaters.Identity.ExternalLogin.ExternalLogin() -> void
@@ -145,6 +148,9 @@ OwnWaters.Identity.IdentitySecrets
 OwnWaters.Identity.IdentityServices
 OwnWaters.Identity.IdentitySettings
 OwnWaters.Identity.IdentityStartup
+OwnWaters.Identity.IdentityStartupReport
+OwnWaters.Identity.IdentityStartupReport.IdentityStartupReport() -> void
+OwnWaters.Identity.IdentityStartupReport.SecretRootProblems.get -> System.Collections.Generic.IReadOnlyList<OwnWaters.Identity.SecretRootProblem!>!
 OwnWaters.Identity.Invite
 OwnWaters.Identity.Invite.CodeHash.get -> string!
 OwnWaters.Identity.Invite.CodeHash.set -> void
@@ -203,12 +209,26 @@ OwnWaters.Identity.OwnWatersIdentityOptions.SecretFiles.get -> OwnWaters.Identit
 OwnWaters.Identity.OwnWatersIdentityOptions.SecretFiles.set -> void
 OwnWaters.Identity.SecretFileRules
 OwnWaters.Identity.SecretFileRules.<Clone>$() -> OwnWaters.Identity.SecretFileRules!
+OwnWaters.Identity.SecretFileRules.Check() -> System.Collections.Generic.IReadOnlyList<OwnWaters.Identity.SecretRootProblem!>!
+OwnWaters.Identity.SecretFileRules.DataFolder.get -> string?
+OwnWaters.Identity.SecretFileRules.DataFolder.init -> void
 OwnWaters.Identity.SecretFileRules.Equals(OwnWaters.Identity.SecretFileRules? other) -> bool
+OwnWaters.Identity.SecretFileRules.OnBadRoot.get -> OwnWaters.Identity.BadSecretRoot
+OwnWaters.Identity.SecretFileRules.OnBadRoot.init -> void
 OwnWaters.Identity.SecretFileRules.Refused.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OwnWaters.Identity.SecretFileRules.Refused.init -> void
 OwnWaters.Identity.SecretFileRules.Roots.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OwnWaters.Identity.SecretFileRules.Roots.init -> void
 OwnWaters.Identity.SecretFileRules.SecretFileRules() -> void
+OwnWaters.Identity.SecretRootProblem
+OwnWaters.Identity.SecretRootProblem.<Clone>$() -> OwnWaters.Identity.SecretRootProblem!
+OwnWaters.Identity.SecretRootProblem.Deconstruct(out string! Root, out string! Reason) -> void
+OwnWaters.Identity.SecretRootProblem.Equals(OwnWaters.Identity.SecretRootProblem? other) -> bool
+OwnWaters.Identity.SecretRootProblem.Reason.get -> string!
+OwnWaters.Identity.SecretRootProblem.Reason.init -> void
+OwnWaters.Identity.SecretRootProblem.Root.get -> string!
+OwnWaters.Identity.SecretRootProblem.Root.init -> void
+OwnWaters.Identity.SecretRootProblem.SecretRootProblem(string! Root, string! Reason) -> void
 OwnWaters.Identity.Session
 OwnWaters.Identity.Session.Acr.get -> string?
 OwnWaters.Identity.Session.Acr.set -> void
@@ -359,6 +379,9 @@ override OwnWaters.Identity.IdentityAuditEntry.ToString() -> string!
 override OwnWaters.Identity.SecretFileRules.Equals(object? obj) -> bool
 override OwnWaters.Identity.SecretFileRules.GetHashCode() -> int
 override OwnWaters.Identity.SecretFileRules.ToString() -> string!
+override OwnWaters.Identity.SecretRootProblem.Equals(object? obj) -> bool
+override OwnWaters.Identity.SecretRootProblem.GetHashCode() -> int
+override OwnWaters.Identity.SecretRootProblem.ToString() -> string!
 override OwnWaters.Identity.StoredSettings.Equals(object? obj) -> bool
 override OwnWaters.Identity.StoredSettings.GetHashCode() -> int
 override OwnWaters.Identity.StoredSettings.ToString() -> string!
@@ -391,7 +414,7 @@ static OwnWaters.Identity.IdentitySecrets.Cleaned(string! name, string? submitte
 static OwnWaters.Identity.IdentitySecrets.IsMasked(string? submitted) -> bool
 static OwnWaters.Identity.IdentitySecrets.KeepsStored(string? submitted) -> bool
 static OwnWaters.Identity.IdentitySecrets.ResolveAsync(OwnWaters.Identity.IIdentitySecretStore! store, string! name, string? settingValue, OwnWaters.Identity.SecretFileRules! rules, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
-static OwnWaters.Identity.IdentityServices.AddOwnWatersIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<OwnWaters.Identity.OwnWatersIdentityOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static OwnWaters.Identity.IdentityServices.AddOwnWatersIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! dataFolder, System.Action<OwnWaters.Identity.OwnWatersIdentityOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static OwnWaters.Identity.IdentityServices.CheckSeams(System.IServiceProvider! services) -> void
 static OwnWaters.Identity.IdentityServices.RequiredSeams.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static OwnWaters.Identity.IdentitySettings.GetAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.VersionedSettings<T!>!>!
@@ -410,6 +433,8 @@ static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersIdentity(this Mic
 static OwnWaters.Identity.OwnWatersIdentityModel.CreateDefaultGroups() -> OwnWaters.Identity.Group![]!
 static OwnWaters.Identity.SecretFileRules.operator !=(OwnWaters.Identity.SecretFileRules? left, OwnWaters.Identity.SecretFileRules? right) -> bool
 static OwnWaters.Identity.SecretFileRules.operator ==(OwnWaters.Identity.SecretFileRules? left, OwnWaters.Identity.SecretFileRules? right) -> bool
+static OwnWaters.Identity.SecretRootProblem.operator !=(OwnWaters.Identity.SecretRootProblem? left, OwnWaters.Identity.SecretRootProblem? right) -> bool
+static OwnWaters.Identity.SecretRootProblem.operator ==(OwnWaters.Identity.SecretRootProblem? left, OwnWaters.Identity.SecretRootProblem? right) -> bool
 static OwnWaters.Identity.StoredSettings.operator !=(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
 static OwnWaters.Identity.StoredSettings.operator ==(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
 static OwnWaters.Identity.User.IsReservedEmail(string? email) -> bool

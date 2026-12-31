@@ -113,19 +113,19 @@ public static partial class IdentitySecrets
 
     private const int MaxLinks = 32;
 
-    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <summary>The real path to read, or null when the rules refuse it. Touches the disk only once the full path passes.</summary>
     internal static string? SecretFile(string path, SecretFileRules rules)
     {
-        if (!Acceptable(path))
+        // Without a data folder nothing is read: it couldn't be refused.
+        if (!SecretFileRules.Acceptable(path) || !SecretFileRules.Acceptable(rules.DataFolder))
         {
             return null;
         }
 
         var full = Path.GetFullPath(path);
-        var roots = rules.Roots.Where(Acceptable).Select(Path.GetFullPath).ToList();
-        var refused = rules.Refused.Where(Acceptable).Select(Path.GetFullPath).ToList();
+        var roots = rules.UsableRoots();
+        var refused = rules.RefusedFolders();
         if (!Allowed(full, roots, refused))
         {
             return null;
@@ -145,22 +145,8 @@ public static partial class IdentitySecrets
         }
     }
 
-    // Fully qualified, no "..", not UNC or a device path (\server, \?\, \.\, //server).
-    private static bool Acceptable(string path) =>
-        !string.IsNullOrWhiteSpace(path) && !path.Contains('\0', StringComparison.Ordinal)
-        && !path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith("//", StringComparison.Ordinal)
-        && !path.StartsWith(@"\??\", StringComparison.Ordinal)
-        && !path.Split('/', '\\').Contains("..") && Path.IsPathFullyQualified(path);
-
     private static bool Allowed(string path, List<string> roots, List<string> refused) =>
-        roots.Exists(root => Under(path, root)) && !refused.Exists(folder => Under(path, folder));
-
-    private static bool Under(string path, string folder)
-    {
-        folder = Path.TrimEndingDirectorySeparator(folder);
-        return path.Length > folder.Length && path.StartsWith(folder, PathComparison)
-            && (path[folder.Length] == Path.DirectorySeparatorChar || path[folder.Length] == Path.AltDirectorySeparatorChar);
-    }
+        roots.Exists(root => SecretFileRules.Under(path, root)) && !refused.Exists(folder => SecretFileRules.Under(path, folder) || string.Equals(path, folder, StringComparison.Ordinal));
 
     // The path with every link along it followed, or null when there are too many.
     private static string? RealPath(string full, int depth)

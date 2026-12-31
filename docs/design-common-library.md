@@ -290,9 +290,13 @@ every test of the library alone would still pass.
   secret may point at a file (`file:/run/secrets/...`), read through `IIdentitySecretStore.ResolveAsync`;
   `IdentitySecrets.ResolveAsync` implements it for an app's adapter. Only files under the folders the operator names
   in configuration or the environment (`SecretFileRules.Roots`, `/run/secrets` by default) are read, checked on the
-  full path and again on the real target after links are followed. `..`, UNC and device paths and the app's data
-  folder (`SecretFileRules.Refused`) are refused, nothing about a refused path is looked up on disk, and a refused
-  file gives the same answer as a missing one.
+  full path and again on the real target after links are followed. `..`, UNC and device paths, the folders in
+  `SecretFileRules.Refused` and the app's data folder are refused; the data folder is a required argument of
+  `AddOwnWatersIdentity` and is refused whatever else is set. Nothing about a refused path is looked up on disk, and a
+  refused file gives the same answer as a missing one. A bad root (a filesystem root, one that contains the data
+  folder or is inside it, a relative, UNC or device path) is always dropped. By default (`OnBadRoot = Ignore`) the
+  app still starts, logs an error and lists the root in `IdentityStartupReport` for its pages; with `Stop` the host
+  doesn't start.
 - **Data Protection** stays the app's. The library never sets an application name or a key ring, so HomePort's
   existing cookies, links and tickets still decrypt.
 
