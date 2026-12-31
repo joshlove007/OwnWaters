@@ -3,6 +3,14 @@
 The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
 what each release is for.
 
+## Unreleased (0.2.0)
+
+- `OwnWaters.Identity`, part 1: the account entities (`User`, `Group`, `GroupLevels`, `Session`, `ExternalLogin`,
+  `UserIdentifier`, `DirectoryIdentity`, `AccountToken`, `Invite`, `KnownDevice`) and their mapping
+  (`ApplyOwnWatersIdentity`, `ApplyOwnWatersConventions`), with HomePort's tables exactly. `IIdentityDb`, the save
+  helpers that keep `UserIdentifiers` in step (`OwnWatersIdentityDb`), the startup check and identifier fill
+  (`IdentityStartup`) and the account lookups (`AccountLookup`). The public API is listed in `PublicAPI.*.txt`.
+
 ## 0.1.1
 
 - `DropZone` takes several files at once with `Multiple`. `OnChange` then gets them all, and only when there is at

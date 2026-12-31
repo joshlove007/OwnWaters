@@ -1,0 +1,263 @@
+OwnWaters.Identity.AccountLookup
+OwnWaters.Identity.AccountToken
+OwnWaters.Identity.AccountToken.AccountToken() -> void
+OwnWaters.Identity.AccountToken.Created.get -> System.DateTime
+OwnWaters.Identity.AccountToken.Created.set -> void
+OwnWaters.Identity.AccountToken.Email.get -> string!
+OwnWaters.Identity.AccountToken.Email.set -> void
+OwnWaters.Identity.AccountToken.Expires.get -> System.DateTime
+OwnWaters.Identity.AccountToken.Expires.set -> void
+OwnWaters.Identity.AccountToken.Id.get -> int
+OwnWaters.Identity.AccountToken.Id.set -> void
+OwnWaters.Identity.AccountToken.PasswordHash.get -> string?
+OwnWaters.Identity.AccountToken.PasswordHash.set -> void
+OwnWaters.Identity.AccountToken.Purpose.get -> string!
+OwnWaters.Identity.AccountToken.Purpose.set -> void
+OwnWaters.Identity.AccountToken.SecurityStamp.get -> string?
+OwnWaters.Identity.AccountToken.SecurityStamp.set -> void
+OwnWaters.Identity.AccountToken.TokenHash.get -> string!
+OwnWaters.Identity.AccountToken.TokenHash.set -> void
+OwnWaters.Identity.AccountToken.User.get -> OwnWaters.Identity.User?
+OwnWaters.Identity.AccountToken.User.set -> void
+OwnWaters.Identity.AccountToken.UserId.get -> int?
+OwnWaters.Identity.AccountToken.UserId.set -> void
+OwnWaters.Identity.AccountToken.Username.get -> string?
+OwnWaters.Identity.AccountToken.Username.set -> void
+OwnWaters.Identity.DirectoryIdentity
+OwnWaters.Identity.ExternalLogin
+OwnWaters.Identity.ExternalLogin.ExternalLogin() -> void
+OwnWaters.Identity.ExternalLogin.Id.get -> int
+OwnWaters.Identity.ExternalLogin.Id.set -> void
+OwnWaters.Identity.ExternalLogin.IdentifiersVouched.get -> bool
+OwnWaters.Identity.ExternalLogin.IdentifiersVouched.set -> void
+OwnWaters.Identity.ExternalLogin.Issuer.get -> string!
+OwnWaters.Identity.ExternalLogin.Issuer.set -> void
+OwnWaters.Identity.ExternalLogin.Linked.get -> System.DateTime
+OwnWaters.Identity.ExternalLogin.Linked.set -> void
+OwnWaters.Identity.ExternalLogin.Provider.get -> string!
+OwnWaters.Identity.ExternalLogin.Provider.set -> void
+OwnWaters.Identity.ExternalLogin.Subject.get -> string!
+OwnWaters.Identity.ExternalLogin.Subject.set -> void
+OwnWaters.Identity.ExternalLogin.User.get -> OwnWaters.Identity.User?
+OwnWaters.Identity.ExternalLogin.User.set -> void
+OwnWaters.Identity.ExternalLogin.UserId.get -> int
+OwnWaters.Identity.ExternalLogin.UserId.set -> void
+OwnWaters.Identity.Group
+OwnWaters.Identity.Group.Group() -> void
+OwnWaters.Identity.Group.Id.get -> int
+OwnWaters.Identity.Group.Id.set -> void
+OwnWaters.Identity.Group.Image.get -> string?
+OwnWaters.Identity.Group.Image.set -> void
+OwnWaters.Identity.Group.IsDefault.get -> bool
+OwnWaters.Identity.Group.IsDefault.set -> void
+OwnWaters.Identity.Group.Name.get -> string!
+OwnWaters.Identity.Group.Name.set -> void
+OwnWaters.Identity.GroupLevels
+OwnWaters.Identity.IIdentityDb
+OwnWaters.Identity.IIdentityDb.AccountTokens.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.AccountToken!>!
+OwnWaters.Identity.IIdentityDb.ChangeTracker.get -> Microsoft.EntityFrameworkCore.ChangeTracking.ChangeTracker!
+OwnWaters.Identity.IIdentityDb.Database.get -> Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade!
+OwnWaters.Identity.IIdentityDb.ExternalLogins.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.ExternalLogin!>!
+OwnWaters.Identity.IIdentityDb.Groups.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.Group!>!
+OwnWaters.Identity.IIdentityDb.Invites.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.Invite!>!
+OwnWaters.Identity.IIdentityDb.KnownDevices.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.KnownDevice!>!
+OwnWaters.Identity.IIdentityDb.SaveChangesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+OwnWaters.Identity.IIdentityDb.Sessions.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.Session!>!
+OwnWaters.Identity.IIdentityDb.UserIdentifiers.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.UserIdentifier!>!
+OwnWaters.Identity.IIdentityDb.Users.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.User!>!
+OwnWaters.Identity.IdentityStartup
+OwnWaters.Identity.Invite
+OwnWaters.Identity.Invite.CodeHash.get -> string!
+OwnWaters.Identity.Invite.CodeHash.set -> void
+OwnWaters.Identity.Invite.Created.get -> System.DateTime
+OwnWaters.Identity.Invite.Created.set -> void
+OwnWaters.Identity.Invite.CreatedByName.get -> string?
+OwnWaters.Identity.Invite.CreatedByName.set -> void
+OwnWaters.Identity.Invite.CreatedByUserId.get -> int?
+OwnWaters.Identity.Invite.CreatedByUserId.set -> void
+OwnWaters.Identity.Invite.Email.get -> string?
+OwnWaters.Identity.Invite.Email.set -> void
+OwnWaters.Identity.Invite.Expires.get -> System.DateTime?
+OwnWaters.Identity.Invite.Expires.set -> void
+OwnWaters.Identity.Invite.GroupId.get -> int
+OwnWaters.Identity.Invite.GroupId.set -> void
+OwnWaters.Identity.Invite.Id.get -> int
+OwnWaters.Identity.Invite.Id.set -> void
+OwnWaters.Identity.Invite.Invite() -> void
+OwnWaters.Identity.Invite.IsExpired(System.DateTime now) -> bool
+OwnWaters.Identity.Invite.IsUsedUp.get -> bool
+OwnWaters.Identity.Invite.LastUsed.get -> System.DateTime?
+OwnWaters.Identity.Invite.LastUsed.set -> void
+OwnWaters.Identity.Invite.LastUsedBy.get -> string?
+OwnWaters.Identity.Invite.LastUsedBy.set -> void
+OwnWaters.Identity.Invite.MaxUses.get -> int
+OwnWaters.Identity.Invite.MaxUses.set -> void
+OwnWaters.Identity.Invite.Name.get -> string?
+OwnWaters.Identity.Invite.Name.set -> void
+OwnWaters.Identity.Invite.Type.get -> string!
+OwnWaters.Identity.Invite.Type.set -> void
+OwnWaters.Identity.Invite.UseCount.get -> int
+OwnWaters.Identity.Invite.UseCount.set -> void
+OwnWaters.Identity.KnownDevice
+OwnWaters.Identity.KnownDevice.FirstSeen.get -> System.DateTime
+OwnWaters.Identity.KnownDevice.FirstSeen.set -> void
+OwnWaters.Identity.KnownDevice.Id.get -> long
+OwnWaters.Identity.KnownDevice.Id.set -> void
+OwnWaters.Identity.KnownDevice.Key.get -> string!
+OwnWaters.Identity.KnownDevice.Key.set -> void
+OwnWaters.Identity.KnownDevice.KnownDevice() -> void
+OwnWaters.Identity.KnownDevice.LastSeen.get -> System.DateTime
+OwnWaters.Identity.KnownDevice.LastSeen.set -> void
+OwnWaters.Identity.KnownDevice.UserId.get -> int
+OwnWaters.Identity.KnownDevice.UserId.set -> void
+OwnWaters.Identity.OwnWatersIdentityDb
+OwnWaters.Identity.OwnWatersIdentityModel
+OwnWaters.Identity.Session
+OwnWaters.Identity.Session.Acr.get -> string?
+OwnWaters.Identity.Session.Acr.set -> void
+OwnWaters.Identity.Session.Amr.get -> string?
+OwnWaters.Identity.Session.Amr.set -> void
+OwnWaters.Identity.Session.AuthTime.get -> System.DateTime?
+OwnWaters.Identity.Session.AuthTime.set -> void
+OwnWaters.Identity.Session.ConfirmedAt.get -> System.DateTime?
+OwnWaters.Identity.Session.ConfirmedAt.set -> void
+OwnWaters.Identity.Session.ConfirmedProvider.get -> string?
+OwnWaters.Identity.Session.ConfirmedProvider.set -> void
+OwnWaters.Identity.Session.Created.get -> System.DateTime
+OwnWaters.Identity.Session.Created.set -> void
+OwnWaters.Identity.Session.Expires.get -> System.DateTime
+OwnWaters.Identity.Session.Expires.set -> void
+OwnWaters.Identity.Session.Id.get -> string!
+OwnWaters.Identity.Session.Id.set -> void
+OwnWaters.Identity.Session.IdTokenHint.get -> string?
+OwnWaters.Identity.Session.IdTokenHint.set -> void
+OwnWaters.Identity.Session.IpAddress.get -> string?
+OwnWaters.Identity.Session.IpAddress.set -> void
+OwnWaters.Identity.Session.LastSeen.get -> System.DateTime
+OwnWaters.Identity.Session.LastSeen.set -> void
+OwnWaters.Identity.Session.Method.get -> string?
+OwnWaters.Identity.Session.Method.set -> void
+OwnWaters.Identity.Session.PasswordExpires.get -> System.DateTime?
+OwnWaters.Identity.Session.PasswordExpires.set -> void
+OwnWaters.Identity.Session.ProviderCheckedAt.get -> System.DateTime?
+OwnWaters.Identity.Session.ProviderCheckedAt.set -> void
+OwnWaters.Identity.Session.ProviderSid.get -> string?
+OwnWaters.Identity.Session.ProviderSid.set -> void
+OwnWaters.Identity.Session.Revoked.get -> bool
+OwnWaters.Identity.Session.Revoked.set -> void
+OwnWaters.Identity.Session.ScreenLocked.get -> bool
+OwnWaters.Identity.Session.ScreenLocked.set -> void
+OwnWaters.Identity.Session.SecondFactor.get -> string?
+OwnWaters.Identity.Session.SecondFactor.set -> void
+OwnWaters.Identity.Session.Session() -> void
+OwnWaters.Identity.Session.User.get -> OwnWaters.Identity.User?
+OwnWaters.Identity.Session.User.set -> void
+OwnWaters.Identity.Session.UserAgent.get -> string?
+OwnWaters.Identity.Session.UserAgent.set -> void
+OwnWaters.Identity.Session.UserId.get -> int
+OwnWaters.Identity.Session.UserId.set -> void
+OwnWaters.Identity.User
+OwnWaters.Identity.User.AuthSource.get -> string!
+OwnWaters.Identity.User.AuthSource.set -> void
+OwnWaters.Identity.User.Created.get -> System.DateTime
+OwnWaters.Identity.User.Created.set -> void
+OwnWaters.Identity.User.DirectoryObjectId.get -> System.Guid?
+OwnWaters.Identity.User.DirectoryObjectId.set -> void
+OwnWaters.Identity.User.DirectorySignInDisabled.get -> bool
+OwnWaters.Identity.User.DirectorySignInDisabled.set -> void
+OwnWaters.Identity.User.Disabled.get -> bool
+OwnWaters.Identity.User.Disabled.set -> void
+OwnWaters.Identity.User.DisplayName.get -> string?
+OwnWaters.Identity.User.DisplayName.set -> void
+OwnWaters.Identity.User.DonorId.get -> string?
+OwnWaters.Identity.User.DonorId.set -> void
+OwnWaters.Identity.User.Email.get -> string?
+OwnWaters.Identity.User.Email.set -> void
+OwnWaters.Identity.User.GroupId.get -> int
+OwnWaters.Identity.User.GroupId.set -> void
+OwnWaters.Identity.User.Id.get -> int
+OwnWaters.Identity.User.Id.set -> void
+OwnWaters.Identity.User.IdentifiersTrusted.get -> bool
+OwnWaters.Identity.User.IdentifiersTrusted.set -> void
+OwnWaters.Identity.User.Image.get -> string?
+OwnWaters.Identity.User.Image.set -> void
+OwnWaters.Identity.User.IsLocalAccount.get -> bool
+OwnWaters.Identity.User.IsLocalAccount.set -> void
+OwnWaters.Identity.User.LastLogin.get -> System.DateTime?
+OwnWaters.Identity.User.LastLogin.set -> void
+OwnWaters.Identity.User.Locked.get -> bool
+OwnWaters.Identity.User.Locked.set -> void
+OwnWaters.Identity.User.NameToShow.get -> string!
+OwnWaters.Identity.User.OtherEmailList() -> System.Collections.Generic.IReadOnlyList<string!>!
+OwnWaters.Identity.User.OtherEmails.get -> string?
+OwnWaters.Identity.User.OtherEmails.set -> void
+OwnWaters.Identity.User.PasswordFromDirectory.get -> bool?
+OwnWaters.Identity.User.PasswordFromDirectory.set -> void
+OwnWaters.Identity.User.PasswordHash.get -> string?
+OwnWaters.Identity.User.PasswordHash.set -> void
+OwnWaters.Identity.User.PrincipalName.get -> string?
+OwnWaters.Identity.User.PrincipalName.set -> void
+OwnWaters.Identity.User.RotateSecurityStamp() -> void
+OwnWaters.Identity.User.SecurityStamp.get -> string!
+OwnWaters.Identity.User.SecurityStamp.set -> void
+OwnWaters.Identity.User.TotpLastStep.get -> long?
+OwnWaters.Identity.User.TotpLastStep.set -> void
+OwnWaters.Identity.User.TotpRecoveryCodes.get -> string?
+OwnWaters.Identity.User.TotpRecoveryCodes.set -> void
+OwnWaters.Identity.User.User() -> void
+OwnWaters.Identity.User.Username.get -> string!
+OwnWaters.Identity.User.Username.set -> void
+OwnWaters.Identity.UserIdentifier
+OwnWaters.Identity.UserIdentifier.Key.get -> string!
+OwnWaters.Identity.UserIdentifier.Key.set -> void
+OwnWaters.Identity.UserIdentifier.Kind.get -> string!
+OwnWaters.Identity.UserIdentifier.Kind.set -> void
+OwnWaters.Identity.UserIdentifier.User.get -> OwnWaters.Identity.User?
+OwnWaters.Identity.UserIdentifier.User.set -> void
+OwnWaters.Identity.UserIdentifier.UserId.get -> int
+OwnWaters.Identity.UserIdentifier.UserId.set -> void
+OwnWaters.Identity.UserIdentifier.UserIdentifier() -> void
+const OwnWaters.Identity.AccountToken.RegisterPurpose = "register" -> string!
+const OwnWaters.Identity.AccountToken.ResetPurpose = "reset" -> string!
+const OwnWaters.Identity.DirectoryIdentity.Provider = "ldap" -> string!
+const OwnWaters.Identity.GroupLevels.Admin = 0 -> int
+const OwnWaters.Identity.GroupLevels.AnySignedIn = 998 -> int
+const OwnWaters.Identity.GroupLevels.CoAdmin = 1 -> int
+const OwnWaters.Identity.GroupLevels.Guest = 999 -> int
+const OwnWaters.Identity.GroupLevels.Max = 999 -> int
+const OwnWaters.Identity.GroupLevels.PowerUser = 3 -> int
+const OwnWaters.Identity.GroupLevels.SuperUser = 2 -> int
+const OwnWaters.Identity.GroupLevels.User = 4 -> int
+const OwnWaters.Identity.Invite.HomePortType = "homeport" -> string!
+const OwnWaters.Identity.User.GuestEmail = "guest@guest.com" -> string!
+const OwnWaters.Identity.User.OtherEmailsLimit = 100000 -> int
+const OwnWaters.Identity.UserIdentifier.EmailKind = "email" -> string!
+const OwnWaters.Identity.UserIdentifier.OtherEmailKind = "other" -> string!
+const OwnWaters.Identity.UserIdentifier.PrincipalKind = "principal" -> string!
+const OwnWaters.Identity.UserIdentifier.UsernameKind = "username" -> string!
+static OwnWaters.Identity.AccountLookup.FindForSignInAsync(OwnWaters.Identity.IIdentityDb! db, string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OwnWaters.Identity.User?>!
+static OwnWaters.Identity.AccountLookup.HoldersAsync(OwnWaters.Identity.IIdentityDb! db, string! value, int max, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<int>!>!
+static OwnWaters.Identity.AccountLookup.Key(string! value) -> string!
+static OwnWaters.Identity.AccountLookup.ListingAsync(OwnWaters.Identity.IIdentityDb! db, string! value, System.Collections.Generic.IReadOnlyCollection<int>! except, int max, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<int>!>!
+static OwnWaters.Identity.AccountLookup.TakenByAsync(OwnWaters.Identity.IIdentityDb! db, string! value, int exceptUserId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int?>!
+static OwnWaters.Identity.AccountLookup.WrittenDifferentlyAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<System.Collections.Generic.List<(int Id, string! Username)>!>!>!
+static OwnWaters.Identity.DirectoryIdentity.Endpoints(System.Collections.Generic.IEnumerable<string!>! hostEntries, bool useSsl) -> (string![]! Hosts, int Port, bool UseSsl)
+static OwnWaters.Identity.DirectoryIdentity.Issuer(System.Collections.Generic.IEnumerable<string!>! hostEntries, bool useSsl, string? baseDn) -> string!
+static OwnWaters.Identity.DirectoryIdentity.NormalizeName(string? name) -> string!
+static OwnWaters.Identity.DirectoryIdentity.Subject(string! normalizedName) -> string!
+static OwnWaters.Identity.GroupLevels.Allows(int callerGroupId, int maxLevel) -> bool
+static OwnWaters.Identity.IdentityStartup.CheckAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OwnWaters.Identity.IdentityStartup.FillIdentifiersAsync(OwnWaters.Identity.IIdentityDb! db, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static OwnWaters.Identity.Invite.HashOf(string! code) -> string!
+static OwnWaters.Identity.Invite.Normalize(string! code) -> string!
+static OwnWaters.Identity.OwnWatersIdentityDb.SaveChanges(Microsoft.EntityFrameworkCore.DbContext! db, bool acceptAllChangesOnSuccess, System.Func<bool, int>! baseSave) -> int
+static OwnWaters.Identity.OwnWatersIdentityDb.SaveChangesAsync(Microsoft.EntityFrameworkCore.DbContext! db, bool acceptAllChangesOnSuccess, System.Func<bool, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! baseSave, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersConventions(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
+static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersIdentity(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static OwnWaters.Identity.OwnWatersIdentityModel.CreateDefaultGroups() -> OwnWaters.Identity.Group![]!
+static OwnWaters.Identity.User.IsReservedEmail(string? email) -> bool
+static OwnWaters.Identity.User.NewSecurityStamp() -> string!
+static OwnWaters.Identity.UserIdentifier.AsWritten(string! value) -> string!
+static OwnWaters.Identity.UserIdentifier.FillAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static OwnWaters.Identity.UserIdentifier.KeyOf(string! value) -> string!
+static OwnWaters.Identity.UserIdentifier.Of(OwnWaters.Identity.User! user) -> System.Collections.Generic.HashSet<(string! Kind, string! Key)>!

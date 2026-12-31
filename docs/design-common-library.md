@@ -146,8 +146,11 @@ The library owns the entity classes and their mapping, and keeps **HomePort's ta
   - `configurationBuilder.ApplyOwnWatersConventions()`, called from `ConfigureConventions`, marks every date as UTC
     when it's read, so expiry times compare correctly. No schema check would see it missing.
 
-  A startup check fails if either is missing (a test save of a duplicate sign-in name must be refused, and a date read
-  back must be UTC).
+  A startup check, `IdentityStartup.CheckAsync`, fails if either is missing, and writes nothing, so a database that
+  can't be written to still starts. It reads the model for the mapping and the UTC converter, then does an empty
+  `SaveChanges()` and an empty `SaveChangesAsync()` and requires both to have gone through the helpers, so an app that
+  wires up only one of them fails too. The app calls it at startup, before `IdentityStartup.FillIdentifiersAsync`;
+  the library calls neither by itself.
 
 The library's code keeps using EF Core LINQ as it does now, so the 49 files change a type name, not their logic. A
 repository layer would mean rewriting them, which this design avoids.
