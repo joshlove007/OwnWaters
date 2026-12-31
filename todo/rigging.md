@@ -10,18 +10,19 @@ Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Riggin
 ## Next (before suite v1)
 - [ ] Runtime settings in the UI, with the Compose values as the floor: paired HomePorts, public address, trusted proxies (UX-013), after #103 and #104 merge (Josh, 2026-12-30)
 - [ ] The Dock pairing page, on top of the runtime settings ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
-- [ ] Network isolation for rigged apps, and the host firewall helper for older Docker engines: being designed now (Josh, 2026-12-30) [M3]
+- [ ] Network isolation for rigged apps, and the host firewall helper for older Docker engines: design in [#108](https://github.com/joshlove007/Rigging/pull/108), for Josh to approve [M3]
 - [ ] DuckDNS follow-ups: a setup wizard ([#88](https://github.com/joshlove007/Rigging/issues/88))
 - [ ] UX review group 3, Rig preflight: Rig is disabled with the reason and the fix when it can't work, a service picker for multi-service apps, one who-gets-in choice, say up front if approval is needed
 - [ ] UX review group 4, first run: a welcome page when there's no admin yet, recovery codes after two-factor setup, a recovery-key dialog after the first secret and an Overview reminder until it's saved, Get started mentions Arcane and the recovery key, quiet stopped containers with "ignore"
-- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), the read-only PEM folder handoff is being proposed to the HomePort chat in [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
+- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), the read-only PEM folder handoff is agreed with HomePort as contract C26, status Plan until Josh approves: [#107](https://github.com/joshlove007/Rigging/pull/107), [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
 - [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors ([#54](https://github.com/joshlove007/Rigging/issues/54)) [M4]
-- [ ] Health probes for apps when Rigging runs on its own, handing over to HomePort per route: asking the HomePort chat first [M3]
+- [ ] Health probes: build `probe.http`, the fallback when HomePort isn't connected; the split with HomePort is agreed as contract C25 ([#107](https://github.com/joshlove007/Rigging/pull/107)) [M3]
 - [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo, once they move from SHIP [M0]
 - [ ] Containers without Arcane: the agent's own narrow start, stop, restart, apply and remove, only for Rigging-made and adopted projects, images pinned by digest, a tier-0 alert whenever it's used or changed; design first (FEAT-001)
 - [ ] Adopt existing compose projects, one app at a time or all on a host (FEAT-004)
 - [ ] Host health, read-only: disk free per data folder, clock skew, Docker version and end of life, memory (FEAT-012)
-- [ ] An optional host plugin: read-only health by default, and an opt-in full mode with host operations; design first (FEAT-012, FEAT-014)
+- [ ] An optional host plugin: read-only health by default, and an opt-in full mode with host operations (FEAT-012, FEAT-014)
+- [ ] Host control design: the agent's write operations and the optional host plugin, being written now (FEAT-001, FEAT-012)
 - [ ] Backup coverage per app from Arcane, and "Back up now" before an update or redeploy; Rigging's own restic only for hosts without Arcane, later (FEAT-007)
 - [ ] Email, webhook and ntfy alerts for Rigging on its own, reusing HomePort's channel code; tier-0 alerts always sent directly (FEAT-008)
 - [ ] Health over time: crash loops, OOM kills, unhealthy for too long, stopped but should be running (FEAT-009)
