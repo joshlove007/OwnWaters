@@ -40,8 +40,8 @@ HomePort MUST ask for the sign-in and people parts, and SHIP MUST grant them, on
 checks for itself what it can tell, and never takes the other's word:
 
 - Both addresses are https.
-- They're on the same site. As Dock §13.1 says, the suffix list is outdated after 365 days, and from 180 days on the app
-  warns its admin.
+- They're on the same site. Dock §13.1 says how to date the suffix list, that it's outdated after 365 days or
+  without a date, and that the app warns its admin from 180 days on.
 - SHIP runs with its broker. Without it (direct LDAP mode) SHIP can't sign people in to other apps, so only docking is possible.
 - SHIP was opened at its own public address, the one its issuer uses, and any issuer already set is exactly that.
 
