@@ -15,7 +15,8 @@ what each release is for.
   `IAccessGenerationStore` for a command line's shared stamp. The startup check also looks for the interceptor.
   `OwnWaters.Testing.BulkUpdateScan` reads C# syntax, `#if` branches included, and fails closed. Bulk writes to
   entities the app lists as harmless (`BulkWriteTables`, resolved by the compiler, so aliases can't fool it) pass, and
-  `BulkWriteTables.CascadeProblems` refuses a harmless entity that cascades into one that isn't; every other
+  `BulkWriteTables.HarmlessProblems` refuses a harmless entity that cascades into, shares a table with, or shares a
+  hierarchy with one that isn't; every other
   `ExecuteUpdate` and `ExecuteDelete`, and all
   `ExecuteSql`, `ExecuteNonQuery`, `ExecuteScalar` and `ExecuteReader` calls, need a reachable `AccessChanged(...)`
   statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves

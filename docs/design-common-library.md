@@ -208,8 +208,10 @@ every test of the library alone would still pass.
   (`BulkWriteTables.Harmless`), and may add access entities of its own. The scan compiles the code to resolve each
   query to its real entity type, so an alias or a qualified name can't pass an access entity off as harmless. An
   `ExecuteUpdate` or `ExecuteDelete` on a harmless entity passes. A harmless entity must not cascade into one that
-  isn't, because a database cascade or SET NULL on delete skips the interceptor: `BulkWriteTables.CascadeProblems`
-  checks that against the app's model in its tests (the startup check can't, since the list lives in the tests). Any
+  isn't, because a database cascade or SET NULL on delete skips the interceptor, and must not share a table (table
+  splitting, an owned type) or an inheritance hierarchy with one that isn't. **An app with a harmless list must run
+  `BulkWriteTables.HarmlessProblems` against its context's model in its tests**; `ThrowIfHarmlessProblems` is the
+  one-line form. The startup check can't, since the list lives in the tests. Any
   other bulk write (an access entity, one on neither list, a query that can't be resolved) and all raw SQL and
   ADO.NET commands need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
   `break`, `continue` or `goto` in between, or a `// access-checked: <reason>` comment. `#if` branches are read too.

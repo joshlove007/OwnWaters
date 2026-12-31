@@ -12,7 +12,9 @@ namespace OwnWaters.Testing;
 /// </summary>
 /// <remarks>
 /// A harmless entity must not cascade into an access entity: a database cascade (or SET NULL) on delete changes the
-/// access rows without EF Core's interceptor seeing it. <see cref="CascadeProblems"/> checks that against the app's model.
+/// access rows without EF Core's interceptor seeing it. Nor may it share a table or an inheritance hierarchy with one
+/// that isn't harmless. An app with a harmless list must run <see cref="HarmlessProblems"/> (or
+/// <see cref="ThrowIfHarmlessProblems"/>) against its context's model in its tests.
 /// </remarks>
 public sealed record BulkWriteTables
 {
@@ -57,35 +59,73 @@ public sealed record BulkWriteTables
     }
 
     /// <summary>
-    /// What's wrong with <see cref="Harmless"/> for the app's model: a harmless entity that isn't in it, or one whose
-    /// delete cascades or sets null, directly or through other entities, into an entity that isn't harmless. Empty when
-    /// it's sound. Run it in the app's tests with its context's model.
+    /// What's wrong with <see cref="Harmless"/> for the app's model. Empty when it's sound. A harmless entity is wrong when
+    /// it isn't in the model; when a base or derived type isn't harmless; when it shares its table (table splitting, an
+    /// owned type) with an entity that isn't; or when its delete cascades or sets null into an entity that isn't. Run it
+    /// in the app's tests with its context's model.
     /// </summary>
-    public IReadOnlyList<string> CascadeProblems(IModel model)
+    public IReadOnlyList<string> HarmlessProblems(IModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
         Validate();
         var problems = new List<string>();
         foreach (var name in Harmless.Keys.Order(StringComparer.Ordinal))
         {
-            var entity = model.GetEntityTypes().FirstOrDefault(e => e.ClrType.FullName == name);
+            var entity = model.GetEntityTypes().FirstOrDefault(e => NameOf(e) == name);
             if (entity is null)
             {
                 problems.Add($"{name} is listed as harmless but isn't in the model");
                 continue;
             }
 
+            // A write through one type of a hierarchy reaches the rows of the others.
+            foreach (var related in entity.GetAllBaseTypes().Concat(entity.GetDerivedTypes()))
+            {
+                if (!IsHarmless(related))
+                {
+                    problems.Add($"{name} shares an inheritance hierarchy with {NameOf(related)}, which isn't harmless");
+                }
+            }
+
+            // A bulk write to a shared table changes the other entity's rows too.
+            if (entity.GetTableName() is { } table)
+            {
+                var schema = entity.GetSchema();
+                foreach (var other in model.GetEntityTypes().Where(e => e != entity && e.GetTableName() == table && e.GetSchema() == schema))
+                {
+                    if (!IsHarmless(other) && !entity.GetAllBaseTypes().Contains(other) && !entity.GetDerivedTypes().Contains(other))
+                    {
+                        problems.Add($"{name} shares its table {table} with {NameOf(other)}, which isn't harmless");
+                    }
+                }
+            }
+
             // Deleting a row changes every dependent a cascade or set-null reaches, so each of those must be harmless too.
             foreach (var key in entity.GetReferencingForeignKeys())
             {
-                var dependent = key.DeclaringEntityType.ClrType.FullName ?? key.DeclaringEntityType.Name;
-                if (key.DeleteBehavior is DeleteBehavior.Cascade or DeleteBehavior.SetNull && !Harmless.ContainsKey(dependent))
+                if (key.DeleteBehavior is DeleteBehavior.Cascade or DeleteBehavior.SetNull && !IsHarmless(key.DeclaringEntityType))
                 {
-                    problems.Add($"Deleting {name} changes {dependent} ({key.DeleteBehavior}), which isn't harmless");
+                    problems.Add($"Deleting {name} changes {NameOf(key.DeclaringEntityType)} ({key.DeleteBehavior}), which isn't harmless");
                 }
             }
         }
 
         return problems;
     }
+
+    /// <summary>Throws, listing every problem, when <see cref="HarmlessProblems"/> finds any: one line in the app's test.</summary>
+    public void ThrowIfHarmlessProblems(IModel model)
+    {
+        var problems = HarmlessProblems(model);
+        if (problems.Count > 0)
+        {
+            throw new InvalidOperationException("The harmless bulk-write list doesn't fit the model:\n" + string.Join("\n", problems));
+        }
+    }
+
+    private bool IsHarmless(IReadOnlyTypeBase type) => Harmless.ContainsKey(NameOf(type));
+
+    // Shared-type and owned entities may have no CLR type of their own; their name is what's listed then.
+    private static string NameOf(IReadOnlyTypeBase type) =>
+        type.HasSharedClrType ? type.Name : type.ClrType.FullName ?? type.Name;
 }

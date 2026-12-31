@@ -286,11 +286,89 @@ public sealed class BulkUpdateScanTests
         using var db = new CascadeDb(new DbContextOptionsBuilder<CascadeDb>().UseSqlite($"Data Source={temp.Path}").Options);
         string tab = typeof(Tab).FullName!, grant = typeof(Grant).FullName!;
 
-        var problems = new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", ["Gone.Table"] = "x" } }.CascadeProblems(db.Model);
+        var problems = new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", ["Gone.Table"] = "x" } }.HarmlessProblems(db.Model);
         Assert.Equal(2, problems.Count);
         Assert.Contains(problems, p => p.Contains("Gone.Table", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains(grant, StringComparison.Ordinal) && p.Contains("Cascade", StringComparison.Ordinal));
 
-        Assert.Empty(new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", [grant] = "x" } }.CascadeProblems(db.Model));
+        Assert.Empty(new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", [grant] = "x" } }.HarmlessProblems(db.Model));
+    }
+
+    private class Shape
+    {
+        public int Id { get; set; }
+    }
+
+    private sealed class Circle : Shape
+    {
+        public int Radius { get; set; }
+    }
+
+    private sealed class ShapeNote
+    {
+        public int Id { get; set; }
+
+        public string? Text { get; set; }
+    }
+
+    private sealed class Colour
+    {
+        public string? Name { get; set; }
+    }
+
+    private sealed class Paint
+    {
+        public int Id { get; set; }
+
+        public Colour Colour { get; set; } = new();
+    }
+
+    private sealed class SharedDb(DbContextOptions options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Shape>().ToTable("Shapes");
+            modelBuilder.Entity<Circle>();
+            // Table splitting: one row, two entities.
+            modelBuilder.Entity<ShapeNote>().ToTable("Shapes").HasOne<Shape>().WithOne().HasForeignKey<ShapeNote>(n => n.Id);
+            modelBuilder.Entity<Paint>().OwnsOne(p => p.Colour);
+        }
+    }
+
+    private static IReadOnlyList<string> Problems(params Type[] harmless)
+    {
+        using var db = new SharedDb(new DbContextOptionsBuilder<SharedDb>().UseSqlite("Data Source=:memory:").Options);
+        return new BulkWriteTables { Harmless = harmless.ToDictionary(t => t.FullName!, _ => "x") }.HarmlessProblems(db.Model);
+    }
+
+    [Fact]
+    public void A_harmless_entity_must_share_its_hierarchy_only_with_harmless_ones()
+    {
+        Assert.Contains(Problems(typeof(Circle), typeof(ShapeNote)), p => p.Contains("inheritance", StringComparison.Ordinal) && p.Contains(typeof(Shape).FullName!, StringComparison.Ordinal));
+        Assert.Contains(Problems(typeof(Shape), typeof(ShapeNote)), p => p.Contains("inheritance", StringComparison.Ordinal) && p.Contains(typeof(Circle).FullName!, StringComparison.Ordinal));
+        Assert.Empty(Problems(typeof(Shape), typeof(Circle), typeof(ShapeNote)));
+    }
+
+    [Fact]
+    public void A_harmless_entity_must_share_its_table_only_with_harmless_ones()
+    {
+        // Table splitting.
+        Assert.Contains(Problems(typeof(Shape), typeof(Circle)), p => p.Contains("shares its table Shapes", StringComparison.Ordinal) && p.Contains(typeof(ShapeNote).FullName!, StringComparison.Ordinal));
+        // An owned type lives in its owner's table.
+        Assert.Contains(Problems(typeof(Paint)), p => p.Contains("shares its table", StringComparison.Ordinal) && p.Contains(typeof(Colour).FullName!, StringComparison.Ordinal));
+        Assert.Contains(Problems(typeof(Colour)), p => p.Contains("shares its table", StringComparison.Ordinal) && p.Contains(typeof(Paint).FullName!, StringComparison.Ordinal));
+        Assert.Empty(Problems(typeof(Paint), typeof(Colour)));
+    }
+
+    [Fact]
+    public void One_line_in_a_test_checks_the_whole_list()
+    {
+        using var db = new SharedDb(new DbContextOptionsBuilder<SharedDb>().UseSqlite("Data Source=:memory:").Options);
+        var bad = new BulkWriteTables { Harmless = new Dictionary<string, string> { [typeof(Paint).FullName!] = "paint holds no access" } };
+        var error = Assert.Throws<InvalidOperationException>(() => bad.ThrowIfHarmlessProblems(db.Model));
+        Assert.Contains(typeof(Colour).FullName!, error.Message, StringComparison.Ordinal);
+
+        new BulkWriteTables { Harmless = new Dictionary<string, string> { [typeof(Paint).FullName!] = "x", [typeof(Colour).FullName!] = "x" } }
+            .ThrowIfHarmlessProblems(db.Model);
     }
 }
