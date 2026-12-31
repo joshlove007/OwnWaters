@@ -1,0 +1,360 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace OwnWaters.Identity.Tests;
+
+/// <summary>The seams each app provides: settings, secrets, protection names, cookie names, host names and audit.</summary>
+public sealed class SeamTests
+{
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    // Settings
+
+    private sealed class SigninSettings
+    {
+        public bool AllowRegistration { get; set; }
+
+        public int RememberDays { get; set; } = 30;
+    }
+
+    private sealed class MemorySettings : IIdentitySettingsStore
+    {
+        private int _version;
+
+        public Dictionary<string, StoredSettings> Rows { get; } = [];
+
+        /// <summary>Runs once before the next write, as another save getting in between.</summary>
+        public Action? BeforeNextWrite { get; set; }
+
+        public Task<StoredSettings?> ReadAsync(string section, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Rows.GetValueOrDefault(section));
+
+        public Task<bool> WriteAsync(string section, string json, string? expectedVersion, CancellationToken cancellationToken = default)
+        {
+            var before = BeforeNextWrite;
+            BeforeNextWrite = null;
+            before?.Invoke();
+            if (Rows.GetValueOrDefault(section)?.Version != expectedVersion)
+            {
+                return Task.FromResult(false);
+            }
+
+            Put(section, json);
+            return Task.FromResult(true);
+        }
+
+        public void Put(string section, string json) => Rows[section] = new(json, $"v{++_version}");
+    }
+
+    [Fact]
+    public async Task Settings_never_saved_read_as_defaults_and_save_as_web_json()
+    {
+        var store = new MemorySettings();
+
+        var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
+        Assert.Equal((30, null), (read.Value.RememberDays, read.Version));
+
+        Assert.True(await IdentitySettings.SaveAsync(store, "signin", new SigninSettings { AllowRegistration = true }, read.Version, Cancel));
+        Assert.Equal("""{"allowRegistration":true,"rememberDays":30}""", store.Rows["signin"].Json);
+    }
+
+    [Fact]
+    public async Task A_save_keeps_the_fields_the_library_does_not_know()
+    {
+        var store = new MemorySettings();
+        store.Put("signin", """{"AllowRegistration":false,"rememberDays":7,"organizrCookie":{"domain":"example.com"},"note":null}""");
+        var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
+        Assert.Equal(7, read.Value.RememberDays);
+
+        read.Value.AllowRegistration = true;
+        Assert.True(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+
+        Assert.Equal("""{"allowRegistration":true,"rememberDays":7,"organizrCookie":{"domain":"example.com"},"note":null}""", store.Rows["signin"].Json);
+    }
+
+    [Fact]
+    public async Task A_save_from_an_old_read_is_refused_and_changes_nothing()
+    {
+        var store = new MemorySettings();
+        store.Put("signin", """{"rememberDays":7}""");
+        var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
+        store.Put("signin", """{"rememberDays":14}""");
+
+        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+        Assert.Equal("""{"rememberDays":14}""", store.Rows["signin"].Json);
+
+        // Another save between the read and the write is caught by the store's own check.
+        read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
+        store.BeforeNextWrite = () => store.Put("signin", """{"rememberDays":21}""");
+        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+        Assert.Equal("""{"rememberDays":21}""", store.Rows["signin"].Json);
+    }
+
+    [Fact]
+    public async Task A_save_anyway_tries_again_and_still_keeps_unknown_fields()
+    {
+        var store = new MemorySettings();
+        store.Put("signin", """{"rememberDays":7}""");
+        store.BeforeNextWrite = () => store.Put("signin", """{"rememberDays":7,"extra":1}""");
+
+        await IdentitySettings.SaveAnywayAsync(store, "signin", new SigninSettings { RememberDays = 1 }, Cancel);
+
+        Assert.Equal("""{"allowRegistration":false,"rememberDays":1,"extra":1}""", store.Rows["signin"].Json);
+    }
+
+    // Secrets
+
+    private sealed class MemorySecrets : IIdentitySecretStore
+    {
+        public Dictionary<string, string> Values { get; } = [];
+
+        public Task<string?> GetAsync(string name, CancellationToken cancellationToken = default) => Task.FromResult(Values.GetValueOrDefault(name));
+
+        public Task<bool> ExistsAsync(string name, CancellationToken cancellationToken = default) => Task.FromResult(Values.ContainsKey(name));
+
+        public Task SetAsync(string name, string plaintext, CancellationToken cancellationToken = default)
+        {
+            Values[name] = plaintext;
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveAsync(string name, CancellationToken cancellationToken = default)
+        {
+            Values.Remove(name);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_pasted_client_secret_is_trimmed_and_a_password_is_kept_as_typed()
+    {
+        var store = new MemorySecrets();
+
+        await IdentitySecrets.ApplyAsync(store, "oidc.entra.clientSecret", "  abc123\n", Cancel);
+        await IdentitySecrets.ApplyAsync(store, "ldap.bindPassword", " pass word ", Cancel);
+        await IdentitySecrets.ApplyAsync(store, "unmapped.clientSecret", " x ", Cancel);
+
+        Assert.Equal("abc123", store.Values["oidc.entra.clientSecret"]);
+        Assert.Equal(" pass word ", store.Values["ldap.bindPassword"]);
+        Assert.Equal(" x ", store.Values["unmapped.clientSecret"]);
+    }
+
+    [Theory]
+    [InlineData(null, "kept")]
+    [InlineData("***Secure***", "kept")]
+    [InlineData("  ***Secure***\n", "kept")]
+    [InlineData("", null)]
+    [InlineData(" \n", null)]
+    [InlineData("new", "new")]
+    public async Task The_mask_keeps_a_secret_and_an_empty_value_removes_it(string? submitted, string? after)
+    {
+        var store = new MemorySecrets();
+        store.Values["oidc.ship.clientSecret"] = "kept";
+
+        await IdentitySecrets.ApplyAsync(store, "oidc.ship.clientSecret", submitted, Cancel);
+
+        Assert.Equal(after, store.Values.GetValueOrDefault("oidc.ship.clientSecret"));
+    }
+
+    // Protection names
+
+    [Fact]
+    public void HomePorts_names_are_the_ones_it_uses_today()
+    {
+        var names = IdentityProtectionNames.HomePort;
+
+        Assert.Null(names.Problem());
+        Assert.Equal("users.7.", names.UserSecrets(7));
+        Assert.Equal("users.7.totpSecret", names.TotpSecret(7));
+        Assert.Equal("oidc.entra.clientSecret", names.ClientSecret("oidc.entra"));
+        Assert.Equal(
+            ["ldap.bindPassword", "oidc-entra-client.pfx.protected", "HomePort.Oidc.EntraCertificate", "HomePort.Oidc.State", "HomePort.Oidc.IdTokenHint",
+             "HomePort.SignIn.TwoFactorPending", "HomePort.Totp.Enroll.v2", "sso-settings-code", "link-code"],
+            [names.LdapBindPasswordSecret, names.EntraCertificateFileName, names.EntraCertificatePurpose, names.OidcStatePurpose, names.IdTokenHintPurpose,
+             names.TwoFactorPendingPurpose, names.TotpEnrollPurpose, names.SsoSettingsCodePurpose, names.LinkCodePurpose]);
+    }
+
+    [Fact]
+    public void Blank_names_and_a_purpose_used_twice_are_refused()
+    {
+        var home = IdentityProtectionNames.HomePort;
+        Assert.Contains("LdapBindPasswordSecret", Copy(home, ldap: " ").Problem(), StringComparison.Ordinal);
+        Assert.NotNull(Copy(home, enroll: home.OidcStatePurpose).Problem());
+
+        static IdentityProtectionNames Copy(IdentityProtectionNames from, string? ldap = null, string? enroll = null) => new()
+        {
+            UserSecretPrefix = from.UserSecretPrefix,
+            TotpSecretSuffix = from.TotpSecretSuffix,
+            LdapBindPasswordSecret = ldap ?? from.LdapBindPasswordSecret,
+            ClientSecretSuffix = from.ClientSecretSuffix,
+            EntraCertificateFileName = from.EntraCertificateFileName,
+            EntraCertificatePurpose = from.EntraCertificatePurpose,
+            OidcStatePurpose = from.OidcStatePurpose,
+            IdTokenHintPurpose = from.IdTokenHintPurpose,
+            TwoFactorPendingPurpose = from.TwoFactorPendingPurpose,
+            TotpEnrollPurpose = enroll ?? from.TotpEnrollPurpose,
+            SsoSettingsCodePurpose = from.SsoSettingsCodePurpose,
+            LinkCodePurpose = from.LinkCodePurpose,
+        };
+    }
+
+    // Host names (ported from HomePort's HostNameTests)
+
+    [Theory]
+    [InlineData("https://app.example.com/", "app.example.com", true)]
+    [InlineData("https://bücher.example/", "xn--bcher-kva.example", true)]
+    [InlineData("https://xn--bcher-kva.example/", "xn--bcher-kva.example", true)]
+    [InlineData("http://my_nas:8080/", "my_nas", true)]
+    [InlineData("https://app-.example.com/", "app-.example.com", true)]
+    [InlineData("http://192.168.1.10/", "192.168.1.10", true)]
+    [InlineData("http://[fe80::1]/", "fe80::1", true)]
+    [InlineData("https://xn--ü.example/", "xn--ü.example", false)]
+    [InlineData("https://-bücher.example/", "-bücher.example", false)]
+    public void A_host_name_is_read_without_an_exception(string address, string name, bool valid)
+    {
+        var uri = new Uri(address);
+
+        Assert.Equal((name, valid), (uri.HostName(), uri.HasValidHost()));
+    }
+
+    [Theory]
+    [InlineData("example.com", "example.com")]
+    [InlineData("bücher.example", "xn--bcher-kva.example")]
+    [InlineData("ｅｘａｍｐｌｅ.com", "ｅｘａｍｐｌｅ.com")]
+    [InlineData("", "")]
+    public void A_request_host_is_compared_in_ascii_and_a_lookalike_stays_itself(string name, string ascii) =>
+        Assert.Equal(ascii, HostNames.Ascii(name));
+
+    [Theory]
+    [InlineData("xn--bcher-kva.example", "bücher.example")]
+    [InlineData("example.com", "example.com")]
+    [InlineData("xn--ü.example", null)]
+    public void An_ascii_name_reads_back_only_when_it_is_written_the_right_way(string ascii, string? readable) =>
+        Assert.Equal(readable, HostNames.Readable(ascii));
+
+    // Cookie names
+
+    [Theory]
+    [InlineData(true, "app.example.com", null, "__Host-rigging_session")]
+    [InlineData(false, "app.example.com", "https://app.example.com/", "__Host-rigging_session")]
+    [InlineData(false, "bücher.example", "https://xn--bcher-kva.example/", "__Host-rigging_session")]
+    [InlineData(false, "10.0.0.5", "https://app.example.com/", "rigging_session")]
+    [InlineData(false, "app.example.com", "http://app.example.com/", "rigging_session")]
+    [InlineData(false, "app.example.com", null, "rigging_session")]
+    public void The_session_cookie_is_host_only_over_https_and_for_the_https_public_host(bool https, string host, string? publicUrl, string expected)
+    {
+        var http = new DefaultHttpContext();
+        http.Request.IsHttps = https;
+        http.Request.Host = new HostString(host);
+        var names = new HostOnlySessionCookieNames("rigging_session", _ => publicUrl);
+
+        Assert.Equal(expected, names.NameFor(http));
+        Assert.Equal([expected], names.AcceptedNames(http));
+    }
+
+    // Audit
+
+    private sealed class AuditRow
+    {
+        public long Id { get; set; }
+
+        public required string Action { get; set; }
+
+        public string? Detail { get; set; }
+
+        public DateTime Time { get; set; }
+    }
+
+    private sealed class AuditDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<AuditRow>();
+        }
+    }
+
+    private sealed class RowAudit : IIdentityAudit
+    {
+        public void Add(IIdentityDb db, IdentityAuditEntry entry) =>
+            ((DbContext)db).Set<AuditRow>().Add(new AuditRow { Action = entry.Action, Detail = entry.Detail, Time = entry.Time });
+    }
+
+    [Fact]
+    public async Task The_reserved_guest_email_is_cleared_with_an_audit_entry_in_the_same_save()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new AuditDb(temp.Options);
+        await db.Database.EnsureCreatedAsync(Cancel);
+        db.Users.AddRange(new User { Username = "ann", Email = " GUEST@guest.com " }, new User { Username = "bob", Email = "bob@example.test" });
+        await db.SaveChangesAsync(Cancel);
+
+        Assert.Equal(1, await IdentityStartup.ClearReservedEmailsAsync(db, new RowAudit(), TimeProvider.System, NullLogger.Instance, Cancel));
+        Assert.Equal(0, await IdentityStartup.ClearReservedEmailsAsync(db, new RowAudit(), TimeProvider.System, NullLogger.Instance, Cancel));
+
+        Assert.Null((await db.Users.AsNoTracking().SingleAsync(u => u.Username == "ann", Cancel)).Email);
+        var row = await db.Set<AuditRow>().SingleAsync(Cancel);
+        Assert.Equal("user.update", row.Action);
+        Assert.StartsWith("user 1 (ann): email guest@guest.com cleared", row.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task When_the_save_fails_neither_the_change_nor_its_audit_entry_is_written()
+    {
+        using var temp = new TempDatabase();
+        await using (var setup = new AuditDb(temp.Options))
+        {
+            await setup.Database.EnsureCreatedAsync(Cancel);
+            setup.Users.Add(new User { Username = "ann", Email = "guest@guest.com" });
+            await setup.SaveChangesAsync(Cancel);
+            await setup.Database.ExecuteSqlRawAsync("CREATE TRIGGER no_audit BEFORE INSERT ON AuditRow BEGIN SELECT RAISE(ABORT, 'full'); END", Cancel);
+        }
+
+        await using var db = new AuditDb(temp.Options);
+        await Assert.ThrowsAsync<DbUpdateException>(() => IdentityStartup.ClearReservedEmailsAsync(db, new RowAudit(), TimeProvider.System, NullLogger.Instance, Cancel));
+
+        SqliteConnection.ClearAllPools();
+        await using var after = new AuditDb(temp.Options);
+        Assert.Equal("guest@guest.com", (await after.Users.AsNoTracking().SingleAsync(Cancel)).Email);
+        Assert.False(await after.Set<AuditRow>().AnyAsync(Cancel));
+    }
+
+    // Registration
+
+    [Fact]
+    public void Startup_names_every_seam_the_app_left_out()
+    {
+        var services = new ServiceCollection();
+        services.AddOwnWatersIdentity(o =>
+        {
+            o.AppName = "Rigging";
+            o.ProtectionNames = IdentityProtectionNames.HomePort;
+        });
+        services.AddSingleton<IIdentitySecretStore, MemorySecrets>();
+        using var provider = services.BuildServiceProvider();
+
+        var error = Assert.Throws<InvalidOperationException>(() => IdentityServices.CheckSeams(provider));
+
+        Assert.Equal("The app must register IAccessGenerationStore, ISessionCookieNames, IIdentitySettingsStore, IIdentityAudit for OwnWaters.Identity.", error.Message);
+    }
+
+    [Fact]
+    public void Startup_refuses_options_without_an_app_name_or_protection_names()
+    {
+        var services = new ServiceCollection();
+        services.AddOwnWatersIdentity(_ => { });
+        foreach (var seam in IdentityServices.RequiredSeams)
+        {
+            services.AddSingleton(seam, _ => null!);
+        }
+
+        using var provider = services.BuildServiceProvider();
+
+        var error = Assert.Throws<OptionsValidationException>(() => IdentityServices.CheckSeams(provider));
+        Assert.Equal(2, error.Failures.Count());
+    }
+}

@@ -3,7 +3,7 @@
 The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
 what each release is for.
 
-## Unreleased (0.2.0)
+## 0.2.0
 
 - `OwnWaters.Identity`, part 1: the account entities (`User`, `Group`, `GroupLevels`, `Session`, `ExternalLogin`,
   `UserIdentifier`, `DirectoryIdentity`, `AccountToken`, `Invite`, `KnownDevice`) and their mapping
@@ -23,6 +23,13 @@ what each release is for.
   statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves
   the context keeps one `AccessHooks`. An `ExecuteUpdate` through a navigation counts as a write to that entity, and `.razor` and
   `.cshtml` files are read as text, failing closed.
+
+- `OwnWaters.Identity`, part 3: the seams each app provides. `IIdentitySettingsStore` with `IdentitySettings`
+  (keeps fields the library doesn't know, saves only at the version read), `IIdentitySecretStore` with
+  `IdentitySecrets` (the mask, and pasted keys trimmed, as HomePort #336), `IdentityProtectionNames` (every purpose
+  string and secret name, HomePort's today in `IdentityProtectionNames.HomePort`), `ISessionCookieNames` with
+  `HostOnlySessionCookieNames`, `IIdentityAudit`, `HostNames` (from HomePort, with #337 and #345),
+  `AddOwnWatersIdentity`, `IdentityServices.CheckSeams` and `IdentityStartup.ClearReservedEmailsAsync`.
 
 ## 0.1.1
 

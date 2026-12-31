@@ -1,4 +1,5 @@
 OwnWaters.Identity.AccountLookup
+OwnWaters.HostNames
 OwnWaters.Identity.AccessChangeHooks
 OwnWaters.Identity.AccessChangeHooks.AccessChangeHooks() -> void
 OwnWaters.Identity.AccessChangeHooks.AccessChanged(OwnWaters.Identity.IIdentityDb! db) -> void
@@ -58,9 +59,15 @@ OwnWaters.Identity.Group.IsDefault.set -> void
 OwnWaters.Identity.Group.Name.get -> string!
 OwnWaters.Identity.Group.Name.set -> void
 OwnWaters.Identity.GroupLevels
+OwnWaters.Identity.HostOnlySessionCookieNames
+OwnWaters.Identity.HostOnlySessionCookieNames.AcceptedNames(Microsoft.AspNetCore.Http.HttpContext! http) -> System.Collections.Generic.IReadOnlyList<string!>!
+OwnWaters.Identity.HostOnlySessionCookieNames.HostOnlySessionCookieNames(string! name, System.Func<Microsoft.AspNetCore.Http.HttpContext!, string?>! publicUrl) -> void
+OwnWaters.Identity.HostOnlySessionCookieNames.NameFor(Microsoft.AspNetCore.Http.HttpContext! http) -> string!
 OwnWaters.Identity.IAccessGenerationStore
 OwnWaters.Identity.IAccessGenerationStore.ReadSharedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 OwnWaters.Identity.IAccessGenerationStore.WriteSharedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OwnWaters.Identity.IIdentityAudit
+OwnWaters.Identity.IIdentityAudit.Add(OwnWaters.Identity.IIdentityDb! db, OwnWaters.Identity.IdentityAuditEntry! entry) -> void
 OwnWaters.Identity.IIdentityDb
 OwnWaters.Identity.IIdentityDb.AccessHooks.get -> OwnWaters.Identity.AccessChangeHooks!
 OwnWaters.Identity.IIdentityDb.AccountTokens.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.AccountToken!>!
@@ -74,6 +81,68 @@ OwnWaters.Identity.IIdentityDb.SaveChangesAsync(System.Threading.CancellationTok
 OwnWaters.Identity.IIdentityDb.Sessions.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.Session!>!
 OwnWaters.Identity.IIdentityDb.UserIdentifiers.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.UserIdentifier!>!
 OwnWaters.Identity.IIdentityDb.Users.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.User!>!
+OwnWaters.Identity.IIdentitySecretStore
+OwnWaters.Identity.IIdentitySecretStore.ExistsAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+OwnWaters.Identity.IIdentitySecretStore.GetAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+OwnWaters.Identity.IIdentitySecretStore.RemoveAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OwnWaters.Identity.IIdentitySecretStore.SetAsync(string! name, string! plaintext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OwnWaters.Identity.IIdentitySettingsStore
+OwnWaters.Identity.IIdentitySettingsStore.ReadAsync(string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.StoredSettings?>!
+OwnWaters.Identity.IIdentitySettingsStore.WriteAsync(string! section, string! json, string? expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+OwnWaters.Identity.ISessionCookieNames
+OwnWaters.Identity.ISessionCookieNames.AcceptedNames(Microsoft.AspNetCore.Http.HttpContext! http) -> System.Collections.Generic.IReadOnlyList<string!>!
+OwnWaters.Identity.ISessionCookieNames.NameFor(Microsoft.AspNetCore.Http.HttpContext! http) -> string!
+OwnWaters.Identity.IdentityAuditEntry
+OwnWaters.Identity.IdentityAuditEntry.<Clone>$() -> OwnWaters.Identity.IdentityAuditEntry!
+OwnWaters.Identity.IdentityAuditEntry.Action.get -> string!
+OwnWaters.Identity.IdentityAuditEntry.Action.init -> void
+OwnWaters.Identity.IdentityAuditEntry.Detail.get -> string?
+OwnWaters.Identity.IdentityAuditEntry.Detail.init -> void
+OwnWaters.Identity.IdentityAuditEntry.Equals(OwnWaters.Identity.IdentityAuditEntry? other) -> bool
+OwnWaters.Identity.IdentityAuditEntry.IdentityAuditEntry() -> void
+OwnWaters.Identity.IdentityAuditEntry.SessionId.get -> string?
+OwnWaters.Identity.IdentityAuditEntry.SessionId.init -> void
+OwnWaters.Identity.IdentityAuditEntry.Time.get -> System.DateTime
+OwnWaters.Identity.IdentityAuditEntry.Time.init -> void
+OwnWaters.Identity.IdentityAuditEntry.UserId.get -> int?
+OwnWaters.Identity.IdentityAuditEntry.UserId.init -> void
+OwnWaters.Identity.IdentityAuditEntry.Username.get -> string?
+OwnWaters.Identity.IdentityAuditEntry.Username.init -> void
+OwnWaters.Identity.IdentityAuditEntry.Via.get -> string?
+OwnWaters.Identity.IdentityAuditEntry.Via.init -> void
+OwnWaters.Identity.IdentityProtectionNames
+OwnWaters.Identity.IdentityProtectionNames.ClientSecret(string! section) -> string!
+OwnWaters.Identity.IdentityProtectionNames.ClientSecretSuffix.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.ClientSecretSuffix.init -> void
+OwnWaters.Identity.IdentityProtectionNames.EntraCertificateFileName.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.EntraCertificateFileName.init -> void
+OwnWaters.Identity.IdentityProtectionNames.EntraCertificatePurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.EntraCertificatePurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.IdTokenHintPurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.IdTokenHintPurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.IdentityProtectionNames() -> void
+OwnWaters.Identity.IdentityProtectionNames.LdapBindPasswordSecret.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.LdapBindPasswordSecret.init -> void
+OwnWaters.Identity.IdentityProtectionNames.LinkCodePurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.LinkCodePurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.OidcStatePurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.OidcStatePurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.Problem() -> string?
+OwnWaters.Identity.IdentityProtectionNames.SsoSettingsCodePurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.SsoSettingsCodePurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.TotpEnrollPurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.TotpEnrollPurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.TotpSecret(int userId) -> string!
+OwnWaters.Identity.IdentityProtectionNames.TotpSecretSuffix.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.TotpSecretSuffix.init -> void
+OwnWaters.Identity.IdentityProtectionNames.TwoFactorPendingPurpose.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.TwoFactorPendingPurpose.init -> void
+OwnWaters.Identity.IdentityProtectionNames.UserSecretPrefix.get -> string!
+OwnWaters.Identity.IdentityProtectionNames.UserSecretPrefix.init -> void
+OwnWaters.Identity.IdentityProtectionNames.UserSecrets(int userId) -> string!
+OwnWaters.Identity.IdentitySecrets
+OwnWaters.Identity.IdentityServices
+OwnWaters.Identity.IdentitySettings
 OwnWaters.Identity.IdentityStartup
 OwnWaters.Identity.Invite
 OwnWaters.Identity.Invite.CodeHash.get -> string!
@@ -121,6 +190,12 @@ OwnWaters.Identity.KnownDevice.UserId.get -> int
 OwnWaters.Identity.KnownDevice.UserId.set -> void
 OwnWaters.Identity.OwnWatersIdentityDb
 OwnWaters.Identity.OwnWatersIdentityModel
+OwnWaters.Identity.OwnWatersIdentityOptions
+OwnWaters.Identity.OwnWatersIdentityOptions.AppName.get -> string!
+OwnWaters.Identity.OwnWatersIdentityOptions.AppName.set -> void
+OwnWaters.Identity.OwnWatersIdentityOptions.OwnWatersIdentityOptions() -> void
+OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.get -> OwnWaters.Identity.IdentityProtectionNames?
+OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.set -> void
 OwnWaters.Identity.Session
 OwnWaters.Identity.Session.Acr.get -> string?
 OwnWaters.Identity.Session.Acr.set -> void
@@ -165,6 +240,15 @@ OwnWaters.Identity.Session.UserAgent.get -> string?
 OwnWaters.Identity.Session.UserAgent.set -> void
 OwnWaters.Identity.Session.UserId.get -> int
 OwnWaters.Identity.Session.UserId.set -> void
+OwnWaters.Identity.StoredSettings
+OwnWaters.Identity.StoredSettings.<Clone>$() -> OwnWaters.Identity.StoredSettings!
+OwnWaters.Identity.StoredSettings.Deconstruct(out string! Json, out string! Version) -> void
+OwnWaters.Identity.StoredSettings.Equals(OwnWaters.Identity.StoredSettings? other) -> bool
+OwnWaters.Identity.StoredSettings.Json.get -> string!
+OwnWaters.Identity.StoredSettings.Json.init -> void
+OwnWaters.Identity.StoredSettings.StoredSettings(string! Json, string! Version) -> void
+OwnWaters.Identity.StoredSettings.Version.get -> string!
+OwnWaters.Identity.StoredSettings.Version.init -> void
 OwnWaters.Identity.User
 OwnWaters.Identity.User.AuthSource.get -> string!
 OwnWaters.Identity.User.AuthSource.set -> void
@@ -226,6 +310,15 @@ OwnWaters.Identity.UserIdentifier.User.set -> void
 OwnWaters.Identity.UserIdentifier.UserId.get -> int
 OwnWaters.Identity.UserIdentifier.UserId.set -> void
 OwnWaters.Identity.UserIdentifier.UserIdentifier() -> void
+OwnWaters.Identity.VersionedSettings<T>
+OwnWaters.Identity.VersionedSettings<T>.<Clone>$() -> OwnWaters.Identity.VersionedSettings<T>!
+OwnWaters.Identity.VersionedSettings<T>.Deconstruct(out T Value, out string? Version) -> void
+OwnWaters.Identity.VersionedSettings<T>.Equals(OwnWaters.Identity.VersionedSettings<T>? other) -> bool
+OwnWaters.Identity.VersionedSettings<T>.Value.get -> T
+OwnWaters.Identity.VersionedSettings<T>.Value.init -> void
+OwnWaters.Identity.VersionedSettings<T>.Version.get -> string?
+OwnWaters.Identity.VersionedSettings<T>.Version.init -> void
+OwnWaters.Identity.VersionedSettings<T>.VersionedSettings(T Value, string? Version) -> void
 const OwnWaters.Identity.AccountToken.RegisterPurpose = "register" -> string!
 const OwnWaters.Identity.AccountToken.ResetPurpose = "reset" -> string!
 const OwnWaters.Identity.DirectoryIdentity.Provider = "ldap" -> string!
@@ -237,6 +330,8 @@ const OwnWaters.Identity.GroupLevels.Max = 999 -> int
 const OwnWaters.Identity.GroupLevels.PowerUser = 3 -> int
 const OwnWaters.Identity.GroupLevels.SuperUser = 2 -> int
 const OwnWaters.Identity.GroupLevels.User = 4 -> int
+const OwnWaters.Identity.HostOnlySessionCookieNames.SecurePrefix = "__Host-" -> string!
+const OwnWaters.Identity.IdentitySecrets.Masked = "***Secure***" -> string!
 const OwnWaters.Identity.Invite.HomePortType = "homeport" -> string!
 const OwnWaters.Identity.User.GuestEmail = "guest@guest.com" -> string!
 const OwnWaters.Identity.User.OtherEmailsLimit = 100000 -> int
@@ -244,6 +339,19 @@ const OwnWaters.Identity.UserIdentifier.EmailKind = "email" -> string!
 const OwnWaters.Identity.UserIdentifier.OtherEmailKind = "other" -> string!
 const OwnWaters.Identity.UserIdentifier.PrincipalKind = "principal" -> string!
 const OwnWaters.Identity.UserIdentifier.UsernameKind = "username" -> string!
+override OwnWaters.Identity.IdentityAuditEntry.Equals(object? obj) -> bool
+override OwnWaters.Identity.IdentityAuditEntry.GetHashCode() -> int
+override OwnWaters.Identity.IdentityAuditEntry.ToString() -> string!
+override OwnWaters.Identity.StoredSettings.Equals(object? obj) -> bool
+override OwnWaters.Identity.StoredSettings.GetHashCode() -> int
+override OwnWaters.Identity.StoredSettings.ToString() -> string!
+override OwnWaters.Identity.VersionedSettings<T>.Equals(object? obj) -> bool
+override OwnWaters.Identity.VersionedSettings<T>.GetHashCode() -> int
+override OwnWaters.Identity.VersionedSettings<T>.ToString() -> string!
+static OwnWaters.HostNames.Ascii(string? name) -> string!
+static OwnWaters.HostNames.HasValidHost(this System.Uri! uri) -> bool
+static OwnWaters.HostNames.HostName(this System.Uri! uri) -> string!
+static OwnWaters.HostNames.Readable(string! ascii) -> string?
 static OwnWaters.Identity.AccessGeneration.Current.get -> long
 static OwnWaters.Identity.AccessGeneration.Interceptor.get -> Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor!
 static OwnWaters.Identity.AccessGeneration.PublishAsync(OwnWaters.Identity.IAccessGenerationStore! store, long since, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -258,7 +366,21 @@ static OwnWaters.Identity.DirectoryIdentity.Issuer(System.Collections.Generic.IE
 static OwnWaters.Identity.DirectoryIdentity.NormalizeName(string? name) -> string!
 static OwnWaters.Identity.DirectoryIdentity.Subject(string! normalizedName) -> string!
 static OwnWaters.Identity.GroupLevels.Allows(int callerGroupId, int maxLevel) -> bool
+static OwnWaters.Identity.IdentityAuditEntry.operator !=(OwnWaters.Identity.IdentityAuditEntry? left, OwnWaters.Identity.IdentityAuditEntry? right) -> bool
+static OwnWaters.Identity.IdentityAuditEntry.operator ==(OwnWaters.Identity.IdentityAuditEntry? left, OwnWaters.Identity.IdentityAuditEntry? right) -> bool
+static OwnWaters.Identity.IdentityProtectionNames.HomePort.get -> OwnWaters.Identity.IdentityProtectionNames!
+static OwnWaters.Identity.IdentitySecrets.ApplyAsync(OwnWaters.Identity.IIdentitySecretStore! store, string! name, string? submitted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OwnWaters.Identity.IdentitySecrets.Cleaned(string! name, string? submitted) -> string?
+static OwnWaters.Identity.IdentitySecrets.IsMasked(string? submitted) -> bool
+static OwnWaters.Identity.IdentitySecrets.KeepsStored(string? submitted) -> bool
+static OwnWaters.Identity.IdentityServices.AddOwnWatersIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<OwnWaters.Identity.OwnWatersIdentityOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static OwnWaters.Identity.IdentityServices.CheckSeams(System.IServiceProvider! services) -> void
+static OwnWaters.Identity.IdentityServices.RequiredSeams.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static OwnWaters.Identity.IdentitySettings.GetAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.VersionedSettings<T!>!>!
+static OwnWaters.Identity.IdentitySettings.SaveAnywayAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OwnWaters.Identity.IdentitySettings.SaveAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, string? expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static OwnWaters.Identity.IdentityStartup.CheckAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OwnWaters.Identity.IdentityStartup.ClearReservedEmailsAsync(OwnWaters.Identity.IIdentityDb! db, OwnWaters.Identity.IIdentityAudit! audit, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger! logger, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static OwnWaters.Identity.IdentityStartup.FillIdentifiersAsync(OwnWaters.Identity.IIdentityDb! db, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static OwnWaters.Identity.Invite.HashOf(string! code) -> string!
 static OwnWaters.Identity.Invite.Normalize(string! code) -> string!
@@ -267,9 +389,13 @@ static OwnWaters.Identity.OwnWatersIdentityDb.SaveChangesAsync(Microsoft.EntityF
 static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersConventions(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersIdentity(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static OwnWaters.Identity.OwnWatersIdentityModel.CreateDefaultGroups() -> OwnWaters.Identity.Group![]!
+static OwnWaters.Identity.StoredSettings.operator !=(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
+static OwnWaters.Identity.StoredSettings.operator ==(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
 static OwnWaters.Identity.User.IsReservedEmail(string? email) -> bool
 static OwnWaters.Identity.User.NewSecurityStamp() -> string!
 static OwnWaters.Identity.UserIdentifier.AsWritten(string! value) -> string!
 static OwnWaters.Identity.UserIdentifier.FillAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static OwnWaters.Identity.UserIdentifier.KeyOf(string! value) -> string!
 static OwnWaters.Identity.UserIdentifier.Of(OwnWaters.Identity.User! user) -> System.Collections.Generic.HashSet<(string! Kind, string! Key)>!
+static OwnWaters.Identity.VersionedSettings<T>.operator !=(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
+static OwnWaters.Identity.VersionedSettings<T>.operator ==(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool

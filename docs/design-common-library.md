@@ -254,7 +254,7 @@ every test of the library alone would still pass.
   | Sign-in state during single sign-on | `HomePort.Oidc.State` |
   | ID token hint kept for sign-out | `HomePort.Oidc.IdTokenHint` |
   | Two-factor step between password and code | `HomePort.SignIn.TwoFactorPending` |
-  | Two-factor setup in progress | `HomePort.Totp.Enroll` (time-limited) |
+  | Two-factor setup in progress | `HomePort.Totp.Enroll.v2` (time-limited) |
   | Fresh codes for single sign-on settings and links | `sso-settings-code`, `link-code` |
   | Account tokens (reset, registration) | `reset`, `register` |
   | Cookie ticket | derived by ASP.NET from the cookie scheme name, which stays the same |
