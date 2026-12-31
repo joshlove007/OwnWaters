@@ -1,17 +1,13 @@
 # SHIP todo
 
 ## Now (in progress)
-- [ ] Private names out of the public repo, with a CI check that blocks them (backlog agent)
+- [ ] Use example names in docs and tests, and add a check for private names (backlog agent)
 - [ ] Full UX review of every screen and flow (findings in progress, then fixes)
 
 ## Next (before suite v1)
-- [ ] Opt-in silent Microsoft sign-in when opened from a portal [M1]
-- [ ] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]
 - [ ] Move the sign-in profile and test vectors into the OwnWaters repos [M0]
-- [ ] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
-- [ ] Add lockout-until to Dock status and cover helpdesk batches ([#359](https://github.com/joshlove007/SHIP/issues/359), [#367](https://github.com/joshlove007/SHIP/issues/367)) [M2]
 
 ## Later (after suite v1)
 - [ ] Client authentication with private_key_jwt, so rigged apps need no shared secret
@@ -19,8 +15,6 @@
 - [ ] Read-only agent access with MCP
 - [ ] Agent-proposed changes, approved at SHIP with a second factor
 - [ ] Plan approval tokens for other apps' high-risk changes
-- [ ] Remaining admin GET audit events ([#356](https://github.com/joshlove007/SHIP/issues/356))
-- [ ] Stop accepting version 1 session tickets, one release after 1.2
 
 ## Feature gaps (competitor review, 2026-12-31, ranked)
 Compared against LAM, phpLDAPadmin, ADManager/ADSelfService Plus, FreeIPA, authentik, Keycloak, Kanidm, Entra, Okta and others.
@@ -54,6 +48,12 @@ Compared against LAM, phpLDAPadmin, ADManager/ADSelfService Plus, FreeIPA, authe
 - [ ] Upload the social preview image in the repo settings
 
 ## Done recently
+- [x] Opt-in silent Microsoft sign-in when opened from a portal [M1]
+- [x] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
+- [x] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
+- [x] Add lockout-until to Dock status and cover helpdesk batches ([#359](https://github.com/joshlove007/SHIP/issues/359), [#367](https://github.com/joshlove007/SHIP/issues/367)) [M2]
+- [x] Remaining admin GET audit events ([#356](https://github.com/joshlove007/SHIP/issues/356))
+- [x] Stop accepting version 1 session tickets, one release after 1.2
 - [x] 1.5.3 to 1.5.7 live (2026-12-31): Home mode setup, Linux broker, Connect an app with app accounts that can't sign in, directory feed C24 with renamed-group safety (tested on the real DC), Dock 1.3 rules and 1.4 manage links and admin.group, one-click switch to stop asking admins to sign in again, fresh sign-in for recovery details, sign-in profile 1.2, framed click guard fix, Home mode without company fields, 8px corners and tokens 1.1 ([#384](https://github.com/joshlove007/SHIP/pull/384) to [#420](https://github.com/joshlove007/SHIP/pull/420))
 - [x] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims (back-channel logout still to do) [M1]
 - [x] SHIP Directory repo: Samba AD plus the Linux broker in one image, records its app accounts; publishes after SHIP 1.6.0
