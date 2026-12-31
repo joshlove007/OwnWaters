@@ -95,7 +95,7 @@ through its own channels.
 | App | (A) Trust of the integration | (B) Tier-0 changes |
 |---|---|---|
 | SHIP | Dock pairing added, changed or removed; Logbook source paired, changed or unpaired; framing changes; HomePort's own OIDC client in SHIP | Protected group membership (Domain Admins and similar); SHIP's own admin group; break-glass or local admin use |
-| Rigging | HomePort token or connection changes; Logbook source pairing; agent pairing or unpairing; Dock pairing (later); DNS provider credential added, changed or removed; the Docker write path changing | An admin created, approved, re-enabled, linked with `--replace`, disabled or deprovisioned; sign-in provider changes (incl. MFA policy and SSO on or off); break-glass networks widened; host policy changes; host firewall evidence missing, stale or not covering a wired app |
+| Rigging | HomePort token or connection changes; Logbook source pairing; agent pairing or unpairing; Dock pairing (later); DNS provider credential added, changed or removed; the Docker write path changing | An admin created, approved, re-enabled, linked with `--replace`, disabled or deprovisioned; sign-in provider changes (incl. MFA policy and SSO on or off); break-glass networks widened; host policy changes; host firewall evidence missing, stale or not covering a rigged app |
 
 Rigging's fallback label is "Logbook didn't confirm"; a late 2xx doesn't recall it. Until Rigging's email and webhook
 delivery lands (right after v1), "delivered directly" means its alert banner and audit.
