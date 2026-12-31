@@ -3,38 +3,56 @@
 Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Rigging](https://github.com/joshlove007/Rigging).
 
 ## Now (in progress)
-- [ ] Sign-in R1: shared foundation, one-pass client address, renewal interfaces, admin disable ([#52](https://github.com/joshlove007/Rigging/pull/52)) [M1]
+- [ ] UX review group 1, quick wins: keyboard focus, Escape closes dialogs, copy fixes, audit labels, local times ([#104](https://github.com/joshlove007/Rigging/pull/104))
+- [ ] UX review group 2, honest status: real connection state, locked stores, route counts, waiting rigs, Expiring refresh ([#103](https://github.com/joshlove007/Rigging/pull/103))
+- [ ] Keep the TLS test server on loopback ([#105](https://github.com/joshlove007/Rigging/pull/105))
 
 ## Next (before suite v1)
-- [ ] Sign-in R2: OIDC with Entra, PKCE, tenant checks, real-browser test through the gate [M1]
-- [ ] Sign-in R3: renewal by silent re-check, account status checks, Suite sign-in profile vectors [M1]
-- [ ] Sign-in R4: optional LDAP over LDAPS with a pinned CA, always followed by TOTP [M1]
-- [ ] Sign-in R5: SHIP as a provider with back-channel logout, once SHIP's provider is live [M1]
-- [ ] Sign-in R6: CLI linking and approval, audit and docs [M1]
-- [ ] Gated docking: manifest `hostGate`, gated pairing, badges, `rigging.wire` surface, the Dock pairing page, and links to the OwnWaters-Dock spec ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
+- [ ] The Dock pairing page ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
+- [ ] DuckDNS follow-ups: a setup wizard ([#88](https://github.com/joshlove007/Rigging/issues/88))
+- [ ] UX review group 3, Rig preflight: Rig is disabled with the reason and the fix when it can't work, a service picker for multi-service apps, one who-gets-in choice, say up front if approval is needed
+- [ ] UX review group 4, first run: a welcome page when there's no admin yet, recovery codes after two-factor setup, a recovery-key dialog after the first secret, quiet stopped containers with "ignore"
+- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), agree the handoff in [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
 - [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors ([#54](https://github.com/joshlove007/Rigging/issues/54)) [M4]
-- [ ] Wire this app: saga contract and plan journal first, then DNS, Docker writes, gate plans, the UI and end-to-end tests [M3]
-- [ ] Wire this app: generate, explain and verify the host firewall rule for older Docker engines (never written by Rigging) [M3]
+- [ ] Rig this app: generate, explain and verify the host firewall rule for older Docker engines (never written by Rigging) [M3]
 - [ ] Health probes for apps when Rigging runs on its own, handing over to HomePort per route [M3]
-- [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo [M0]
+- [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo, once they move from SHIP [M0]
 
 ## Later (after suite v1)
-- [ ] Library and one-click installs through Arcane, 14 curated recipes, plus direct Docker deploy and a plain Caddy route ([#51](https://github.com/joshlove007/Rigging/issues/51))
-- [ ] Certificates issued, renewed and deployed (ACME DNS-01), and a renewal calendar for certificates and secrets
-- [ ] Network gear: read-only audit and port forwards, UniFi first
+- [ ] Certificates and secrets stage 3: a built-in proxy, so no NAS proxy is needed ([#93](https://github.com/joshlove007/Rigging/issues/93))
+- [ ] Certificates and secrets stage 4: automatic secret rotation ([#93](https://github.com/joshlove007/Rigging/issues/93))
+- [ ] Certificates and secrets stage 5: retire the old renewal and rotation scripts ([#93](https://github.com/joshlove007/Rigging/issues/93))
+- [ ] Library: the rest of the 14 curated recipes, plus direct Docker deploy and a plain Caddy route ([#51](https://github.com/joshlove007/Rigging/issues/51))
+- [ ] Network gear: read-only audit, and routers after UniFi
 - [ ] Update policy per app: backup first, health check after, roll back on failure; standing approvals for routine upkeep
 - [ ] Suite bootstrap: set up HomePort or a front door only, SHIP, the domain, the certificate, the router and the first apps
 - [ ] Pluggable proxies, forward auth to HomePort, third-party gates (Authelia first) ([#49](https://github.com/joshlove007/Rigging/issues/49))
 - [ ] Importers, wave 1: DSM, Traefik, NPM, Caddy, then moving from Cosmos, CasaOS, Runtipi and Umbrel ([#43](https://github.com/joshlove007/Rigging/issues/43))
 - [ ] Container manager adapters: Arcane, then Portainer, Komodo, Dockge, Dockhand ([#44](https://github.com/joshlove007/Rigging/issues/44))
-- [ ] DNS adapters after Azure: Cloudflare, Route 53, Pi-hole or AdGuard, DuckDNS or Porkbun
+- [ ] DNS adapters after Azure and DuckDNS: Cloudflare, Route 53, Pi-hole or AdGuard, deSEC or Porkbun ([#88](https://github.com/joshlove007/Rigging/issues/88))
 - [ ] A Viewer role, then email and webhook alerts for Rigging on its own
-- [ ] Unwire cleanup when a DSM rule claims the name after wiring ([#41](https://github.com/joshlove007/Rigging/issues/41))
-- [ ] Design follow-ups: data in a container's writable layer, backup status ([#3](https://github.com/joshlove007/Rigging/issues/3))
 
 ## Waiting on Josh (decisions or reviews)
+- [ ] Shorter first certificate warnings for short-lived certificates: run the changed tests (branch `fix/short-cert-warnings`)
+- [ ] UX review group 5: the agent finds the LAN and public IP, one-command pairing, runtime settings in the UI, clearer action errors, invite links for new admins
+- [ ] UX review group 6: in-frame step-up so docked pages stay docked, DSM with 2-step verification, scoped write API tokens, start and stop without Arcane, certificates for DuckDNS names
+- [ ] Library design questions ([#51](https://github.com/joshlove007/Rigging/issues/51)), gate split ([#49](https://github.com/joshlove007/Rigging/issues/49)), container managers ([#44](https://github.com/joshlove007/Rigging/issues/44)), importers ([#43](https://github.com/joshlove007/Rigging/issues/43))
 
 ## Done recently
+- [x] Certificates and secrets stage 1: an encrypted secret store on each agent, the Expiring list with warnings, and a fresh second factor before using a recovery key ([#97](https://github.com/joshlove007/Rigging/pull/97) to [#102](https://github.com/joshlove007/Rigging/pull/102))
+- [x] Certificates and secrets plan ([#94](https://github.com/joshlove007/Rigging/pull/94))
+- [x] Redeploy checks the container's writable layer for data first ([#96](https://github.com/joshlove007/Rigging/pull/96), closes [#3](https://github.com/joshlove007/Rigging/issues/3))
+- [x] Unrig cleanup when a DSM rule claims the name, and a "what answers for this name" check ([#95](https://github.com/joshlove007/Rigging/pull/95), closes [#41](https://github.com/joshlove007/Rigging/issues/41))
+- [x] DuckDNS for people without a domain, with setup steps and set-address in the UI ([#91](https://github.com/joshlove007/Rigging/pull/91), [#92](https://github.com/joshlove007/Rigging/pull/92))
+- [x] Rig an app with one button: DNS, proxy, sign-in and portal tab on one page, retries, live steps ([#58](https://github.com/joshlove007/Rigging/pull/58), [#66](https://github.com/joshlove007/Rigging/pull/66), [#68](https://github.com/joshlove007/Rigging/pull/68), [#80](https://github.com/joshlove007/Rigging/pull/80), [#85](https://github.com/joshlove007/Rigging/pull/85), [#86](https://github.com/joshlove007/Rigging/pull/86), [#90](https://github.com/joshlove007/Rigging/pull/90)) [M3]
+- [x] App, Containers, Reverse proxy and DNS pages, with Arcane links and history ([#65](https://github.com/joshlove007/Rigging/pull/65), [#83](https://github.com/joshlove007/Rigging/pull/83), [#84](https://github.com/joshlove007/Rigging/pull/84), [#87](https://github.com/joshlove007/Rigging/pull/87), [#89](https://github.com/joshlove007/Rigging/pull/89))
+- [x] Synology DSM reverse proxy and each name's chain ([#77](https://github.com/joshlove007/Rigging/pull/77))
+- [x] UniFi port forwards on a Network page ([#75](https://github.com/joshlove007/Rigging/pull/75))
+- [x] Library through Arcane, first 2 recipes: Uptime Kuma and whoami ([#60](https://github.com/joshlove007/Rigging/pull/60), [#67](https://github.com/joshlove007/Rigging/pull/67))
+- [x] Azure DNS records, set up by signing in ([#59](https://github.com/joshlove007/Rigging/pull/59), [#64](https://github.com/joshlove007/Rigging/pull/64), [#73](https://github.com/joshlove007/Rigging/pull/73))
+- [x] Several connections of each kind, managed on the Settings tabs ([#70](https://github.com/joshlove007/Rigging/pull/70), [#78](https://github.com/joshlove007/Rigging/pull/78), [#81](https://github.com/joshlove007/Rigging/pull/81))
+- [x] Gated docking: HomePort docks Rigging through its gate, with section icons ([#71](https://github.com/joshlove007/Rigging/pull/71)) [M2]
+- [x] Sign-in R1 to R6: shared core, OIDC with Entra, LDAP, SHIP and HomePort's providers, local accounts with recovery codes, users page, CLI ([#52](https://github.com/joshlove007/Rigging/pull/52), [#55](https://github.com/joshlove007/Rigging/pull/55), [#57](https://github.com/joshlove007/Rigging/pull/57), [#61](https://github.com/joshlove007/Rigging/pull/61), [#62](https://github.com/joshlove007/Rigging/pull/62), [#69](https://github.com/joshlove007/Rigging/pull/69), [#72](https://github.com/joshlove007/Rigging/pull/72), [#74](https://github.com/joshlove007/Rigging/pull/74), [#79](https://github.com/joshlove007/Rigging/pull/79)) [M1]
 - [x] Logbook source design: signed events from Rigging to HomePort's Logbook ([#39](https://github.com/joshlove007/Rigging/pull/39)) [M0]
 - [x] Wire this app design: put an app behind the gate with DNS, isolation, approval and undo ([#38](https://github.com/joshlove007/Rigging/pull/38)) [M0]
 - [x] Library and one-click installs design ([#50](https://github.com/joshlove007/Rigging/pull/50))
