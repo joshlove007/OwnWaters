@@ -199,7 +199,8 @@ SHIP ignores members it doesn't know.
   SHIP remembers a used code for at least 10 minutes after Allow.
 - Two calls with the right values at the same moment: exactly one is the first. The other is a second use.
 - **Rate limit:** 10 refused calls (rows 2 to 5) a minute from one address. A limit shared by all callers MUST NOT refuse a
-  call with a live code and its right verifier.
+  call with a live code and its right verifier. When SHIP sees only a proxy's address for everybody, the limit for that
+  address is a shared one.
 
 ### The answer
 
