@@ -5,8 +5,8 @@ name: Library
 # is skipped (a skipped job counts as passed), and no .NET build runs. Pushes to main always build.
 
 on:
+  # Any base branch, so a pull request stacked on another library pull request gets its checks too.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
