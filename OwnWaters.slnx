@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/OwnWaters.Identity/OwnWaters.Identity.csproj" />
     <Project Path="src/OwnWaters.UI/OwnWaters.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/OwnWaters.Identity.Tests/OwnWaters.Identity.Tests.csproj" />
     <Project Path="tests/OwnWaters.UI.Tests/OwnWaters.UI.Tests.csproj" />
   </Folder>
 </Solution>

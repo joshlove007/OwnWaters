@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>OwnWaters.Identity</RootNamespace>
+    <PackageId>OwnWaters.Identity</PackageId>
+    <Description>Accounts, groups, sessions and sign-in for the OwnWaters apps.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Comments on public members are welcome, but not every copied property has one. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Data Protection, logging and hosting come with the shared framework the apps run on anyway (as HomePort.Data). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- The public surface is listed in PublicAPI.*.txt; a change that isn't listed fails the build. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OwnWaters.Identity.Tests" />
+  </ItemGroup>
+
+</Project>
