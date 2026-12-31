@@ -8,10 +8,10 @@ namespace OwnWaters.Testing;
 /// Finds bulk writes (<c>ExecuteUpdate</c>, <c>ExecuteDelete</c>, <c>ExecuteSql</c>, ADO.NET's <c>ExecuteNonQuery</c>,
 /// <c>ExecuteScalar</c> and <c>ExecuteReader</c>, and their variants) that may leave ended access cached. They skip EF
 /// Core's interceptor, so <c>AccessGeneration</c> only hears of them through <c>AccessChanged(...)</c>. The scan fails
-/// closed. An <c>ExecuteUpdate</c> or <c>ExecuteDelete</c> on a table the app listed as harmless
-/// (<see cref="BulkWriteTables.Harmless"/>) passes. Every other one (an access table, a table on neither list, or a
-/// query the scan can't trace to a table, such as one through a local variable) and every raw SQL or ADO.NET call is
-/// flagged, unless
+/// closed. An <c>ExecuteUpdate</c> or <c>ExecuteDelete</c> whose query the compiler resolves to an entity the app listed
+/// as harmless (<see cref="BulkWriteTables.Harmless"/>) passes; aliases and qualified names resolve to the real type.
+/// Every other one (an access entity, an entity on neither list, a query that can't be resolved) and every raw SQL or
+/// ADO.NET call is flagged, unless
 /// <list type="bullet">
 /// <item>a later statement in the same block is itself an <c>AccessChanged(...)</c> call (not one inside an <c>if</c>,
 /// a lambda, a comment or a string), with no <c>return</c>, <c>throw</c>, <c>break</c>, <c>continue</c>, <c>goto</c>
@@ -43,7 +43,9 @@ public static class BulkUpdateScan
     /// </summary>
     public static IReadOnlyList<string> Find(string root, BulkWriteTables? tables = null)
     {
-        var found = new List<string>();
+        tables ??= BulkWriteTables.Default;
+        tables.Validate();
+        var files = new List<(string Relative, string Code, SyntaxTree Tree)>();
         foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
@@ -52,10 +54,14 @@ public static class BulkUpdateScan
                 continue;
             }
 
-            found.AddRange(FindIn(File.ReadAllText(file), tables).Select(line => $"{relative}:{line}"));
+            var code = File.ReadAllText(file);
+            files.Add((relative, code, CSharpSyntaxTree.ParseText(code, path: relative)));
         }
 
-        return found;
+        // One compilation over every file, so db.X and Set<T>() resolve to the entity types the app declares.
+        var compilation = new Lazy<CSharpCompilation>(() => Compile(files.Select(f => f.Tree)));
+        return [.. files.SelectMany(f => Analyze(f.Code, f.Tree, tables, () => compilation.Value.GetSemanticModel(f.Tree))
+            .Select(line => $"{f.Relative}:{line}"))];
     }
 
     /// <summary>The line numbers (from 1) in <paramref name="code"/> with a bulk write that doesn't pass.</summary>
@@ -65,6 +71,12 @@ public static class BulkUpdateScan
         tables ??= BulkWriteTables.Default;
         tables.Validate();
         var plain = CSharpSyntaxTree.ParseText(code);
+        var compilation = new Lazy<CSharpCompilation>(() => Compile([plain]));
+        return Analyze(code, plain, tables, () => compilation.Value.GetSemanticModel(plain));
+    }
+
+    private static List<int> Analyze(string code, SyntaxTree plain, BulkWriteTables tables, Func<SemanticModel> model)
+    {
         var symbols = plain.GetRoot().DescendantNodes(descendIntoTrivia: true).OfType<ConditionalDirectiveTriviaSyntax>()
             .Select(directive => directive.Condition)
             .SelectMany(condition => condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
@@ -73,36 +85,61 @@ public static class BulkUpdateScan
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        // With no #if, one read is enough. Otherwise every symbol off, all on, and each on alone.
+        // The plain read (no symbols) decides every line it reaches, harmless tables included. Reads with symbols only
+        // add the lines the plain read skipped, and never treat them as harmless (no semantic model for them).
+        var found = new SortedSet<int>(Calls(plain.GetRoot())
+            .Where(call => !Harmless(call, tables, model) && !Passes(call))
+            .Select(LineOf));
+        var plainSkipped = SkippedLines(plain.GetRoot()).ToHashSet();
+        HashSet<int> neverRead = [.. plainSkipped];
         IEnumerable<IReadOnlyList<string>> sets = symbols.Count == 0
-            ? [[]]
-            : [[], symbols, .. symbols.Select(symbol => (IReadOnlyList<string>)[symbol])];
-        var found = new SortedSet<int>();
-        HashSet<int>? neverRead = null;
+            ? []
+            : [symbols, .. symbols.Select(symbol => (IReadOnlyList<string>)[symbol])];
         foreach (var set in sets)
         {
-            var root = set.Count == 0 ? plain.GetRoot()
-                : CSharpSyntaxTree.ParseText(code, CSharpParseOptions.Default.WithPreprocessorSymbols(set)).GetRoot();
-            found.UnionWith(root.DescendantNodes().OfType<InvocationExpressionSyntax>()
-                .Where(call => BulkWrites.Contains(NameOf(call) ?? string.Empty) && !Harmless(call, tables) && !Passes(call))
-                .Select(call => call.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
-
-            // Lines with a bulk-write name that this read skipped; flagged if no read reaches them.
-            var skipped = root.DescendantTrivia().Where(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia))
-                .SelectMany(DisabledBulkWriteLines);
-            if (neverRead is null)
-            {
-                neverRead = [.. skipped];
-            }
-            else
-            {
-                neverRead.IntersectWith(skipped);
-            }
+            var root = CSharpSyntaxTree.ParseText(code, CSharpParseOptions.Default.WithPreprocessorSymbols(set)).GetRoot();
+            found.UnionWith(Calls(root).Where(call => plainSkipped.Contains(LineOf(call)) && !Passes(call)).Select(LineOf));
+            neverRead.IntersectWith(SkippedLines(root));
         }
 
-        found.UnionWith(neverRead ?? []);
+        found.UnionWith(neverRead);
         return [.. found];
     }
+
+    private static IEnumerable<InvocationExpressionSyntax> Calls(SyntaxNode root) =>
+        root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(call => BulkWrites.Contains(NameOf(call) ?? string.Empty));
+
+    private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+
+    // Lines with a bulk-write name that this read skipped; flagged if no read reaches them.
+    private static IEnumerable<int> SkippedLines(SyntaxNode root) =>
+        root.DescendantTrivia().Where(trivia => trivia.IsKind(SyntaxKind.DisabledTextTrivia)).SelectMany(DisabledBulkWriteLines);
+
+    // The SDK's implicit usings, which live in obj and so aren't scanned.
+    private const string ImplicitUsings = """
+        global using System;
+        global using System.Collections.Generic;
+        global using System.IO;
+        global using System.Linq;
+        global using System.Net.Http;
+        global using System.Threading;
+        global using System.Threading.Tasks;
+        """;
+
+    // Everything this process has loaded (the framework, EF Core, the app's own assemblies), to resolve types against.
+    private static readonly Lazy<MetadataReference[]> References = new(() =>
+    {
+        var paths = ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Concat(AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic && a.Location.Length > 0).Select(a => a.Location));
+        return [.. paths.Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Select(path => MetadataReference.CreateFromFile(path))];
+    });
+
+    private static CSharpCompilation Compile(IEnumerable<SyntaxTree> trees) => CSharpCompilation.Create(
+        "BulkUpdateScan",
+        [.. trees, CSharpSyntaxTree.ParseText(ImplicitUsings)],
+        References.Value,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     private static IEnumerable<int> DisabledBulkWriteLines(SyntaxTrivia trivia)
     {
@@ -122,62 +159,43 @@ public static class BulkUpdateScan
         "ExecuteUpdate", "ExecuteUpdateAsync", "ExecuteDelete", "ExecuteDeleteAsync",
     };
 
-    // Query steps the scan looks through to find the table: db.Sessions.Where(...).AsNoTracking().ExecuteDelete().
-    private static readonly HashSet<string> QuerySteps = new(StringComparer.Ordinal)
-    {
-        "Where", "AsNoTracking", "AsTracking", "IgnoreQueryFilters", "IgnoreAutoIncludes", "OrderBy", "OrderByDescending",
-        "ThenBy", "ThenByDescending", "Take", "Skip", "TagWith", "TagWithCallSite", "Include", "ThenInclude", "Distinct",
-    };
+    private static bool Harmless(InvocationExpressionSyntax call, BulkWriteTables tables, Func<SemanticModel> model) =>
+        tables.Harmless.Count > 0 && TableWrites.Contains(NameOf(call) ?? string.Empty)
+        && EntityOf(call, model()) is { } entity && tables.Harmless.ContainsKey(entity) && !tables.AccessEntities.Contains(entity);
 
-    private static bool Harmless(InvocationExpressionSyntax call, BulkWriteTables tables) =>
-        TableWrites.Contains(NameOf(call) ?? string.Empty)
-        && TableOf(call) is { } table && tables.Harmless.ContainsKey(table) && !tables.AccessTables.Contains(table);
-
-    /// <summary>The DbSet or <c>Set&lt;T&gt;()</c> a bulk write's query starts from, or null when it can't be traced.</summary>
-    private static string? TableOf(InvocationExpressionSyntax call)
+    /// <summary>
+    /// The full name of the entity type a bulk write's query is over, from the compiler's view of the code: aliases,
+    /// qualified names, locals and joins all resolve to the real type. Null when it can't be resolved.
+    /// </summary>
+    private static string? EntityOf(InvocationExpressionSyntax call, SemanticModel model)
     {
         var query = call.Expression switch
         {
-            MemberAccessExpressionSyntax member => member.Expression,
-            // RelationalQueryableExtensions.ExecuteDelete(db.Sessions)
+            MemberAccessExpressionSyntax member when model.GetSymbolInfo(member.Expression).Symbol is not INamedTypeSymbol => member.Expression,
+            // RelationalQueryableExtensions.ExecuteDelete(db.Tabs), or a using static.
             _ => call.ArgumentList.Arguments.FirstOrDefault()?.Expression,
         };
-        if (call.Expression is MemberAccessExpressionSyntax { Expression: var target } && IsStaticClass(target))
+        if (query is null || model.GetTypeInfo(query).Type is not { } type)
         {
-            query = call.ArgumentList.Arguments.FirstOrDefault()?.Expression;
+            return null;
         }
 
-        while (true)
-        {
-            switch (query)
-            {
-                case ParenthesizedExpressionSyntax parens:
-                    query = parens.Expression;
-                    continue;
-                case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: GenericNameSyntax { Identifier.ValueText: "Set" } set } }:
-                    return set.TypeArgumentList.Arguments is [var type] ? Last(type) : null;
-                case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax step } when QuerySteps.Contains(step.Name.Identifier.ValueText):
-                    query = step.Expression;
-                    continue;
-                // db.Sessions or this.Sessions; a bare name could be a local alias, so it isn't traced.
-                case MemberAccessExpressionSyntax { Name: IdentifierNameSyntax table }:
-                    return table.Identifier.ValueText;
-                default:
-                    return null;
-            }
-        }
+        var queryable = new[] { type }.Concat(type.AllInterfaces).OfType<INamedTypeSymbol>()
+            .FirstOrDefault(t => t.IsGenericType && t.OriginalDefinition.ToDisplayString() == "System.Linq.IQueryable<T>");
+        return queryable?.TypeArguments[0] is INamedTypeSymbol { TypeKind: not TypeKind.Error } entity ? FullName(entity) : null;
     }
 
-    // RelationalQueryableExtensions.ExecuteDelete(...) or EntityFrameworkQueryableExtensions...: a type, not a query.
-    private static bool IsStaticClass(ExpressionSyntax target) =>
-        target is IdentifierNameSyntax { Identifier.ValueText: var name } && name.EndsWith("Extensions", StringComparison.Ordinal);
-
-    private static string? Last(TypeSyntax type) => type switch
+    // As Type.FullName: the namespace, then nested types joined by '+'.
+    private static string FullName(INamedTypeSymbol type)
     {
-        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
-        SimpleNameSyntax simple => simple.Identifier.ValueText,
-        _ => null,
-    };
+        var name = type.MetadataName;
+        for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
+        {
+            name = outer.MetadataName + "+" + name;
+        }
+
+        return type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() + "." + name : name;
+    }
 
     private static string? NameOf(InvocationExpressionSyntax call) => call.Expression switch
     {

@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- To read C# as syntax, so comments, strings and line breaks can't fool the scan. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- The library's entity types and EF Core's model, for the access lists and the cascade check. -->
+    <ProjectReference Include="..\OwnWaters.Identity\OwnWaters.Identity.csproj" />
   </ItemGroup>
 
 </Project>

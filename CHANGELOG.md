@@ -14,7 +14,9 @@ what each release is for.
   interceptor), `AccessChangeHooks` (`AccessChanged`, waiting for the commit, and `OnCommit`) and
   `IAccessGenerationStore` for a command line's shared stamp. The startup check also looks for the interceptor.
   `OwnWaters.Testing.BulkUpdateScan` reads C# syntax, `#if` branches included, and fails closed. Bulk writes to
-  tables the app lists as harmless (`BulkWriteTables`) pass; every other `ExecuteUpdate` and `ExecuteDelete`, and all
+  entities the app lists as harmless (`BulkWriteTables`, resolved by the compiler, so aliases can't fool it) pass, and
+  `BulkWriteTables.CascadeProblems` refuses a harmless entity that cascades into one that isn't; every other
+  `ExecuteUpdate` and `ExecuteDelete`, and all
   `ExecuteSql`, `ExecuteNonQuery`, `ExecuteScalar` and `ExecuteReader` calls, need a reachable `AccessChanged(...)`
   statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves
   the context keeps one `AccessHooks`.

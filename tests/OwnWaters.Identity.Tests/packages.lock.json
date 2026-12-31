@@ -261,7 +261,8 @@
       "ownwaters.testing": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "[5.13.0, )"
+          "Microsoft.CodeAnalysis.CSharp": "[5.13.0, )",
+          "OwnWaters.Identity": "[0.1.1, )"
         }
       },
       "Microsoft.CodeAnalysis.CSharp": {

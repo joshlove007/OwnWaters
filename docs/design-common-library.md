@@ -204,9 +204,13 @@ every test of the library alone would still pass.
 - **Bulk updates.** `ExecuteUpdate` and `ExecuteDelete` skip the interceptor, so they call `AccessChanged()`. The check
   for that runs over the library's code **and the app's**: the Organizr import and `POST /api/v2/login` stay in
   HomePort and change users or sessions in bulk. `OwnWaters.Testing.BulkUpdateScan` reads both as C# syntax and
-  fails closed. Each app lists the tables that hold no access, with a reason per table (`BulkWriteTables.Harmless`),
-  and may add access tables of its own. An `ExecuteUpdate` or `ExecuteDelete` on a harmless table passes. Any other
-  one (an access table, a table on neither list, a query the scan can't trace to a table) and all raw SQL and
+  fails closed. Each app lists the entity types that hold no access, by full name with a reason each
+  (`BulkWriteTables.Harmless`), and may add access entities of its own. The scan compiles the code to resolve each
+  query to its real entity type, so an alias or a qualified name can't pass an access entity off as harmless. An
+  `ExecuteUpdate` or `ExecuteDelete` on a harmless entity passes. A harmless entity must not cascade into one that
+  isn't, because a database cascade or SET NULL on delete skips the interceptor: `BulkWriteTables.CascadeProblems`
+  checks that against the app's model in its tests (the startup check can't, since the list lives in the tests). Any
+  other bulk write (an access entity, one on neither list, a query that can't be resolved) and all raw SQL and
   ADO.NET commands need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
   `break`, `continue` or `goto` in between, or a `// access-checked: <reason>` comment. `#if` branches are read too.
 - **The startup check looks for the interceptor itself** on the app's `DbContext`, not only for the store, because

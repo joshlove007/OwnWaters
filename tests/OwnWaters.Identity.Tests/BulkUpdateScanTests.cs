@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using OwnWaters.Testing;
 
 namespace OwnWaters.Identity.Tests;
@@ -7,10 +8,29 @@ public sealed class BulkUpdateScanTests
 {
     private static readonly BulkWriteTables Tabs = new()
     {
-        Harmless = new Dictionary<string, string> { ["Tabs"] = "tabs hold no access", ["Tab"] = "tabs hold no access" },
+        Harmless = new Dictionary<string, string> { ["Tab"] = "tabs hold no access" },
     };
 
+    // A context the compiler can resolve, after the method so line numbers stay put.
+    private const string Context = """
+        class Db : DbContext
+        {
+            public DbSet<Tab> Tabs => Set<Tab>();
+            public DbSet<User> Users => Set<User>();
+            public DbSet<Session> Sessions => Set<Session>();
+            public AccessChangeHooks AccessHooks { get; } = new();
+        }
+
+        class Tab
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = "";
+        }
+        """;
+
     private static List<int> Scan(string body, BulkWriteTables? tables = null) => BulkUpdateScan.FindIn($$"""
+        using Microsoft.EntityFrameworkCore;
+        using OwnWaters.Identity;
         class C
         {
             async Task M(Db db, CancellationToken ct)
@@ -18,7 +38,8 @@ public sealed class BulkUpdateScanTests
         {{body}}
             }
         }
-        """, tables).Select(line => line - 4).ToList();
+        {{Context}}
+        """, tables).Select(line => line - 6).ToList();
 
     [Fact]
     public void The_library_has_no_bulk_write_that_leaves_access_cached()
@@ -151,6 +172,8 @@ public sealed class BulkUpdateScanTests
         Assert.Empty(Scan("await db.Tabs.Where(t => t.Id == 1).AsNoTracking().ExecuteUpdateAsync(s => s.SetProperty(t => t.Name, \"x\"), ct);", Tabs));
         Assert.Empty(Scan("await db.Set<Tab>().ExecuteDeleteAsync(ct);", Tabs));
         Assert.Empty(Scan("RelationalQueryableExtensions.ExecuteDelete(db.Tabs);", Tabs));
+        // The compiler follows a local to the real query, so this resolves too.
+        Assert.Empty(Scan("var tabs = db.Tabs;\nawait tabs.ExecuteDeleteAsync(ct);", Tabs));
     }
 
     [Fact]
@@ -159,7 +182,6 @@ public sealed class BulkUpdateScanTests
         Assert.Single(Scan("await db.Users.ExecuteDeleteAsync(ct);", Tabs));
         Assert.Single(Scan("await db.Set<Session>().ExecuteDeleteAsync(ct);", Tabs));
         Assert.Single(Scan("await db.Donors.ExecuteDeleteAsync(ct);", Tabs));
-        Assert.Single(Scan("var tabs = db.Tabs;\nawait tabs.ExecuteDeleteAsync(ct);", Tabs));
         Assert.Single(Scan("await db.Tabs.Join(db.Users, t => t.Id, u => u.Id, (t, u) => u).ExecuteDeleteAsync(ct);", Tabs));
         Assert.Single(Scan("await db.Database.ExecuteSqlRawAsync(\"DELETE FROM Tabs\", ct);", Tabs));
         Assert.Single(Scan("command.ExecuteNonQuery();", Tabs));
@@ -169,9 +191,106 @@ public sealed class BulkUpdateScanTests
     [Fact]
     public void A_harmless_table_needs_a_reason_and_cannot_hold_access()
     {
-        Assert.Throws<ArgumentException>(() => Scan("", new BulkWriteTables { Harmless = new Dictionary<string, string> { ["Tabs"] = " " } }));
-        Assert.Throws<ArgumentException>(() => Scan("", new BulkWriteTables { Harmless = new Dictionary<string, string> { ["Sessions"] = "no" } }));
-        var more = Tabs with { AccessTables = new HashSet<string>(BulkWriteTables.IdentityAccessTables) { "Tabs" } };
+        Assert.Throws<ArgumentException>(() => Scan("", new BulkWriteTables { Harmless = new Dictionary<string, string> { ["Tab"] = " " } }));
+        Assert.Throws<ArgumentException>(() => Scan("", new BulkWriteTables { Harmless = new Dictionary<string, string> { [typeof(Session).FullName!] = "no" } }));
+        var more = Tabs with { AccessEntities = new HashSet<string>(BulkWriteTables.IdentityAccessEntities) { "Tab" } };
         Assert.Throws<ArgumentException>(() => Scan("", more));
+    }
+
+    [Fact]
+    public void An_alias_or_a_qualified_name_cannot_pass_an_access_entity_off_as_harmless()
+    {
+        var alias = BulkUpdateScan.FindIn($$"""
+            using Microsoft.EntityFrameworkCore;
+            using Tab = OwnWaters.Identity.User;
+            class C
+            {
+                async Task M(Db db, CancellationToken ct)
+                {
+                    await db.Set<Tab>().ExecuteDeleteAsync(ct);
+                }
+            }
+            class Db : DbContext
+            {
+            }
+            """, Tabs);
+        Assert.Equal([7], alias);
+
+        var qualified = BulkUpdateScan.FindIn($$"""
+            using Microsoft.EntityFrameworkCore;
+            using OwnWaters.Identity;
+            namespace Other
+            {
+                using Tab = OwnWaters.Identity.User;
+            }
+            class C
+            {
+                async Task M(Db db, CancellationToken ct)
+                {
+                    await db.Set<Other.Tab>().ExecuteDeleteAsync(ct);
+                    await db.Set<global::Tab>().ExecuteDeleteAsync(ct);
+                }
+            }
+            {{Context}}
+            """, Tabs);
+        Assert.Equal([11], qualified);
+    }
+
+    [Fact]
+    public void A_dbset_named_like_a_harmless_table_resolves_to_its_real_entity()
+    {
+        var found = BulkUpdateScan.FindIn("""
+            using Microsoft.EntityFrameworkCore;
+            using OwnWaters.Identity;
+            class C
+            {
+                async Task M(Db db, CancellationToken ct) => await db.Tabs.ExecuteDeleteAsync(ct);
+                async Task N(Db db, CancellationToken ct)
+                {
+                    await db.Tabs.ExecuteDeleteAsync(ct);
+                }
+            }
+            class Db : DbContext
+            {
+                public DbSet<User> Tabs => Set<User>();
+            }
+            """, Tabs);
+        Assert.Equal([5, 8], found);
+    }
+
+    private sealed class Tab
+    {
+        public int Id { get; set; }
+    }
+
+    private sealed class Grant
+    {
+        public int Id { get; set; }
+
+        public int TabId { get; set; }
+    }
+
+    private sealed class CascadeDb(DbContextOptions options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<Tab>();
+            modelBuilder.Entity<Grant>().HasOne<Tab>().WithMany().HasForeignKey(g => g.TabId).OnDelete(DeleteBehavior.Cascade);
+        }
+    }
+
+    [Fact]
+    public void A_harmless_entity_may_not_cascade_into_one_that_is_not()
+    {
+        using var temp = new TempDatabase();
+        using var db = new CascadeDb(new DbContextOptionsBuilder<CascadeDb>().UseSqlite($"Data Source={temp.Path}").Options);
+        string tab = typeof(Tab).FullName!, grant = typeof(Grant).FullName!;
+
+        var problems = new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", ["Gone.Table"] = "x" } }.CascadeProblems(db.Model);
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, p => p.Contains("Gone.Table", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains(grant, StringComparison.Ordinal) && p.Contains("Cascade", StringComparison.Ordinal));
+
+        Assert.Empty(new BulkWriteTables { Harmless = new Dictionary<string, string> { [tab] = "x", [grant] = "x" } }.CascadeProblems(db.Model));
     }
 }
