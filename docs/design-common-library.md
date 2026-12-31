@@ -323,8 +323,8 @@ covers every page.
 - **C15 design tokens.** `tokens.md` moves from HomePort to this repo's `docs/branding/tokens.md`, in the same PR as
   `lib-v0.1.0` and not before, so the tokens and the code that implements them sit side by side. HomePort keeps a short
   page at its old path that links here, because its docs and code point to it. SHIP's copy is replaced by a link too.
-  Changes still need HomePort's and SHIP's review, as for every contract. When v1.1 is published (D5), the library
-  takes it in a release.
+  Changes still need HomePort's and SHIP's review, as for every contract. The library starts at v1.1, the version
+  HomePort already applied.
 - **C27** is this library. Changes to its public API or to what a person sees go through the same review as any
   cross-app contract.
 

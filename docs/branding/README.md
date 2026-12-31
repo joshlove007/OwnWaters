@@ -60,8 +60,8 @@ The gradient keeps the family's `#0d9488` teal end, so the umbrella still sits w
 - Wordmark and family line: **Sora Bold**; tagline: **Inter Medium** (both SIL OFL), text converted to outlines.
 - Wordmark and family line `#0f172a` on light, `#f8fafc` on dark (separators `#93c5fd`);
   tagline `#475569` on light, `#94a3b8` on dark.
-- App colours, corners and type inside the apps stay in the shared design tokens (HomePort's
-  [`docs/branding/tokens.md`](https://github.com/joshlove007/HomePort/blob/main/docs/branding/tokens.md) for now).
+- App colours, corners and type inside the apps stay in the shared design tokens, [`tokens.md`](tokens.md) next to
+  this file (C15).
 
 ## Rules
 
