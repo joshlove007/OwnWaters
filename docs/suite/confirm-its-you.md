@@ -14,7 +14,7 @@ Every app has one install-wide setting, shown to Admins only:
 | Setting | Meaning |
 |---|---|
 | **On, every N hours** (default, N = 8) | Asks when N hours have passed since the person last confirmed. N is a whole number from 1 to 24. |
-| **Off** | Never asks after sign-in, except docked, where Dock §12.2 applies (see Docked). |
+| **Off** | Never asks after sign-in, except where the Dock's visibility fallback requires it (see Docked). |
 
 - The window starts at a confirm and doesn't move until the next one. Saves, page loads, clicks and background polls
   don't extend it.
@@ -96,11 +96,13 @@ another site, so the result never travels through the browser:
 ## Docked
 
 - The dialog runs inside the frame.
-- The Dock's frame guard stays in every mode. When the browser can't prove the frame is visible, a framed sensitive
-  submit still needs a confirm (Dock 1.x §12.2). That's a clickjacking protection, not a time limit.
-- Everywhere else, Dock 1.x §12.2 still requires step-up for framed sensitive submits. Until the Dock spec says
-  otherwise, docked sensitive changes follow §12.2 as written. A Dock revision, so that the app's setting governs framed
-  submits when visibility is proven, is proposed separately as a C1 change.
+- Since Dock 1.6.0, a framed sensitive submit follows this setting exactly as at the top level. Being framed never
+  removes an ask and need not add one, though an app may ask more.
+- The Dock's click guard stays on every framed sensitive submit in every mode (Dock §12.2): the control and its words
+  in view, the pointer over the control or focus on it for 500 ms, and no autofocused or default sensitive button.
+- When the browser can't prove the frame is visible (no IntersectionObserver v2 `isVisible`, as in Firefox and Safari
+  today), every framed sensitive submit asks anew, whatever the setting says. That's a clickjacking protection, not a
+  time limit.
 
 ## What stays, whatever the setting
 
@@ -116,8 +118,8 @@ another site, so the result never travels through the browser:
 ## Contracts
 
 - **C10 (sign-in profile):** no change. `auth_time`, `max_age` and `prompt=login` keep their meaning.
-- **C1 (Dock):** no change by this page. Framed sensitive submits follow §12.2. A proposed revision would let the app's
-  setting govern them when the frame is proven visible.
+- **C1 (Dock):** Dock 1.6.0 ([OwnWaters-Dock #9](https://github.com/joshlove007/OwnWaters-Dock/pull/9)) lets framed
+  step-up follow this setting, with the click guard and the visibility fallback kept.
 - **C23 (trusted Rigging writes):** where C23 says a change passes HomePort's "confirming it's them" check, that check
   follows this setting for people's sessions. Tokens follow their scopes.
 - **C27 (shared library):** the gate, the dialog and the setting move into the library with the "confirming it's you"
