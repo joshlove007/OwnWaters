@@ -1,6 +1,6 @@
 # Suite sign-in profile
 
-**Version 1.2, 2026-12-30.** Apache-2.0, like the Dock protocol.
+**Version 1.3, 2026-12-31.** Apache-2.0, like the Dock protocol.
 
 This is the shared rulebook for how the apps in the suite sign people in: SHIP, HomePort, Rigging, and any app that
 wants to join. Each app keeps its own sign-in code; this document and [`sign-in-vectors.json`](sign-in-vectors.json)
@@ -186,6 +186,19 @@ A provider that follows this profile (SHIP) MUST, in every ID token it signs:
   code from an authenticator app (`pwd`, `otp`, `mfa`), and after Microsoft's own second factor (`pwd`, `mfa`) when the
   provider is set to trust it (SHIP's `TrustEntraMfa`, on by default). With that trust off, Microsoft's second factor adds
   nothing: the token says `pwd` unless the provider asked for a code of its own. Never `mfa` when none was proved.
+  A recovery code used in place of an authenticator code counts as one (`pwd`, `otp`, `mfa`).
+- **Name a passkey by what was proved about its key** (RFC 8176), after the first step and before `mfa`:
+  - `swk` for a synced passkey, and for any key whose protection isn't proved;
+  - `hwk` only when attestation the provider verified against a root it trusts shows a hardware-bound key, and the
+    passkey isn't backup eligible (WebAuthn's `BE` flag). A provider that doesn't ask for attestation never sends `hwk`.
+
+  `mfa` follows only when the passkey was a second factor on top of the first step: a password and a synced passkey give
+  `pwd`, `swk`, `mfa`. A passkey used without a first step doesn't get `mfa` in this version of the profile, which
+  doesn't define signing in with only a passkey. A provider MUST NOT send `user` or `pin`, even when the authenticator
+  checked a PIN or a face: the profile doesn't define them.
+
+  `hwk`, `swk` and `otp` say how, never how many. An app decides "a second factor happened" from `acr` or `mfa` alone
+  (§2.3), and ignores `amr` values it doesn't know.
 - **Make `prompt=login` and `max_age=0` a genuinely new sign-in**: the person signs in again for this request, and both the
   first step (the password, or the sign-in at Microsoft) and the finished sign-in are after the request was made. An older
   session, an older single sign-on at Microsoft, or a sign-in that a second step merely finished is never new. Otherwise the
@@ -271,11 +284,21 @@ Each case fails at most one rule, so the reason is unambiguous.
 - Context fields: `trustedAudiences` are the extra audiences the app trusts (§2.2); `seenJti` are logout-token ids
   already used (§2.6).
 
+- `providerAmr` is for providers: each case gives the `signIn` that happened and the `amr` (in order) and `acr` the ID
+  token carries. `first` is `password` or `microsoft`; `second` is `null`, `authenticator-code`, `recovery-code` or
+  `passkey`. A `passkey` says whether it's `backupEligible` (synced) and what `attestation` showed: `none` (not asked
+  for, or none given), `unverified` (it doesn't chain to a trusted root), `software` or `hardware` (both verified).
+  `entraMfa` says Microsoft did its own second factor, and `trustEntraMfa` whether the provider counts it (true unless
+  given).
+
 Signatures aren't part of the vectors; each app tests its JWKS handling with its own keys. SHIP's tests check the LDAP,
 DN and objectGUID vectors against SHIP's own code.
 
 ## Changes
 
+- **1.3** (2026-12-31): §2.8, passkeys in `amr`: `swk`, or `hwk` only with verified attestation; `mfa` only when the passkey
+  was a second factor; no `user` or `pin`. A recovery code counts as an authenticator code, as SHIP already sends it. New
+  `providerAmr` vectors, and `idToken` vectors for the new values. `acr` and the existing values don't change.
 - **1.2** (2026-12-30): §2.8, what a provider in the suite sends: `auth_time` always, `mfa` in `amr` whenever a second factor
   happened (Microsoft's included when the provider trusts it), `prompt=login` and `max_age=0` force a genuinely new sign-in, and `groups` is filtered per
   client. §2.2 gets the `prompt=login` rule for `auth_time`; three `idToken` vectors cover it.
