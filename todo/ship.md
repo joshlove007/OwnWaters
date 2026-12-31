@@ -39,6 +39,14 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] Publish SHIP Directory with a one-compose portal plus directory quick start, after SHIP 1.6.0 (S-M)
 - [ ] My groups: join or leave open groups, owners manage members, Request access on app tiles with owner approval (M; L with multi-stage approval)
 
+### Goal: replace Entra Connect Sync
+SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be uninstalled. Design note and a decision from Josh come first.
+- [ ] Design note: object matching (ms-DS-ConsistencyGuid as immutable ID), taking over from Entra Connect safely, what isn't covered (Exchange hybrid, hybrid join, writeback)
+- [ ] Users and groups to Entra through Microsoft Graph: create, update, disable, membership, from SHIP's group filter (L)
+- [ ] Sign-in route for Microsoft 365, either domain federation to SHIP or password sync; Josh decides (L)
+- [ ] Password sync to Microsoft 365 and Google Workspace for changes made through SHIP, without keeping the password (L)
+- [ ] Sync status page: last run, errors, objects in scope, dry run before the first sync (M)
+
 ### Tier 2: next (should-haves)
 - [ ] Console roles: groups mapped to pages, actions and OU scopes; several helpdesk rule sets (M)
 - [ ] Linux broker parity on Samba AD: move, rename, delete, computers, attribute editor, queries, import (L-XL)
@@ -73,7 +81,6 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] "Who changed it" in History from the DC's security events (M)
 - [ ] Second broker on another DC with failover (L)
 - [ ] SAML 2.0 identity provider (L)
-- [ ] Password sync to Microsoft 365 and Google Workspace when a password changes through SHIP, without keeping the password (L)
 - [ ] Webhooks as a notification channel for Discord, Slack, Teams and Home Assistant (S-M, with alerts)
 
 ### Tier 3: later (nice to have)
