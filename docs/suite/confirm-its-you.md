@@ -18,6 +18,9 @@ Every app has one install-wide setting, shown to Admins only:
 
 - The window starts at a confirm and doesn't move until the next one. Saves, page loads, clicks and background polls
   don't extend it.
+- A sign-in with a second factor counts as a confirm and starts the window, counted from the real sign-in time
+  (`auth_time`), not from when a remembered session comes back. A password-only sign-in doesn't. For SHIP accounts it
+  counts when `amr` shows the second factor. Groups set to **Every time** still ask.
 - The window never outlives the sign-in session, which keeps its own absolute limit. Signing out, or the session
   ending, starts over.
 - A bulk action or a multi-step flow asks at most once, at its start.
