@@ -92,7 +92,6 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] Local sign-in risk signals that only raise requirements (M)
 - [ ] Trusted-contact recovery: a parent approves (M)
 - [ ] Outbound SCIM to connected apps (L)
-
 - [ ] Setup nudges direct LDAP users towards the Linux broker, which keeps the directory credential off the portal (S)
 
 ### Won't build (say so in the docs)
