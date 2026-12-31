@@ -1,0 +1,236 @@
+/* The sign-in frame (SignIn/SignInFrame.razor): the page, the brand, the System / Light / Dark row and the card, on the
+   brand gradient or a dimmed photo. Light or dark follows the system unless the visitor picked one (the app's theme
+   cookie, written as data-theme). The colours are ownwaters.css's tokens; only what the sign-in page adds is defined
+   here. From the layout part of HomePort's signin.css; the forms' own styles stay with the sign-in pages. */
+.ow-signin-page {
+  --ow-signin-field-border: #7b8794;
+  --ow-signin-link: #1d4ed8;
+  --ow-signin-focus: #1d4ed8;
+  --ow-signin-glass: rgba(255, 255, 255, .82);
+  --ow-signin-glass-border: rgba(255, 255, 255, .55);
+  --ow-signin-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 12px 32px rgba(15, 23, 42, .10);
+  --ow-signin-error-bg: #fef2f2;
+  --ow-signin-error-border: #fca5a5;
+  --ow-signin-error-text: #991b1b;
+  --ow-signin-shape: .12;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ow-signin-page {
+    --ow-signin-field-border: #64748b;
+    --ow-signin-link: #60a5fa;
+    --ow-signin-focus: #60a5fa;
+    --ow-signin-glass: rgba(17, 26, 46, .86);
+    --ow-signin-glass-border: rgba(255, 255, 255, .10);
+    --ow-signin-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+    --ow-signin-error-bg: #3b1219;
+    --ow-signin-error-border: #7f1d1d;
+    --ow-signin-error-text: #fecaca;
+    --ow-signin-shape: .22;
+  }
+}
+
+.ow-signin-page[data-theme="light"] {
+  color-scheme: light;
+  --ow-bg: #f6f8fb;
+  --ow-surface: #ffffff;
+  --ow-text: #0f172a;
+  --ow-muted: #475569;
+  --ow-border: #e2e8f0;
+  --ow-signin-field-border: #7b8794;
+  --ow-signin-link: #1d4ed8;
+  --ow-signin-focus: #1d4ed8;
+  --ow-signin-glass: rgba(255, 255, 255, .82);
+  --ow-signin-glass-border: rgba(255, 255, 255, .55);
+  --ow-signin-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 12px 32px rgba(15, 23, 42, .10);
+  --ow-signin-error-bg: #fef2f2;
+  --ow-signin-error-border: #fca5a5;
+  --ow-signin-error-text: #991b1b;
+  --ow-signin-shape: .12;
+}
+
+.ow-signin-page[data-theme="dark"] {
+  color-scheme: dark;
+  --ow-bg: #0b1220;
+  --ow-surface: #111a2e;
+  --ow-text: #e2e8f0;
+  --ow-muted: #94a3b8;
+  --ow-border: #1e293b;
+  --ow-signin-field-border: #64748b;
+  --ow-signin-link: #60a5fa;
+  --ow-signin-focus: #60a5fa;
+  --ow-signin-glass: rgba(17, 26, 46, .86);
+  --ow-signin-glass-border: rgba(255, 255, 255, .10);
+  --ow-signin-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+  --ow-signin-error-bg: #3b1219;
+  --ow-signin-error-border: #7f1d1d;
+  --ow-signin-error-text: #fecaca;
+  --ow-signin-shape: .22;
+}
+
+.ow-signin-page {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  color: var(--ow-text);
+  font-family: var(--ow-font);
+  line-height: 1.5;
+  /* The default background: two soft brand-coloured glows in opposite corners. */
+  background-color: var(--ow-bg);
+  background-image:
+    radial-gradient(48rem 36rem at 0% 0%, rgb(37 99 235 / var(--ow-signin-shape)), transparent 70%),
+    radial-gradient(44rem 34rem at 100% 100%, rgb(13 148 136 / var(--ow-signin-shape)), transparent 70%);
+  background-attachment: fixed;
+}
+
+.ow-signin-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+}
+
+/* An uploaded photo, dimmed by a navy overlay (the app sets how strongly) so the frosted card and brand stay readable. */
+.ow-signin-photo {
+  background: var(--ow-navy);
+}
+
+.ow-signin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+}
+
+.ow-signin-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / var(--ow-signin-dim, .45));
+}
+
+.ow-signin-brand {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+}
+
+.ow-signin-brand > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.ow-signin-brand-name {
+  font-family: var(--ow-heading-font);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.ow-signin-tagline {
+  margin-top: .2rem;
+  color: var(--ow-muted);
+  font-size: .8rem;
+}
+
+/* System · Light · Dark: a quiet row of text buttons under the card. */
+.ow-signin-theme {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 1rem;
+  color: var(--ow-muted);
+  font-size: .8125rem;
+}
+
+.ow-signin-theme button {
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ow-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ow-signin-theme button:hover {
+  color: var(--ow-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ow-signin-theme button[aria-pressed="true"] {
+  color: var(--ow-text);
+  font-weight: 600;
+}
+
+.ow-signin-theme button:focus-visible {
+  outline: 2px solid var(--ow-signin-focus);
+  outline-offset: 2px;
+}
+
+/* The card in the middle. */
+.ow-signin-card {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 2rem;
+  border: 1px solid var(--ow-border);
+  border-radius: var(--ow-radius);
+  background: var(--ow-surface);
+  box-shadow: var(--ow-signin-shadow);
+}
+
+/* Frosted glass over a photo: the card, the brand and the theme row. */
+.ow-signin-photo .ow-signin-card,
+.ow-signin-photo .ow-signin-brand,
+.ow-signin-photo .ow-signin-theme {
+  border-color: var(--ow-signin-glass-border);
+  background: var(--ow-signin-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* The row never sits on the photo itself either. */
+.ow-signin-photo .ow-signin-theme {
+  padding: 2px 6px;
+  border: 1px solid var(--ow-signin-glass-border);
+  border-radius: 999px;
+}
+
+/* The mark never sits on the photo itself. */
+.ow-signin-photo .ow-signin-brand {
+  padding: .5rem 1.1rem .5rem .6rem;
+  border: 1px solid var(--ow-signin-glass-border);
+  border-radius: 999px;
+  box-shadow: var(--ow-signin-shadow);
+}
+
+.ow-signin-photo .ow-signin-brand img {
+  width: 36px;
+  height: 36px;
+}
+
+.ow-signin-photo .ow-signin-brand-name {
+  font-size: 1.3rem;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ow-signin-photo .ow-signin-card,
+  .ow-signin-photo .ow-signin-brand,
+  .ow-signin-photo .ow-signin-theme {
+    background: var(--ow-surface);
+  }
+}
+

@@ -1,0 +1,27 @@
+@* The browser's chrome colour (<meta name="theme-color">) for the light/dark choice. Put it in App.razor's <head>, so a
+   page's own HeadContent can't replace it. For System it writes one tag per scheme. ownwaters-signin.js (and each
+   app's own header script) swaps the tags when the choice changes. From HomePort's ThemeColor. *@
+@if (_theme == ThemeChoice.System)
+{
+    <meta name="theme-color" content="@ThemeChoice.LightColor" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="@ThemeChoice.DarkColor" media="(prefers-color-scheme: dark)" />
+}
+else
+{
+    <meta name="theme-color" content="@(_theme == ThemeChoice.Dark ? ThemeChoice.DarkColor : ThemeChoice.LightColor)" />
+}
+
+@code {
+    /// <summary>The app's theme cookie, for example <c>homeport_theme</c>.</summary>
+    [Parameter, EditorRequired]
+    public string CookieName { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string _theme = ThemeChoice.System;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() =>
+        _theme = HttpContext is null ? ThemeChoice.System : ThemeChoice.From(HttpContext.Request, CookieName);
+}

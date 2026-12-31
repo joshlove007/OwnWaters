@@ -1,0 +1,63 @@
+@using System.Globalization
+@* The sign-in page and its follow-up steps: no header or menu, just the brand and the card in the middle of the page, on
+   a background photo the app chose or a quiet brand gradient. Light or dark follows the app's theme cookie, read on the
+   server, so the page never flashes the wrong colours. The page needs _content/OwnWaters.UI/ownwaters.css,
+   ownwaters-signin.css and, after the frame, ownwaters-signin.js. From HomePort's SignInLayout, without HomePort's own
+   parts (Plex, its background settings). *@
+<div class="ow-signin-page@(Background is null ? null : " ow-signin-photo")" data-theme="@ThemeAttribute"
+     data-ow-theme-cookie="@ThemeCookie" data-enhance-nav="false" style="@DimStyle">
+    @if (Background is not null)
+    {
+        <div class="ow-signin-backdrop" style="background-image: url('@Background')" aria-hidden="true"></div>
+    }
+    <main class="ow-signin-main">
+        @((MarkupString)SignInChrome.Brand(LogoUrl, AppName, Tagline))
+        @ChildContent
+        @((MarkupString)SignInChrome.ThemeSwitcher(Theme))
+    </main>
+</div>
+
+@code {
+    /// <summary>The app's name next to its mark, for example "HomePort".</summary>
+    [Parameter, EditorRequired]
+    public string AppName { get; set; } = string.Empty;
+
+    /// <summary>The mark's address.</summary>
+    [Parameter, EditorRequired]
+    public string LogoUrl { get; set; } = string.Empty;
+
+    /// <summary>The app's theme cookie, which ownwaters-signin.js writes, for example <c>homeport_theme</c>.</summary>
+    [Parameter, EditorRequired]
+    public string ThemeCookie { get; set; } = string.Empty;
+
+    /// <summary>The current choice from that cookie (<see cref="ThemeChoice.From(string?)"/>).</summary>
+    [Parameter]
+    public string Theme { get; set; } = ThemeChoice.System;
+
+    /// <summary>An optional line under the name.</summary>
+    [Parameter]
+    public string? Tagline { get; set; }
+
+    /// <summary>
+    /// The background photo's address, or null for the brand gradient. It ends up inside a CSS <c>url('…')</c>, so an
+    /// address with a quote, a backslash, a bracket or a line break is ignored and the gradient shows instead.
+    /// </summary>
+    [Parameter]
+    public string? BackgroundUrl { get; set; }
+
+    /// <summary>How strongly the navy overlay dims the photo, from 0 to 1, so the frosted card stays readable.</summary>
+    [Parameter]
+    public double Dim { get; set; } = .45;
+
+    /// <summary>The card and anything else on the page, usually an <c>ow-signin-card</c>.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string? ThemeAttribute => Theme is ThemeChoice.Light or ThemeChoice.Dark ? Theme : null;
+
+    private string? Background => BackgroundUrl is { Length: > 0 } url && url.IndexOfAny(['\'', '"', '\\', '(', ')', '\n', '\r']) < 0 ? url : null;
+
+    private string? DimStyle => Background is null
+        ? null
+        : $"--ow-signin-dim: {Math.Clamp(Dim, 0, 1).ToString("0.00", CultureInfo.InvariantCulture)};";
+}
