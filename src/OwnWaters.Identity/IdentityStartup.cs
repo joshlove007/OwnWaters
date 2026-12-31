@@ -48,6 +48,14 @@ public static partial class IdentityStartup
                 "The app's OnConfiguring must call optionsBuilder.AddInterceptors(AccessGeneration.Interceptor), or ended access would still be cached.");
         }
 
+        // The interceptor marks a save on the hooks and reads the mark back later, so a new instance per read loses it.
+        var hooks = db.AccessHooks;
+        if (hooks is null || !ReferenceEquals(hooks, db.AccessHooks))
+        {
+            throw new InvalidOperationException(
+                "The app's context must keep one AccessHooks for its lifetime (public AccessChangeHooks AccessHooks { get; } = new();), or ended access would still be cached.");
+        }
+
         if (db.ChangeTracker.HasChanges())
         {
             throw new InvalidOperationException("Check the context before changing anything in it.");

@@ -166,6 +166,21 @@ public sealed class IdentityStartupTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task The_check_fails_when_access_hooks_are_new_on_every_read()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new FreshHooksDb(temp.Options);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("one AccessHooks", error.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class FreshHooksDb(DbContextOptions options) : TestDb(options), IIdentityDb
+    {
+        AccessChangeHooks IIdentityDb.AccessHooks => new();
+    }
+
     private sealed class NoSyncDb(DbContextOptions options) : TestDb(options)
     {
         public override int SaveChanges(bool acceptAllChangesOnSuccess) => SaveChangesWithoutSync(acceptAllChangesOnSuccess);

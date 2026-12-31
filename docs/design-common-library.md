@@ -203,9 +203,12 @@ every test of the library alone would still pass.
   afterwards would leave a gap, so the seam is a number to read, not a subscription.
 - **Bulk updates.** `ExecuteUpdate` and `ExecuteDelete` skip the interceptor, so they call `AccessChanged()`. The check
   for that runs over the library's code **and the app's**: the Organizr import and `POST /api/v2/login` stay in
-  HomePort and change users or sessions in bulk. A test scans both for bulk updates on users, sessions, groups and
-  links without `AccessChanged()`, with a short list of named exceptions (`DonorTags` leaves it out on purpose,
-  because a donor tag doesn't change access).
+  HomePort and change users or sessions in bulk. `OwnWaters.Testing.BulkUpdateScan` reads both as C# syntax and
+  fails closed. Each app lists the tables that hold no access, with a reason per table (`BulkWriteTables.Harmless`),
+  and may add access tables of its own. An `ExecuteUpdate` or `ExecuteDelete` on a harmless table passes. Any other
+  one (an access table, a table on neither list, a query the scan can't trace to a table) and all raw SQL and
+  ADO.NET commands need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
+  `break`, `continue` or `goto` in between, or a `// access-checked: <reason>` comment. `#if` branches are read too.
 - **The startup check looks for the interceptor itself** on the app's `DbContext`, not only for the store, because
   providing the store doesn't prove the interceptor is installed.
 - HomePort's gate, forward auth (C16) and the work in #298 read the counter exactly as they read `AccessGeneration`
