@@ -33,7 +33,7 @@ visible inconsistency or a rough screen. **Low** is polish.
 | C1 | Components | Rigging saves per card, with no unsaved-changes bar or leave warning | High | RG |
 | C2 | Components | Rigging's status words are free text; HomePort has exactly four | High | RG |
 | W1 | Words | The same action is "Wire it with Rigging" in HomePort and "Rig" in Rigging | High | HP, RG |
-| W2 | Words | The four gate modes have two sets of names | High | HP, RG |
+| W2 | Words | The gate modes have two sets of names, and Rigging has no "some paths" mode | High | HP, RG |
 | V1 | Visual | MudBlazor buttons and fields are 12px in Rigging, 8px in HomePort | Medium | RG |
 | V2 | Visual | Every filled button in Rigging gets the brand gradient | Medium | RG |
 | V3 | Visual | Rigging's card and section titles use off-token sizes | Medium | RG |
@@ -56,7 +56,7 @@ visible inconsistency or a rough screen. **Low** is polish.
 | S1 | Sign-in | Rigging's sign-in page has several filled buttons and no folded password form | Medium | RG |
 | S2 | Sign-in | No theme switch or password reveal on Rigging's sign-in pages | Medium | RG |
 | V4 | Visual | Selected-item tint is 14% instead of the agreed 12% / 18% | Low | RG |
-| V5 | Visual | Rigging cites tokens version 1; C15 doesn't name Rigging | Low | HP, RG |
+| V5 | Visual | Rigging cites tokens version 1; `tokens.md` names only HomePort and SHIP | Low | HP, RG |
 | C7 | Accessibility | Links in text aren't underlined in Rigging | Low | RG |
 | C8 | Components | Empty states repeat the header action, or sit under table headings | Low | RG |
 | C9 | Components | Loading: bars and chatty text, no skeletons | Low | RG |
@@ -113,13 +113,13 @@ HP `Components/UiSetup.cs:27-34`); the logos share the gradient and construction
 - Rigging: 14% of primary for both the selected menu item and selected segments (RG `wwwroot/app.css:1285`,
   `:1133`). A small shift, but it is the thing the eye compares when moving between docked apps.
 
-### V5. Rigging isn't in the tokens contract (Low)
+### V5. Token version and the tokens file's wording (Low)
 
 - Rigging's CSS and theme cite "version 1" (RG `wwwroot/app.css:1-2`, `Components/Layout/RiggingTheme.cs:9`); the
-  file is at 1.1 (HP `docs/branding/tokens.md:3`). The file says it is shared by "HomePort and SHIP" and copied into
-  SHIP (`tokens.md:5-7`); Rigging has no copy in `docs/branding/`.
-- **Consistent:** C15 names all three apps, Rigging keeps a copy at `docs/branding/tokens.md`, and its comments cite
-  1.1.
+  file is at 1.1 (HP `docs/branding/tokens.md:3`).
+- Suite contract C15 already covers all three apps: HomePort owns the file, SHIP keeps an identical copy and Rigging
+  links to HomePort's. But the file itself still says it is shared by "HomePort and SHIP" (`tokens.md:5-7`).
+- **Consistent:** `tokens.md` names Rigging and its link arrangement, and Rigging's comments cite 1.1.
 
 ### V6. Status dots and pills (Medium)
 
@@ -174,7 +174,7 @@ HP `Components/UiSetup.cs:27-34`); the logos share the gradient and construction
 
 - HomePort: `MaxWidth.Large` and a 720px content column on settings pages, `Wide` only for lists and tables (HP
   `Components/Layout/AdminLayout.razor:78`, HP `docs/development.md:730-731`).
-- Rigging: `MaxWidth.False` (RG `Components/Layout/MainLayout.razor:108`); the 720px cap exists (`.rg-settings`, RG
+- Rigging: `MaxWidth.False` (RG `Components/Layout/MainLayout.razor:109`); the 720px cap exists (`.rg-settings`, RG
   `wwwroot/app.css:592-594`) but only some panels use it. On a wide monitor Rigging's forms stretch edge to edge.
 - **Consistent:** HomePort's rule: forms at most 720px, lists and tables wide.
 
@@ -208,7 +208,7 @@ HP `Components/UiSetup.cs:27-34`); the logos share the gradient and construction
 ### L8. Docked links that open a new tab (Medium)
 
 - In Rigging, Users, Sign-in and API tokens never load in a frame, so docked they open a new tab
-  (RG `Components/Layout/Nav.cs:61-62`, `Components/Layout/MainLayout.razor:82`). Nothing in the menu says so.
+  (RG `Components/Layout/Nav.cs:61-62`, `Components/Layout/MainLayout.razor:83`). Nothing in the menu says so.
 - HomePort marks such links "(opens in a new window)" for screen readers (HP `Components/Admin/AdminPageShell.razor:35`).
 - **Consistent:** an "opens in new window" icon and hidden text on those entries, matching HomePort.
 
@@ -272,7 +272,7 @@ HP `Components/UiSetup.cs:27-34`); the logos share the gradient and construction
 
 - HomePort rewrites MudBlazor alert text to reach 5:1 on the tint, because MudBlazor's own is 2.7:1 to 3.6:1 (HP
   `docs/development.md:767-772`).
-- Rigging has 142 `MudAlert`s and no `.mud-alert` rule in `wwwroot/app.css`, so its warnings and errors keep the low
+- Rigging has 71 `MudAlert`s and no `.mud-alert` rule in `wwwroot/app.css`, so its warnings and errors keep the low
   contrast. Rigging leans on alerts more than HomePort for page-level messages (for example the whole step-up prompt
   is inside an info alert, RG `Components/Pages/HostDetail.razor:143-172`).
 - **Consistent:** copy HomePort's alert CSS.
@@ -401,7 +401,7 @@ Josh's rule is one-click features in the UI and no settings hidden in Compose fi
 
 ### W2. Gate modes and field labels (High)
 
-The same four access modes have two sets of names:
+HomePort has five access modes (HP `src/HomePort.Web/Gate/Proxy/GateSummary.cs:203-211`). Rigging offers four of them, with different names:
 
 | Mode | HomePort (HP `src/HomePort.Web/Gate/Proxy/GateSummary.cs:204-211`) | Rigging (RG `Wiring/WirePanel.razor:226-229`) |
 | --- | --- | --- |
@@ -409,14 +409,15 @@ The same four access modes have two sets of names:
 | LAN skips sign-in | LAN skips sign-in | No sign-in at home, sign-in from outside |
 | LAN only | LAN only (no sign-in, refuse others) | Only from home, no sign-in |
 | Open | No sign-in, HomePort only routes | Anyone on the internet, no sign-in |
+| Some paths | Sign-in on some paths | (not offered) |
 
 Fields too: HomePort's gate editor says Address, Host, Backend URL, Mode, Who can open it (HP
 `Components/Admin/GateAppEditor.razor:34-94`); Rigging says Web address, Where the app listens, Sign-in, Which group,
 Who gets in (RG `Wiring/WirePanel.razor:185-233`). HomePort's tab editor says "Who sees it". Someone who rigs an app
 in Rigging and opens it in HomePort's gate page can't match the words.
 
-- **Consistent:** one glossary. Rigging's mode names are plainer (see "Rigging does this better") and could become
-  the suite's.
+- **Consistent:** one glossary covering all five modes. Rigging's mode names are plainer (see "Rigging does this
+  better") and could become the suite's; the fifth needs a plain name too, such as "Sign-in only on some paths".
 
 ### W3. App, tab and service (Medium)
 
@@ -530,7 +531,7 @@ These change what people see in more than one app, so Josh picks. Suite's recomm
 | # | Decision | Recommendation | Alternative |
 | --- | --- | --- | --- |
 | D1 | One verb for what Rigging does to an app (W1) | **Wire / Unwire**, with Rigging as the product name. It's plain English, contract C7 already says "Wire this app" and "Unwire", and HomePort's button already says "Wire it with Rigging" | Rig / Unrig everywhere, HomePort included |
-| D2 | Names for the four access modes (W2) | **Rigging's plain names** suite-wide: "Everyone signs in", "No sign-in at home, sign-in from outside", "Only from home, no sign-in", "Anyone on the internet, no sign-in". HomePort's gate page changes its labels | Keep HomePort's names and change Rigging's |
+| D2 | Names for the five access modes (W2) | **Rigging's plain names** suite-wide: "Everyone signs in", "No sign-in at home, sign-in from outside", "Only from home, no sign-in", "Anyone on the internet, no sign-in", plus "Sign-in only on some paths" for HomePort's fifth mode. HomePort's gate page changes its labels | Keep HomePort's names and change Rigging's |
 | D3 | How the shared UI travels (all Port items) | **Copy now, share later.** Rigging copies HomePort's components into its repo today; a shared `OwnWaters.UI` package comes once the components settle, so no app waits on a package | A shared package first |
 | D4 | Status words (C2) | **HomePort's four** (Off, Needs setup, OK, Problem) for connections and checks in every app, plus one documented set for container states (Running, Stopped, Restarting) | Free text per app, as now |
 
@@ -550,16 +551,17 @@ Rigging owns all of these unless said otherwise.
 5. **Search** (L1): the Dock `search` capability first, so HomePort's Ctrl+K finds Rigging's apps, hosts and records
    while docked; then a Ctrl+K palette in standalone Rigging with HomePort's look.
 6. **The save model** (C1): port `UnsavedChangesBar` and `FormSnapshot`, and add a leave warning.
-7. **The words** (W1, W2, W3, W4, D1, D2): one glossary, added below once Josh picks D1 and D2. Rigging and HomePort
+7. **Status words** (C2, D4): one status component, ported from HomePort's `StatusBadge` with its `Label` idea, for
+   connections and checks; container states as their own documented set.
+8. **The words** (W1, W2, W3, W4, D1, D2): one glossary, added below once Josh picks D1 and D2. Rigging and HomePort
    change their labels in the same week so they never disagree for long. Rigging drops one of its two routes,
    `/wire` or `/rig`, and redirects the other.
 
 ### Wave 2: visible inconsistencies (Medium)
 
-8. **A shared-look pass in Rigging's CSS** (V1, V2, V3, V6, C6, C7): 8px buttons and fields, one gradient button per
+9. **A shared-look pass in Rigging's CSS** (V1, V2, V3, V6, C6, C7): 8px buttons and fields, one gradient button per
    page, the theme's title sizes, one status dot with amber for "offline, may recover", and HomePort's alert contrast
    and link underline rules. This is mostly copying rules from HomePort's `app.css`.
-9. **One status component** (C2, V6, D4), ported from HomePort's `StatusBadge` with its `Label` idea.
 10. **Page shell** (L3, L4, L5): `PageHeader` everywhere with breadcrumbs, "Learn more" and "Read the guide"; forms
     at most 720px wide; the logo never moves; Settings keeps the same drawer.
 11. **Header menu** (L2, W7): theme inside the account menu, avatar-only button, HomePort's order and words. "System /
@@ -583,8 +585,9 @@ Rigging owns all of these unless said otherwise.
 19. V4 selected tint, C8 empty states, C9 loading, C10 times with `LocalTime`, C11 duplicate CSS, I7 skip link, W5
     Remove and Delete, W6 settings groups (Sign-in, Access, System, with Audit log under System and one setup
     checklist).
-20. **Tokens contract** (V5): C15 names all three apps, and Rigging keeps a copy of `tokens.md` at 1.1. HomePort owns
-    the file; Suite updates the C15 row.
+20. **Tokens file** (V5): keep C15 as agreed (HomePort owns `tokens.md`, SHIP keeps a copy, Rigging links to
+    HomePort's). HomePort updates the file's opening lines to name Rigging and its link, and Rigging's comments cite
+    1.1.
 
 ### What HomePort takes from Rigging
 
