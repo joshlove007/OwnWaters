@@ -3,63 +3,67 @@
 Rigging sets up your cloud and keeps it running. Links go to [joshlove007/Rigging](https://github.com/joshlove007/Rigging).
 
 ## Now (in progress)
-- [ ] UX review group 1, quick wins: keyboard focus, Escape closes dialogs, copy fixes, audit labels, local times ([#104](https://github.com/joshlove007/Rigging/pull/104))
-- [ ] UX review group 2, honest status: real connection state, locked stores, route counts, waiting rigs, Expiring refresh ([#103](https://github.com/joshlove007/Rigging/pull/103))
-- [ ] Keep the TLS test server on loopback ([#105](https://github.com/joshlove007/Rigging/pull/105))
+
+Nothing in progress right now.
 
 ## Next (before suite v1)
-- [ ] Runtime settings in the UI, with the Compose values as the floor: paired HomePorts, public address, trusted proxies (UX-013), after #103 and #104 merge (Josh, 2026-12-30)
-- [ ] The Dock pairing page, on top of the runtime settings ([#7](https://github.com/joshlove007/Rigging/issues/7)) [M2]
-- [ ] Network isolation for rigged apps, and the host firewall helper for older Docker engines: design in [#108](https://github.com/joshlove007/Rigging/pull/108), for Josh to approve [M3]
-- [ ] DuckDNS follow-ups: a setup wizard ([#88](https://github.com/joshlove007/Rigging/issues/88))
-- [ ] UX review group 3, Rig preflight: Rig is disabled with the reason and the fix when it can't work, a service picker for multi-service apps, one who-gets-in choice, say up front if approval is needed
-- [ ] UX review group 4, first run: a welcome page when there's no admin yet, recovery codes after two-factor setup, a recovery-key dialog after the first secret and an Overview reminder until it's saved, Get started mentions Arcane and the recovery key, quiet stopped containers with "ignore"
-- [ ] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort ([#93](https://github.com/joshlove007/Rigging/issues/93), the read-only PEM folder handoff is agreed with HomePort as contract C26, status Plan until Josh approves: [#107](https://github.com/joshlove007/Rigging/pull/107), [HomePort #261](https://github.com/joshlove007/HomePort/issues/261))
-- [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors ([#54](https://github.com/joshlove007/Rigging/issues/54)) [M4]
-- [ ] Health probes: build `probe.http`, the fallback when HomePort isn't connected; the split with HomePort is agreed as contract C25 ([#107](https://github.com/joshlove007/Rigging/pull/107)) [M3]
-- [ ] Track the shared sign-in profile and vectors at their new home in the OwnWaters repo, once they move from SHIP [M0]
-- [ ] Containers without Arcane: the agent's own narrow start, stop, restart, apply and remove, only for Rigging-made and adopted projects, images pinned by digest, a tier-0 alert whenever it's used or changed; design first (FEAT-001)
-- [ ] Adopt existing compose projects, one app at a time or all on a host (FEAT-004)
-- [ ] Host health, read-only: disk free per data folder, clock skew, Docker version and end of life, memory (FEAT-012)
+- [ ] Logbook sender: signed outbox, heartbeat, critical and delivered rules, shared vectors, against HomePort's intake. Settle the follow-ups in [#54](https://github.com/joshlove007/Rigging/issues/54) while building it [M4]
+- [ ] Health probes: build `probe.http`, the fallback when HomePort isn't connected (contract C25) [M3]
+- [ ] Network isolation for rigged apps, and the host firewall helper for older Docker engines: design approved ([#108](https://github.com/joshlove007/Rigging/pull/108)), not built yet [M3]
+- [ ] Apply and update without Arcane, with a backup check, a health check and rollback, and a masked diff before applying (host control stage 3, FEAT-001)
+- [ ] Move to the sign-in profile and vectors in this repo (now 1.3); Rigging still pins the 1.1 copy from SHIP [M0]
+- [ ] An Overview reminder until each host's recovery key is saved, and Get started mentions it (UX review group 4)
 - [ ] An optional host plugin: read-only health by default, and an opt-in full mode with host operations (FEAT-012, FEAT-014)
-- [ ] Host control design: the agent's write operations and the optional host plugin, being written now; the two items above link to it once it lands (FEAT-001, FEAT-012, FEAT-014)
-- [ ] Backup coverage per app from Arcane, and "Back up now" before an update or redeploy; Rigging's own restic only for hosts without Arcane, later (FEAT-007)
-- [ ] Email, webhook and ntfy alerts for Rigging on its own, reusing HomePort's channel code; tier-0 alerts always sent directly (FEAT-008)
-- [ ] Health over time: crash loops, OOM kills, unhealthy for too long, stopped but should be running (FEAT-009)
-- [ ] Image updates: compare running digests with the registry and show "Update available" (FEAT-003)
-- [ ] Dynamic DNS: watch the WAN address and update Rigging's own records when it changes (FEAT-016)
-- [ ] Back up Rigging's own database on a schedule (FEAT-010)
-- [ ] Export each host's desired state: compose files and Rigging's records, secret names only, checked by the redaction canary (FEAT-010)
-- [ ] "Open logs" and "Open shell" links into Arcane on every app and failure (FEAT-002)
-- [ ] Live stats per app: CPU, memory, restart count and OOM kills from Docker's one-shot stats (FEAT-002)
+- [ ] Live stats per app: CPU and memory from Docker's one-shot stats (restart count and out-of-memory stops are already shown) (FEAT-002)
 - [ ] Disk use: images, volumes and build cache with their sizes from Docker, a warning when unused images are big, clean-up through Arcane and never a volume prune (FEAT-005)
-- [ ] Drift on everything Rigging owns: DNS, proxy rules, port forwards, gate routes, compose files (FEAT-011)
 - [ ] Rewrite the design's "not a container manager" non-goal: no log streaming or shells through Rigging, but lifecycle, stats and disk use yes (FEAT-001, FEAT-005)
+- [ ] Recovery codes offered when two-factor is set up, and invite links for new admins: with the shared sign-in library (UX-005, UX-031)
 
 ## Later (after suite v1)
-- [ ] Rebuild a host from Rigging's records and backups, after the export and backup coverage (FEAT-010, FEAT-007)
-- [ ] Certificates and secrets stage 3: a built-in proxy, so no NAS proxy is needed ([#93](https://github.com/joshlove007/Rigging/issues/93))
+- [ ] Rebuild a host from Rigging's export and backups (FEAT-010, FEAT-007)
+- [ ] Rigging's own backups for hosts without Arcane (FEAT-007)
 - [ ] Certificates and secrets stage 4: automatic secret rotation ([#93](https://github.com/joshlove007/Rigging/issues/93))
 - [ ] Certificates and secrets stage 5: retire the old renewal and rotation scripts ([#93](https://github.com/joshlove007/Rigging/issues/93))
-- [ ] Library: bring your own compose or `docker run`, with the risk checks, then Rig it (FEAT-019)
-- [ ] Library: reach apps without a port forward, Cloudflare Tunnel first, then Tailscale (FEAT-015)
-- [ ] Library: the rest of the 14 curated recipes, plus a plain Caddy route ([#51](https://github.com/joshlove007/Rigging/issues/51), FEAT-019)
+- [ ] Library: paste a `docker run` command (compose files already work) (FEAT-019)
+- [ ] Library: the rest of the 14 curated recipes ([#51](https://github.com/joshlove007/Rigging/issues/51), FEAT-019)
+- [ ] Put an app behind a VPN: a recipe with gluetun and the app, keys kept on the agent
+- [ ] Reach apps without a port forward with Tailscale, after Cloudflare Tunnel (FEAT-015)
 - [ ] Network gear: read-only audit, and routers after UniFi
 - [ ] Update policy per app: backup first, health check after, roll back on failure; standing approvals for routine upkeep, and maintenance windows for when updates and backups may run (FEAT-022)
 - [ ] Suite bootstrap: set up HomePort or a front door only, SHIP, the domain, the certificate, the router and the first apps
-- [ ] Pluggable proxies, forward auth to HomePort, third-party gates (Authelia first); proxies Caddy first, then Traefik, NPM last ([#49](https://github.com/joshlove007/Rigging/issues/49), FEAT-017)
+- [ ] More proxies and gates: Traefik and NPM, forward auth to HomePort, third-party gates (Authelia first) ([#49](https://github.com/joshlove007/Rigging/issues/49), FEAT-017)
 - [ ] Importers, wave 1: DSM, Traefik, NPM, Caddy, then moving from Cosmos, CasaOS, Runtipi and Umbrel ([#43](https://github.com/joshlove007/Rigging/issues/43))
-- [ ] Container manager adapters: Arcane, then other managers when a real user brings one ([#44](https://github.com/joshlove007/Rigging/issues/44), FEAT-006)
+- [ ] Container manager adapters: another manager when a real user brings one ([#44](https://github.com/joshlove007/Rigging/issues/44), FEAT-006)
 - [ ] DNS adapters after Azure and DuckDNS: Cloudflare, Route 53, Pi-hole or AdGuard (also answering rigged names on your own network, FEAT-018), deSEC or Porkbun ([#88](https://github.com/joshlove007/Rigging/issues/88))
 - [ ] A Viewer role (FEAT-023)
 
 ## Waiting on Josh (decisions or reviews)
-- [ ] Shorter first certificate warnings for short-lived certificates: run the changed tests (branch `fix/short-cert-warnings`)
-- [ ] UX review group 5: the agent finds the LAN and public IP, one-command pairing, clearer action errors, invite links for new admins
-- [ ] UX review group 6: in-frame step-up so docked pages stay docked, DSM with 2-step verification, compose edits and "publish this port" through Arcane (UX-036), scoped write API tokens and MCP snippets, certificates for DuckDNS names
+- [ ] Scoped write API tokens (tokens are read-only today)
+- [ ] Compose edits and "publish this port" through Arcane (UX-036)
+- [ ] DSM with 2-step verification: needs a design and a real DSM to test (UX-033)
 - [ ] Library design questions ([#51](https://github.com/joshlove007/Rigging/issues/51)), gate split ([#49](https://github.com/joshlove007/Rigging/issues/49)), container managers ([#44](https://github.com/joshlove007/Rigging/issues/44)), importers ([#43](https://github.com/joshlove007/Rigging/issues/43))
 
 ## Done recently
+- [x] VPN page: tunnel status, exit country, leak check, and restart a VPN with the apps that use it ([#191](https://github.com/joshlove007/Rigging/pull/191))
+- [x] Rigging's own Caddy, set up in one click where a host has no reverse proxy: certificates and secrets stage 3 ([#186](https://github.com/joshlove007/Rigging/pull/186), [#188](https://github.com/joshlove007/Rigging/pull/188), [#193](https://github.com/joshlove007/Rigging/pull/193), [#93](https://github.com/joshlove007/Rigging/issues/93))
+- [x] Containers without Arcane: the host registry, adopt and release, start, stop, restart and remove, set up in one click or one command (FEAT-001, FEAT-004; [#139](https://github.com/joshlove007/Rigging/pull/139), [#160](https://github.com/joshlove007/Rigging/pull/160), [#161](https://github.com/joshlove007/Rigging/pull/161), [#189](https://github.com/joshlove007/Rigging/pull/189))
+- [x] Host control design, approved ([#109](https://github.com/joshlove007/Rigging/pull/109), [#117](https://github.com/joshlove007/Rigging/pull/117))
+- [x] Certificates and secrets stage 2: certificates issued, renewed and handed to HomePort through its API (contract C26; [#133](https://github.com/joshlove007/Rigging/pull/133), [#135](https://github.com/joshlove007/Rigging/pull/135), [#147](https://github.com/joshlove007/Rigging/pull/147), [#162](https://github.com/joshlove007/Rigging/pull/162), [#167](https://github.com/joshlove007/Rigging/pull/167))
+- [x] Disaster recovery export, one passphrase-locked file, and scheduled backups of Rigging's own database ([#125](https://github.com/joshlove007/Rigging/pull/125), [#175](https://github.com/joshlove007/Rigging/pull/175))
+- [x] "Confirm it's you" in one setting, and docked pages that work inside HomePort's frame ([#129](https://github.com/joshlove007/Rigging/pull/129), [#132](https://github.com/joshlove007/Rigging/pull/132), [#187](https://github.com/joshlove007/Rigging/pull/187), [#190](https://github.com/joshlove007/Rigging/pull/190), [#192](https://github.com/joshlove007/Rigging/pull/192))
+- [x] Move to the shared OwnWaters UI library, and install SHIP Directory from SHIP's setup link ([#176](https://github.com/joshlove007/Rigging/pull/176), [#177](https://github.com/joshlove007/Rigging/pull/177), [#183](https://github.com/joshlove007/Rigging/pull/183))
+- [x] Email, webhook and ntfy alerts when Rigging runs alone, and alerts sent by each agent ([#118](https://github.com/joshlove007/Rigging/pull/118), [#138](https://github.com/joshlove007/Rigging/pull/138))
+- [x] Health over time, image updates (private registries too), drift checks and read-only host health ([#111](https://github.com/joshlove007/Rigging/pull/111), [#131](https://github.com/joshlove007/Rigging/pull/131), [#140](https://github.com/joshlove007/Rigging/pull/140), [#154](https://github.com/joshlove007/Rigging/pull/154), [#168](https://github.com/joshlove007/Rigging/pull/168))
+- [x] Backup coverage per app from Arcane, "Back up now", and Logs and Stats links into Arcane ([#144](https://github.com/joshlove007/Rigging/pull/144), [#158](https://github.com/joshlove007/Rigging/pull/158))
+- [x] Dynamic DNS, checked by the host's agent ([#137](https://github.com/joshlove007/Rigging/pull/137), [#159](https://github.com/joshlove007/Rigging/pull/159), [#164](https://github.com/joshlove007/Rigging/pull/164))
+- [x] Find each host's LAN address and public IP, one-command pairing and clearer action errors ([#146](https://github.com/joshlove007/Rigging/pull/146), [#150](https://github.com/joshlove007/Rigging/pull/150), [#173](https://github.com/joshlove007/Rigging/pull/173))
+- [x] Library: your own compose file, Cloudflare Tunnel and more curated recipes ([#148](https://github.com/joshlove007/Rigging/pull/148), [#152](https://github.com/joshlove007/Rigging/pull/152), [#157](https://github.com/joshlove007/Rigging/pull/157))
+- [x] Address, framing and other runtime settings in the UI, and the Dock pairing page ([#120](https://github.com/joshlove007/Rigging/pull/120), [#136](https://github.com/joshlove007/Rigging/pull/136), [#174](https://github.com/joshlove007/Rigging/pull/174), closes [#7](https://github.com/joshlove007/Rigging/issues/7))
+- [x] DuckDNS setup in one step, with follow-ups ([#106](https://github.com/joshlove007/Rigging/pull/106), [#149](https://github.com/joshlove007/Rigging/pull/149), [#153](https://github.com/joshlove007/Rigging/pull/153))
+- [x] Rig preflight: Rig is off with the reason when it can't work, and asks which service of a compose project people open ([#141](https://github.com/joshlove007/Rigging/pull/141), [#143](https://github.com/joshlove007/Rigging/pull/143))
+- [x] UX review: keyboard focus and copy fixes, honest status, quieting stopped apps, the first-admin hint and later small fixes ([#103](https://github.com/joshlove007/Rigging/pull/103), [#104](https://github.com/joshlove007/Rigging/pull/104), [#151](https://github.com/joshlove007/Rigging/pull/151), [#173](https://github.com/joshlove007/Rigging/pull/173), [#179](https://github.com/joshlove007/Rigging/pull/179), [#180](https://github.com/joshlove007/Rigging/pull/180), [#184](https://github.com/joshlove007/Rigging/pull/184), [#185](https://github.com/joshlove007/Rigging/pull/185), [#194](https://github.com/joshlove007/Rigging/pull/194))
+- [x] Shorter first certificate warnings for short-lived certificates ([#119](https://github.com/joshlove007/Rigging/pull/119))
+- [x] Keep the TLS test server on loopback ([#105](https://github.com/joshlove007/Rigging/pull/105))
 - [x] Certificates and secrets stage 1: an encrypted secret store on each agent, the Expiring list with warnings, and a fresh second factor before using a recovery key ([#97](https://github.com/joshlove007/Rigging/pull/97) to [#102](https://github.com/joshlove007/Rigging/pull/102))
 - [x] Certificates and secrets plan ([#94](https://github.com/joshlove007/Rigging/pull/94))
 - [x] Redeploy checks the container's writable layer for data first ([#96](https://github.com/joshlove007/Rigging/pull/96), closes [#3](https://github.com/joshlove007/Rigging/issues/3))
