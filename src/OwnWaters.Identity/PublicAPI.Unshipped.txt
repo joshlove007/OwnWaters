@@ -1,8 +1,8 @@
 OwnWaters.Identity.AccountLookup
 OwnWaters.Identity.AccessChangeHooks
 OwnWaters.Identity.AccessChangeHooks.AccessChangeHooks() -> void
-OwnWaters.Identity.AccessChangeHooks.AccessChanged(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database) -> void
-OwnWaters.Identity.AccessChangeHooks.OnCommit(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database, System.Action! action) -> void
+OwnWaters.Identity.AccessChangeHooks.AccessChanged(OwnWaters.Identity.IIdentityDb! db) -> void
+OwnWaters.Identity.AccessChangeHooks.OnCommit(OwnWaters.Identity.IIdentityDb! db, System.Action! action) -> void
 OwnWaters.Identity.AccessGeneration
 OwnWaters.Identity.AccountToken
 OwnWaters.Identity.AccountToken.AccountToken() -> void

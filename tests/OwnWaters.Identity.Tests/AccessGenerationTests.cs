@@ -93,12 +93,12 @@ public sealed class AccessGenerationTests
             var before = AccessGeneration.Current;
             await db.Sessions.ExecuteUpdateAsync(s => s.SetProperty(x => x.Revoked, true), Cancel);
             Assert.Equal(before, AccessGeneration.Current);
-            db.AccessHooks.AccessChanged(db.Database);
+            db.AccessHooks.AccessChanged(db);
             Assert.Equal(before + 1, AccessGeneration.Current);
 
             await using var transaction = await db.Database.BeginTransactionAsync(Cancel);
             await db.Users.ExecuteUpdateAsync(s => s.SetProperty(x => x.Disabled, true), Cancel);
-            db.AccessHooks.AccessChanged(db.Database);
+            db.AccessHooks.AccessChanged(db);
             Assert.Equal(before + 2, AccessGeneration.Current);
             await transaction.CommitAsync(Cancel);
             Assert.Equal(before + 3, AccessGeneration.Current);
@@ -113,17 +113,22 @@ public sealed class AccessGenerationTests
         await using (db)
         {
             var ran = new List<string>();
-            Assert.Throws<InvalidOperationException>(() => db.AccessHooks.OnCommit(db.Database, () => ran.Add("none")));
+            Assert.Throws<InvalidOperationException>(() => db.AccessHooks.OnCommit(db, () => ran.Add("none")));
+            await using (var other = temp.Open())
+            {
+                // Another context's hooks would wait for the wrong transaction.
+                Assert.Throws<ArgumentException>(() => other.AccessHooks.AccessChanged(db));
+            }
 
             await using (var transaction = await db.Database.BeginTransactionAsync(Cancel))
             {
-                db.AccessHooks.OnCommit(db.Database, () => ran.Add("rolled back"));
+                db.AccessHooks.OnCommit(db, () => ran.Add("rolled back"));
                 await transaction.RollbackAsync(Cancel);
             }
 
             await using (var transaction = await db.Database.BeginTransactionAsync(Cancel))
             {
-                db.AccessHooks.OnCommit(db.Database, () => ran.Add("committed"));
+                db.AccessHooks.OnCommit(db, () => ran.Add("committed"));
                 Assert.Empty(ran);
                 await transaction.CommitAsync(Cancel);
             }

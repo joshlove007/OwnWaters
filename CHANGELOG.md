@@ -13,7 +13,8 @@ what each release is for.
 - `OwnWaters.Identity`, part 2: ending access at once. `AccessGeneration` (the in-process number and its EF Core
   interceptor), `AccessChangeHooks` (`AccessChanged`, waiting for the commit, and `OnCommit`) and
   `IAccessGenerationStore` for a command line's shared stamp. The startup check also looks for the interceptor.
-  `OwnWaters.Testing.BulkUpdateScan` finds bulk changes to users, sessions, groups or links without `AccessChanged()`.
+  `OwnWaters.Testing.BulkUpdateScan` reads C# syntax and fails closed: every `ExecuteUpdate`, `ExecuteDelete` and
+  `ExecuteSql` call needs an `AccessChanged(` after it in the same block, or a `// access-checked: <reason>` comment.
 
 ## 0.1.1
 

@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
-
 namespace OwnWaters.Identity;
 
 /// <summary>
@@ -19,22 +17,34 @@ public sealed class AccessChangeHooks
     /// narrow access (revoking sessions, for example), so caches of access decisions drop what they read. Tracked changes
     /// through <c>SaveChanges</c> are noticed on their own. Inside a transaction it bumps again when that commits.
     /// </summary>
-    public void AccessChanged(DatabaseFacade database)
+    /// <param name="db">The context these hooks belong to, whose open transaction the second bump waits for.</param>
+    public void AccessChanged(IIdentityDb db)
     {
-        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(db);
+        Check(db);
         AccessGeneration.Bump();
-        Pending |= database.CurrentTransaction is not null;
+        Pending |= db.Database.CurrentTransaction is not null;
     }
 
     /// <summary>
     /// Runs <paramref name="action"/> once the current transaction commits, never when it's rolled back or abandoned: for
     /// what mustn't happen over a change that didn't, such as an email about it.
     /// </summary>
-    public void OnCommit(DatabaseFacade database, Action action)
+    public void OnCommit(IIdentityDb db, Action action)
     {
-        ArgumentNullException.ThrowIfNull(database);
+        ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(action);
-        _onCommit.Add(((database.CurrentTransaction ?? throw new InvalidOperationException("OnCommit needs a transaction.")).TransactionId, action));
+        Check(db);
+        _onCommit.Add(((db.Database.CurrentTransaction ?? throw new InvalidOperationException("OnCommit needs a transaction.")).TransactionId, action));
+    }
+
+    // Another context's hooks would wait for the wrong transaction.
+    private void Check(IIdentityDb db)
+    {
+        if (!ReferenceEquals(db.AccessHooks, this))
+        {
+            throw new ArgumentException("Pass the context these hooks belong to: db.AccessHooks.AccessChanged(db).", nameof(db));
+        }
     }
 
     /// <summary>Called by <see cref="AccessGeneration.Interceptor"/> when a transaction commits or rolls back.</summary>
