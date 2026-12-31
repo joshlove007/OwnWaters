@@ -89,9 +89,10 @@ public static class BulkUpdateScan
 
     /// <summary>
     /// The line numbers (from 1) in a <c>.razor</c> or <c>.cshtml</c> file that name a bulk write or raw SQL call, read as
-    /// text: every such line is flagged, whatever table or <c>AccessChanged</c> follows, unless the line itself or the
-    /// line above carries <c>// access-checked: &lt;reason&gt;</c>. Moving the write into a <c>.cs</c> service gets the
-    /// full check instead.
+    /// text: every such line is flagged, whatever table or <c>AccessChanged</c> follows, unless the line above is nothing
+    /// but the marker, as <c>// access-checked: &lt;reason&gt;</c> or <c>@* access-checked: &lt;reason&gt; *@</c>. A
+    /// marker after code on the same line never counts, since text can't tell a comment from a string there. Moving
+    /// the write into a <c>.cs</c> service gets the full check instead.
     /// </summary>
     public static IReadOnlyList<int> FindInMarkup(string markup)
     {
@@ -101,7 +102,7 @@ public static class BulkUpdateScan
         for (var i = 0; i < lines.Length; i++)
         {
             if (BulkWrites.Any(name => System.Text.RegularExpressions.Regex.IsMatch(lines[i], $@"\b{name}\b"))
-                && !MarkedText(lines[i]) && !(i > 0 && MarkedText(lines[i - 1])))
+                && !(i > 0 && MarkerLine(lines[i - 1])))
             {
                 found.Add(i + 1);
             }
@@ -110,15 +111,27 @@ public static class BulkUpdateScan
         return found;
     }
 
-    private static bool MarkedText(string line)
+    // A line that is only the marker comment: "// access-checked: reason" or "@* access-checked: reason *@".
+    private static bool MarkerLine(string line)
     {
-        var comment = line.IndexOf("//", StringComparison.Ordinal);
-        if (comment < 0)
+        var text = line.Trim();
+        if (text.StartsWith("//", StringComparison.Ordinal))
+        {
+            text = text[2..].Trim();
+        }
+        else if (text.StartsWith("@*", StringComparison.Ordinal) && text.EndsWith("*@", StringComparison.Ordinal) && text.Length >= 4)
+        {
+            text = text[2..^2].Trim();
+            if (text.Contains("*@", StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        else
         {
             return false;
         }
 
-        var text = line[(comment + 2)..].Trim();
         return text.StartsWith(Marker, StringComparison.Ordinal) && text[Marker.Length..].Trim().Length > 0;
     }
 
@@ -243,9 +256,28 @@ public static class BulkUpdateScan
     /// </summary>
     private static List<string>? SetterTypes(InvocationExpressionSyntax call, SemanticModel model)
     {
+        // The setters must be a lambda whose builder is used only to call SetProperty on: Apply(s) could set anything.
+        if (call.ArgumentList.Arguments.FirstOrDefault()?.Expression is not LambdaExpressionSyntax lambda
+            || ParameterOf(lambda) is not { } builder
+            || lambda.Body.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+                .Where(name => name.Identifier.ValueText == builder)
+                .Any(name => name.Parent is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "SetProperty" } member
+                    || member.Expression != name || member.Parent is not InvocationExpressionSyntax))
+        {
+            return null;
+        }
+
         var setters = call.ArgumentList.Arguments.SelectMany(argument => argument.DescendantNodesAndSelf())
             .OfType<InvocationExpressionSyntax>().Where(inner => NameOf(inner) == "SetProperty").ToList();
-        if (setters.Count == 0)
+        // And each SetProperty's result only goes on to the next SetProperty, or nowhere: Apply(s.SetProperty(...)) could
+        // add more.
+        if (setters.Count == 0 || setters.Exists(setter => setter.Parent switch
+            {
+                MemberAccessExpressionSyntax { Name.Identifier.ValueText: "SetProperty", Parent: InvocationExpressionSyntax } => false,
+                ExpressionStatementSyntax => false,
+                LambdaExpressionSyntax parent when parent == lambda => false,
+                _ => true,
+            }))
         {
             return null;
         }
@@ -284,6 +316,13 @@ public static class BulkUpdateScan
 
         return types;
     }
+
+    private static string? ParameterOf(LambdaExpressionSyntax lambda) => lambda switch
+    {
+        SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText,
+        ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var only] } => only.Identifier.ValueText,
+        _ => null,
+    };
 
     private static ExpressionSyntax Strip(ExpressionSyntax expression) => expression switch
     {

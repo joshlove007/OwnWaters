@@ -218,7 +218,8 @@ every test of the library alone would still pass.
   `UPDATE ... RETURNING`) need an `AccessChanged()` statement later in the same block, reached with no `return`, `throw`,
   `break`, `continue` or `goto` in between, or a `// access-checked: <reason>` comment. `#if` branches are read too.
   `.razor` and `.cshtml` files are read as text and fail closed: any line naming a bulk write or raw SQL call needs
-  the marker on it or on the line above. **The scan doesn't see** a method group (a bulk write named, not called),
+  a line above that is nothing but the marker (`// access-checked: <reason>` or `@* access-checked: <reason> *@`).
+  In an `ExecuteUpdate`, the setter builder may only be the receiver of `SetProperty` calls. **The scan doesn't see** a method group (a bulk write named, not called),
   reflection or `dynamic`, generated code, SQL through another library (Dapper's `Execute`, say), or other file
   types; those are left to review.
 - **The startup check looks for the interceptor itself** on the app's `DbContext`, not only for the store, because

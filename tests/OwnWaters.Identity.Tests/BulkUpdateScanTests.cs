@@ -413,17 +413,26 @@ public sealed class BulkUpdateScanTests
     [Fact]
     public void Razor_files_are_read_as_text_and_fail_closed()
     {
-        Assert.Equal([3, 6], BulkUpdateScan.FindInMarkup("""
+        Assert.Equal([3, 6, 7, 9], BulkUpdateScan.FindInMarkup("""
             @code {
                 async Task Clear() {
                     await Db.Sessions.ExecuteDeleteAsync();
                     // access-checked: tabs hold no access
                     await Db.Tabs.ExecuteDeleteAsync();
                     await Db.Tabs.ExecuteDeleteAsync(); // access-checked:
-                    await Db.Notes.ExecuteDeleteAsync(); // access-checked: notes hold no access
+                    await Db.Notes.ExecuteDeleteAsync(); // access-checked: a marker after code never counts
+                    var link = "https://x//access-checked: y";
+                    await Db.Users.ExecuteDeleteAsync();
+                    @* access-checked: notes hold no access *@
+                    var t = "x"; await Db.Notes.ExecuteDeleteAsync(); var u = "// access-checked: no";
+                    @* access-checked: notes hold no access *@
+                    await Db.Notes.ExecuteDeleteAsync();
                 }
             }
             """));
+        // A marker line above with code on it doesn't count either.
+        Assert.Equal([2], BulkUpdateScan.FindInMarkup("var a = 1; // access-checked: x\nawait Db.Users.ExecuteDeleteAsync();"));
+        Assert.Equal([1, 2], BulkUpdateScan.FindInMarkup("var s = \"https://x//access-checked: y\"; db.Users.ExecuteDelete();\ndb.Users.ExecuteDelete();"));
 
         var folder = Directory.CreateTempSubdirectory("ownwaters-scan-").FullName;
         try
@@ -436,5 +445,15 @@ public sealed class BulkUpdateScanTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void A_setter_builder_used_for_anything_but_set_property_is_not_harmless()
+    {
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s => Apply(s), ct);", Notes));
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s =>\n{\n    s.SetProperty(n => n.Text, \"x\");\n    Apply(s);\n}, ct);", Notes));
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s => Apply(s.SetProperty(n => n.Text, \"x\")), ct);", Notes));
+        Assert.Single(Scan("await db.Notes.ExecuteUpdateAsync(s => { var b = s; b.SetProperty(n => n.Text, \"x\"); }, ct);", Notes));
+        Assert.Empty(Scan("await db.Notes.ExecuteUpdateAsync(s => s.SetProperty(n => n.Text, \"x\").SetProperty(n => n.Tab!.Name, \"y\"), ct);", Notes));
     }
 }
