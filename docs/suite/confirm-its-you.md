@@ -16,8 +16,8 @@ Every app has one install-wide setting, shown to Admins only:
 | **On, every N hours** (default, N = 8) | Asks when N hours have passed since the person last confirmed. N is a whole number from 1 to 24. |
 | **Off** | Never asks after sign-in, except docked, where Dock §12.2 applies (see Docked). |
 
-- The window starts at a confirm and slides only with confirmed sensitive saves: each save made under a valid confirm
-  moves it on. Page loads, clicks, background polls and an open tab refreshing itself don't move it.
+- The window starts at a confirm and doesn't move until the next one. Saves, page loads, clicks and background polls
+  don't extend it.
 - The window never outlives the sign-in session, which keeps its own absolute limit. Signing out, or the session
   ending, starts over.
 - A bulk action or a multi-step flow asks at most once, at its start.
@@ -50,6 +50,7 @@ setting**, then **Don't ask**.
 - Only a person in a signed-in session can weaken it. API and service tokens can't change it.
 - An import or a backup restore never weakens it: for the setting and for each group, the app keeps the stronger of
   its current choice and the restored one, and says so.
+
 ## Who it applies to
 
 - The setting governs people's signed-in sessions in the app's own pages, and the confirm that HomePort's admin API
@@ -68,7 +69,7 @@ setting**, then **Don't ask**.
   has a second factor. It has no local password to use.
 - An account signed in through another provider (for example Microsoft Entra) confirms with a fresh sign-in at that
   provider, the same way: a code flow from the app's server with `prompt=login` or `max_age=0`, checked on `sub` and
-  `auth_time`. If the provider can't do that, the action is refused, never skipped.
+  `auth_time`. If the provider can't do that, and the account has no password or second factor in the app, a sign-in to the app in the last 10 minutes counts, so signing out and in again always works. Otherwise the action is refused, never skipped.
 
 ### The SHIP window
 
@@ -103,6 +104,8 @@ another site, so the result never travels through the browser:
 4. Another app's OIDC request to SHIP with `max_age` or `prompt=login` still forces a fresh SHIP sign-in. That is the
    other app's choice, under its own setting.
 5. The Dock's frame guard (see Docked).
+6. Linking a sign-in to an account keeps its own confirm. It proves the person owns the other account, not only that
+   the browser is theirs.
 
 ## Contracts
 
