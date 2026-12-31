@@ -20,7 +20,7 @@ password vaults, photo and file apps. OwnWaters wires them in.
 
 ## What's in this repo
 
-This repo holds the suite-level docs only. No app code lives here.
+This repo holds the suite-level docs and the shared library the apps build on. No app itself lives here.
 
 | Doc | What it answers |
 |---|---|
@@ -32,6 +32,7 @@ This repo holds the suite-level docs only. No app code lives here.
 | [Decisions](docs/decisions.md) | The suite-level decisions, with dates |
 | [Todo lists](todo/README.md) | What each app is doing now, next and later, with checkboxes |
 | [Branding](docs/branding/README.md) | The family name, mark and words |
+| [Shared library](docs/design-common-library.md) | The code HomePort and Rigging share (`src/`, `tests/`): the look first, then sign-in, users and groups |
 
 Rigging's app catalog lives in [joshlove007/OwnWaters-Library](https://github.com/joshlove007/OwnWaters-Library).
 

@@ -1,0 +1,10 @@
+<Project>
+  <!-- The same versions HomePort and Rigging pin. An app may move ahead of these, never behind. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="MudBlazor" Version="9.16.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

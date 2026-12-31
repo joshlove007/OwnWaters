@@ -1,0 +1,104 @@
+name: Library
+
+# The shared library under src/ and tests/ (docs/design-common-library.md). The workflow always starts, so its checks
+# always report: on a pull request that only touches docs, todo or other text, the Changes job says so, Build and test
+# is skipped (a skipped job counts as passed), and no .NET build runs. Pushes to main always build.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Check whether library code changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          # Pull requests check out a merge commit whose first parent is the base branch. Anything that can change the
+          # build counts as code; everything else (docs/, todo/, README and the like) doesn't.
+          if [ "$EVENT" = "pull_request" ] \
+              && files=$(git diff --no-renames --name-only HEAD^1 HEAD) && [ -n "$files" ] \
+              && ! printf '%s\n' "$files" | grep -E '^(src/|tests/|Directory\.[^/]*\.props$|Directory\.[^/]*\.targets$|global\.json$|[^/]*\.slnx$|\.editorconfig$|\.gitattributes$|\.github/workflows/library\.yml$|\.github/scripts/)' >/dev/null; then
+            code=false
+          fi
+          echo "Code changed: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  # Runs for every pull request, docs included. Without the PRIVATE_NAMES secret (forks, Dependabot) it only warns.
+  private-names:
+    name: Private names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the check
+        run: python3 .github/scripts/test_check_private_names.py
+      - name: Check for private names
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
+        run: python3 .github/scripts/check_private_names.py
+
+  build:
+    name: Build and test
+    needs: changes
+    # Fail safe: build unless the Changes job positively reported that no library code changed.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/packages.lock.json
+            Directory.Packages.props
+      - name: Build
+        run: dotnet build OwnWaters.slnx -c Release
+      # A restore that had to change a packages.lock.json means it's out of date. Dependabot doesn't always update the
+      # lock files of projects that only get a package through a project reference, so its pull requests and main only
+      # get a warning.
+      - name: Check the NuGet lock files
+        env:
+          STRICT: ${{ github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' }}
+        run: |
+          stale=$(git status --porcelain -- '*packages.lock.json')
+          [ -z "$stale" ] && exit 0
+          echo "$stale"
+          msg="Out-of-date packages.lock.json: run dotnet restore OwnWaters.slnx and commit the lock files it changes."
+          if [ "$STRICT" = "true" ]; then echo "::error::$msg"; exit 1; fi
+          echo "::warning::$msg"
+      - name: Test
+        timeout-minutes: 10
+        run: dotnet test --solution OwnWaters.slnx -c Release --no-build
