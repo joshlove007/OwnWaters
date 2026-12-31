@@ -40,7 +40,8 @@ HomePort MUST ask for the sign-in and people parts, and SHIP MUST grant them, on
 checks for itself what it can tell, and never takes the other's word:
 
 - Both addresses are https.
-- They're on the same site.
+- They're on the same site. As Dock §13.1 says, the suffix list is outdated after 365 days, and from 180 days on the app
+  warns its admin.
 - SHIP runs with its broker. Without it (direct LDAP mode) SHIP can't sign people in to other apps, so only docking is possible.
 - SHIP was opened at its own public address, the one its issuer uses, and any issuer already set is exactly that.
 
@@ -275,7 +276,7 @@ What's done stays done, and **Try again** repeats only what's missing.
 | `invalid_grant`, `changed` | Offers a new Allow |
 | `already_used` | Offers a new Allow, audits it, raises its security alert, and shows SHIP sign-in as **Problem** |
 | `invalid_request`, `unsupported_version`, any other `4xx` | Says the two versions don't fit. No automatic retry |
-| Dock's check got no usable answer | Repeats only that check, within the 10 minutes (Dock §10.4) |
+| Dock's check got no usable answer | Repeats only that check, within the 10 minutes. The repeats are read-only and bound to the same browser session (Dock §10.4) |
 | Reading the people failed | Repeats only that. The secret is saved, so nothing is asked in SHIP |
 
 - **A new Allow** is a whole new attempt: a new `state`, verifier, challenge and code, and SHIP's page once more, filled
@@ -419,6 +420,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P16 | `invalid_client` from SHIP deletes, disables and demotes nobody |
 | P17 | `/connect/ship?address=` contacts and changes nothing before the click and the confirm |
 | P18 | The code is gone from the address bar once the page has loaded, and that page has `no-referrer` and `no-store` |
+| P19 | Repeating Dock's check changes nothing in SHIP, never sends the code again, and is refused from another browser session, also of the same admin |
 
 ## 13. Older versions, and what's next
 
