@@ -1,15 +1,15 @@
 # SHIP todo
 
 ## Now (in progress)
-- [ ] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims (core first) [M1]
+- [x] OpenID Connect provider: signing key on the broker, client registry, endpoints and claims (core first) [M1]
 
 ## Next (before suite v1)
-- [ ] Opt-in silent Microsoft sign-in when opened from a portal [M1]
-- [ ] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
+- [x] Opt-in silent Microsoft sign-in when opened from a portal [M1]
+- [x] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]
 - [ ] Move the sign-in profile and test vectors into the OwnWaters repos [M0]
-- [ ] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
+- [x] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
 - [ ] Add lockout-until to Dock status and cover helpdesk batches ([#359](https://github.com/joshlove007/SHIP/issues/359), [#367](https://github.com/joshlove007/SHIP/issues/367)) [M2]
 
 ## Later (after suite v1)
