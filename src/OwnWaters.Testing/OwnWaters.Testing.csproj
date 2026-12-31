@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Helpers for the library's tests and the apps' own tests. Never packed. -->
+  <PropertyGroup>
+    <RootNamespace>OwnWaters.Testing</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

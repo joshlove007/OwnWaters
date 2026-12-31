@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
 
 namespace OwnWaters.Identity;
@@ -14,7 +15,8 @@ public static partial class IdentityStartup
     /// <summary>
     /// Fails when the app's context leaves out what the library needs and no schema check would notice: the mapping
     /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>), the UTC dates
-    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersConventions"/>) or the identifier sync in its saves
+    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersConventions"/>), the access interceptor
+    /// (<see cref="AccessGeneration.Interceptor"/>) or the identifier sync in its saves
     /// (<see cref="OwnWatersIdentityDb"/>). Writes nothing, so a database that can't be written to still starts. Call it on
     /// a fresh context with no changes.
     /// </summary>
@@ -36,6 +38,14 @@ public static partial class IdentityStartup
         {
             throw new InvalidOperationException(
                 "The app's ConfigureConventions must call configurationBuilder.ApplyOwnWatersConventions(), or dates read back aren't UTC and expiry times compare wrongly.");
+        }
+
+        // The interceptor itself, not only the store: without it, a sign-out or a lower level wouldn't reach the caches.
+        var interceptors = context.GetService<IDbContextOptions>().FindExtension<CoreOptionsExtension>()?.Interceptors ?? [];
+        if (!interceptors.Contains(AccessGeneration.Interceptor))
+        {
+            throw new InvalidOperationException(
+                "The app's OnConfiguring must call optionsBuilder.AddInterceptors(AccessGeneration.Interceptor), or ended access would still be cached.");
         }
 
         if (db.ChangeTracker.HasChanges())

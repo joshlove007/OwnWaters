@@ -1,4 +1,9 @@
 OwnWaters.Identity.AccountLookup
+OwnWaters.Identity.AccessChangeHooks
+OwnWaters.Identity.AccessChangeHooks.AccessChangeHooks() -> void
+OwnWaters.Identity.AccessChangeHooks.AccessChanged(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database) -> void
+OwnWaters.Identity.AccessChangeHooks.OnCommit(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database, System.Action! action) -> void
+OwnWaters.Identity.AccessGeneration
 OwnWaters.Identity.AccountToken
 OwnWaters.Identity.AccountToken.AccountToken() -> void
 OwnWaters.Identity.AccountToken.Created.get -> System.DateTime
@@ -53,7 +58,11 @@ OwnWaters.Identity.Group.IsDefault.set -> void
 OwnWaters.Identity.Group.Name.get -> string!
 OwnWaters.Identity.Group.Name.set -> void
 OwnWaters.Identity.GroupLevels
+OwnWaters.Identity.IAccessGenerationStore
+OwnWaters.Identity.IAccessGenerationStore.ReadSharedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+OwnWaters.Identity.IAccessGenerationStore.WriteSharedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OwnWaters.Identity.IIdentityDb
+OwnWaters.Identity.IIdentityDb.AccessHooks.get -> OwnWaters.Identity.AccessChangeHooks!
 OwnWaters.Identity.IIdentityDb.AccountTokens.get -> Microsoft.EntityFrameworkCore.DbSet<OwnWaters.Identity.AccountToken!>!
 OwnWaters.Identity.IIdentityDb.ChangeTracker.get -> Microsoft.EntityFrameworkCore.ChangeTracking.ChangeTracker!
 OwnWaters.Identity.IIdentityDb.Database.get -> Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade!
@@ -235,6 +244,9 @@ const OwnWaters.Identity.UserIdentifier.EmailKind = "email" -> string!
 const OwnWaters.Identity.UserIdentifier.OtherEmailKind = "other" -> string!
 const OwnWaters.Identity.UserIdentifier.PrincipalKind = "principal" -> string!
 const OwnWaters.Identity.UserIdentifier.UsernameKind = "username" -> string!
+static OwnWaters.Identity.AccessGeneration.Current.get -> long
+static OwnWaters.Identity.AccessGeneration.Interceptor.get -> Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor!
+static OwnWaters.Identity.AccessGeneration.PublishAsync(OwnWaters.Identity.IAccessGenerationStore! store, long since, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static OwnWaters.Identity.AccountLookup.FindForSignInAsync(OwnWaters.Identity.IIdentityDb! db, string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OwnWaters.Identity.User?>!
 static OwnWaters.Identity.AccountLookup.HoldersAsync(OwnWaters.Identity.IIdentityDb! db, string! value, int max, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<int>!>!
 static OwnWaters.Identity.AccountLookup.Key(string! value) -> string!

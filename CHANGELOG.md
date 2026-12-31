@@ -10,6 +10,10 @@ what each release is for.
   (`ApplyOwnWatersIdentity`, `ApplyOwnWatersConventions`), with HomePort's tables exactly. `IIdentityDb`, the save
   helpers that keep `UserIdentifiers` in step (`OwnWatersIdentityDb`), the startup check and identifier fill
   (`IdentityStartup`) and the account lookups (`AccountLookup`). The public API is listed in `PublicAPI.*.txt`.
+- `OwnWaters.Identity`, part 2: ending access at once. `AccessGeneration` (the in-process number and its EF Core
+  interceptor), `AccessChangeHooks` (`AccessChanged`, waiting for the commit, and `OnCommit`) and
+  `IAccessGenerationStore` for a command line's shared stamp. The startup check also looks for the interceptor.
+  `OwnWaters.Testing.BulkUpdateScan` finds bulk changes to users, sessions, groups or links without `AccessChanged()`.
 
 ## 0.1.1
 

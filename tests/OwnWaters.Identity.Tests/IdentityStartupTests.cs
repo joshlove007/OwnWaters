@@ -147,6 +147,16 @@ public sealed class IdentityStartupTests
     }
 
     [Fact]
+    public async Task The_check_fails_without_the_access_interceptor()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new NoInterceptorDb(temp.Options);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("AccessGeneration.Interceptor", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_check_refuses_a_context_with_unsaved_changes()
     {
         using var temp = new TempDatabase();
@@ -173,6 +183,13 @@ public sealed class IdentityStartupTests
     {
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
             SaveChangesWithoutSyncAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private sealed class NoInterceptorDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+        }
     }
 
     private sealed class NoUtcDb(DbContextOptions options) : TestDb(options)

@@ -245,6 +245,9 @@
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.1, )"
         }
       },
+      "ownwaters.testing": {
+        "type": "Project"
+      },
       "Microsoft.EntityFrameworkCore.Sqlite": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",

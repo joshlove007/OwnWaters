@@ -22,6 +22,8 @@ internal class TestDb(DbContextOptions options) : DbContext(options), IIdentityD
 
     public DbSet<UserIdentifier> UserIdentifiers => Set<UserIdentifier>();
 
+    public AccessChangeHooks AccessHooks { get; } = new();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
         OwnWatersIdentityDb.SaveChanges(this, acceptAllChangesOnSuccess, base.SaveChanges);
 
@@ -34,6 +36,9 @@ internal class TestDb(DbContextOptions options) : DbContext(options), IIdentityD
     /// <inheritdoc cref="SaveChangesWithoutSync"/>
     protected Task<int> SaveChangesWithoutSyncAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken) =>
         base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(AccessGeneration.Interceptor);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyOwnWatersIdentity();
 
