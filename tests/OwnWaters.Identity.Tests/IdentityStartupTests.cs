@@ -181,6 +181,64 @@ public sealed class IdentityStartupTests
         AccessChangeHooks IIdentityDb.AccessHooks => new();
     }
 
+    [Fact]
+    public async Task The_check_fails_when_the_entities_are_mapped_without_the_library()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new NoMappingDb(temp.Options);
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("ApplyOwnWatersIdentity()", error.Message, StringComparison.Ordinal);
+
+        // What the check stops: without the mapping, two accounts get the same sign-in name.
+        db.Users.AddRange(new User { Username = "ann" }, new User { Username = "ANN" });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task The_check_compares_the_mapping_not_only_the_marker()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new MarkerOnlyDb(temp.Options);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("ApplyOwnWatersIdentity()", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_check_fails_when_the_app_undoes_part_of_the_mapping()
+    {
+        using var temp = new TempDatabase();
+        await using (var db = new NotUniqueDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("User's index on Username must be unique", error.Message, StringComparison.Ordinal);
+        }
+
+        await using (var db = new NoCollationDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("User.Username must use the collation NOCASE", error.Message, StringComparison.Ordinal);
+        }
+
+        await using (var db = new NoCascadeDb(temp.Options))
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+            Assert.Contains("KnownDevice.UserId must be deleted with its User", error.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task The_check_allows_the_app_to_add_to_the_mapping()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new MoreMappingDb(temp.Options);
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+
+        await IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken);
+    }
+
     private sealed class NoSyncDb(DbContextOptions options) : TestDb(options)
     {
         public override int SaveChanges(bool acceptAllChangesOnSuccess) => SaveChangesWithoutSync(acceptAllChangesOnSuccess);
@@ -225,5 +283,54 @@ public sealed class IdentityStartupTests
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
             Entries.Add((logLevel, formatter(state, exception)));
+    }
+
+    private sealed class NoMappingDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+        }
+    }
+
+    private sealed class MarkerOnlyDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.HasAnnotation(IdentityModelCheck.Marker, true);
+    }
+
+    private sealed class NotUniqueDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique(false);
+        }
+    }
+
+    private sealed class NoCollationDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<User>().Property(u => u.Username).UseCollation(null);
+        }
+    }
+
+    private sealed class NoCascadeDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<KnownDevice>().HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+
+    private sealed class MoreMappingDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<User>().HasIndex(u => u.DisplayName);
+            modelBuilder.Entity<Group>().HasData(new Group { Id = 5, Name = "Friends" });
+        }
     }
 }

@@ -12,7 +12,8 @@ public static class OwnWatersIdentityModel
 {
     /// <summary>
     /// Maps users, groups, sessions, external logins, account tokens, invites, known devices and user identifiers. Call
-    /// it from the app's <c>OnModelCreating</c>. Only tables HomePort already has are here.
+    /// it from the app's <c>OnModelCreating</c>. Only tables HomePort already has are here. The app may add indexes, columns
+    /// and relationships of its own, but <see cref="IdentityStartup.CheckAsync"/> fails if it changes or drops any of these.
     /// </summary>
     public static ModelBuilder ApplyOwnWatersIdentity(this ModelBuilder modelBuilder)
     {
@@ -67,6 +68,8 @@ public static class OwnWatersIdentityModel
         });
 
         modelBuilder.Entity<UserIdentifier>();
+        // IdentityStartup.CheckAsync looks for this, then compares the model with this method's.
+        modelBuilder.HasAnnotation(IdentityModelCheck.Marker, true);
         return modelBuilder;
     }
 

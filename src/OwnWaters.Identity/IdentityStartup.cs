@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Logging;
 
 namespace OwnWaters.Identity;
@@ -15,7 +16,8 @@ public static partial class IdentityStartup
 {
     /// <summary>
     /// Fails when the app's context leaves out what the library needs and no schema check would notice: the mapping
-    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>), the UTC dates
+    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>, compared index by index, with its collations, cascades
+    /// and default groups, so an app that maps the entities some other way fails too), the UTC dates
     /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersConventions"/>), the access interceptor
     /// (<see cref="AccessGeneration.Interceptor"/>) or the identifier sync in its saves
     /// (<see cref="OwnWatersIdentityDb"/>). Writes nothing, so a database that can't be written to still starts. Call it on
@@ -33,6 +35,14 @@ public static partial class IdentityStartup
         if (created is null || context.Model.FindEntityType(typeof(UserIdentifier)) is null)
         {
             throw new InvalidOperationException("The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity().");
+        }
+
+        // The entities alone aren't enough: without the unique NOCASE names, two accounts could share a sign-in name.
+        var difference = IdentityModelCheck.Difference(context.GetService<IDesignTimeModel>().Model);
+        if (difference is not null)
+        {
+            throw new InvalidOperationException(
+                $"The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity() and keep all of its mapping, but {difference}.");
         }
 
         if ((created.GetValueConverter() ?? created.GetTypeMapping().Converter) is not OwnWatersIdentityModel.UtcConverter)

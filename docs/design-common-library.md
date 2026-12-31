@@ -147,7 +147,10 @@ The library owns the entity classes and their mapping, and keeps **HomePort's ta
     when it's read, so expiry times compare correctly. No schema check would see it missing.
 
   A startup check, `IdentityStartup.CheckAsync`, fails if either is missing, and writes nothing, so a database that
-  can't be written to still starts. It reads the model for the mapping and the UTC converter, then does an empty
+  can't be written to still starts. It compares the app's model with what `ApplyOwnWatersIdentity()` declares (the
+  tables, columns, collations, defaults, unique indexes, cascades and default groups), so a context that only finds
+  the entities through its DbSets, or that undoes part of the mapping, fails; the app may add to the mapping but not
+  take anything away. It also reads the UTC converter, then does an empty
   `SaveChanges()` and an empty `SaveChangesAsync()` and requires both to have gone through the helpers, so an app that
   wires up only one of them fails too. The app calls it at startup, before `IdentityStartup.FillIdentifiersAsync`;
   the library calls neither by itself.

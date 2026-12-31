@@ -30,6 +30,8 @@ what each release is for.
   string and secret name, HomePort's today in `IdentityProtectionNames.HomePort`), `ISessionCookieNames` with
   `HostOnlySessionCookieNames`, `IIdentityAudit`, `HostNames` (from HomePort, with #337 and #345),
   `AddOwnWatersIdentity`, `IdentityServices.CheckSeams` and `IdentityStartup.ClearReservedEmailsAsync`.
+  `IdentityStartup.CheckAsync` now compares the app's model with what `ApplyOwnWatersIdentity()` declares, so
+  entities mapped without it (no unique NOCASE sign-in names, no cascades, no default groups) stop the app.
 
 ## 0.1.1
 
