@@ -366,7 +366,7 @@ as it will be. To avoid copying a moving target:
 | `lib-v1.0.0` | API frozen | Rigging starts |
 
 **`OwnWaters.UI` is adopted now (Josh, 2026-12-31).** Josh asked for HomePort and Rigging to start using
-`OwnWaters.UI` from `lib-v0.1.0` straight away. Both pin the submodule at that tag for the UI only. Identity adoption
+`OwnWaters.UI` from `lib-v0.1.0` straight away. Both are adding the submodule, pinned at that tag, for the UI only. Identity adoption
 doesn't change: HomePort from `lib-v0.2.0` on, as in the table, and Rigging from `lib-v1.0.0`.
 
 ### HomePort: no behaviour change, nothing lost

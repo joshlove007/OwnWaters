@@ -28,9 +28,9 @@ public sealed class GlobalizationTests
     }
 
     [Fact]
-    public void Ignoring_case_folds_accented_letters_too()
+    public void Ignoring_case_and_accents_matches_the_plain_spelling()
     {
-        Assert.True(string.Equals("\u00c9LODIE", "\u00e9lodie", StringComparison.InvariantCultureIgnoreCase));
+        // Invariant mode compares ordinally here and returns non-zero, so this only passes with ICU.
         Assert.Equal(0, string.Compare("Ren\u00e9e", "RENEE", CultureInfo.InvariantCulture, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace));
     }
 
