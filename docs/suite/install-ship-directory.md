@@ -40,8 +40,9 @@ was, and carry on whenever the admin returns.
   **Install** and confirms it's them with their second factor.
 - Signing in on the way keeps the link's values.
 - Checks the values again on the server and on the host's agent. The agent deploys only the exact recipe.
-- Installs the apps profile: LDAP and LDAPS, a volume on `/data`, image pinned by digest, project and container both
-  named `ship-directory`. Ports are 389 and 636, or others the admin picks when those are taken.
+- Installs the apps profile: a volume on `/data`, image pinned by digest, project and container both named
+  `ship-directory`. Publishes only LDAPS (636). Plain LDAP (389) is published only when the admin ticks it, which the
+  link can't do. The admin picks other ports when these are taken.
 - Says where the first person's password is (`/data/secrets/users` in the container). Rigging never reads it.
 - Does not pair the broker. The full domain controller isn't offered.
 
