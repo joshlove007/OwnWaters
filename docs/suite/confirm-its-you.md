@@ -9,34 +9,47 @@ same words in every app, and a confirm that never leaves the page.
 
 Every app has one install-wide setting, shown to Admins only:
 
-**Confirm it's you before sensitive changes**
+**Confirm it's you before sensitive changes**: a switch, plus a number of hours when it's on.
 
-| Choice | Meaning |
+| Setting | Meaning |
 |---|---|
+| **On, every N hours** (default, N = 8) | Asks when N hours have passed since the person last confirmed. N is a whole number from 1 to 24. |
 | **Off** | Never asks after sign-in, except docked, where Dock §12.2 applies (see Docked). |
-| **Once per sign-in** | Asks the first time someone makes a sensitive change, then not again until they sign in again. |
-| **After N hours idle** (default, N = 8) | Asks again when the person has made no request of their own for N hours. N is a whole number from 1 to 24. |
 
-- One setting covers every gate in the app, including ones that used to ask every time.
-- "Idle" counts only requests the person made: page loads, clicks and saves. Background polls, live updates, health
-  checks and an open tab refreshing itself don't count.
+- The window starts at a confirm and slides only with confirmed sensitive saves: each save made under a valid confirm
+  moves it on. Page loads, clicks, background polls and an open tab refreshing itself don't move it.
 - The window never outlives the sign-in session, which keeps its own absolute limit. Signing out, or the session
   ending, starts over.
 - A bulk action or a multi-step flow asks at most once, at its start.
-- New installs default to **After 8 hours idle**. An upgrade maps an app's existing similar choice where it has one,
-  and otherwise starts at the default.
+- New installs default to **On, every 8 hours**.
+
+### Per group of actions
+
+Each app splits its sensitive actions into named groups (for example "Users and groups", "Sign-in settings",
+"Certificates", "Recovery"). Each group has its own choice:
+
+| Choice | Meaning |
+|---|---|
+| **Follow the setting** | Uses the switch and hours above. |
+| **Every time** | Asks before every action in the group. |
+| **Don't ask** | Never asks for this group, even when the setting is on. |
+
+- Every group starts at **Follow the setting**, except the groups that always asked for a fresh code before this
+  standard. Those start at **Every time**, and can be changed like the rest.
+- An app may keep one or two flows with their own confirmation that isn't part of this setting, where the confirm
+  protects something else (for example linking a sign-in, which proves the person owns the other account). Each app
+  lists those in its own docs.
 
 ### Stronger and weaker
 
-From strongest to weakest: **After N hours idle** with a smaller N, then a larger N, then **Once per sign-in**, then
-**Off**.
+For the setting: On with a smaller N, then a larger N, then Off. For a group: **Every time**, then **Follow the
+setting**, then **Don't ask**.
 
-- Changing the setting to a weaker choice asks once at that moment, even when the current setting wouldn't ask, and
-  the change is audited with who made it.
+- Any change to a weaker choice, for the setting or for a group, asks once at that moment even when nothing else would
+  ask, and is audited with who made it.
 - Only a person in a signed-in session can weaken it. API and service tokens can't change it.
-- An import or a backup restore never weakens it: the app keeps the stronger of its current setting and the restored
-  one, and says so.
-
+- An import or a backup restore never weakens it: for the setting and for each group, the app keeps the stronger of
+  its current choice and the restored one, and says so.
 ## Who it applies to
 
 - The setting governs people's signed-in sessions in the app's own pages, and the confirm that HomePort's admin API
@@ -104,7 +117,7 @@ another site, so the result never travels through the browser:
 
 ## Wording
 
-Use these words in every app: the setting name above, the three choices, and in the dialog:
+Use these words in every app: the setting name above, the group choices, and in the dialog:
 
 - Title: **Confirm it's you**
 - Text: **Enter the code from your authenticator app, or use your passkey.** For an account without a second factor:
