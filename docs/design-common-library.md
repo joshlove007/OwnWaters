@@ -362,11 +362,21 @@ can sign in. Its switch is one release, built around one rule: **after the switc
 accident, and an old release can't either.**
 
 1. **Migration.** One migration adds the library's tables to `RiggingDb` (not the SHIP feed tables, unless Rigging later
-   follows SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash. Tables with a foreign key to
-   `Admins` (`ApiTokens`, `PairingCodes`) are rebuilt to point at `Users`, because SQLite would otherwise carry the key
-   along to the renamed table.
+   follows SHIP's directory). Rigging's `Settings`, `Audit` and `ApiTokens` don't clash. Rigging has no foreign keys:
+   `ApiTokens.CreatedByAdminId` and `PairingCodes.CreatedByAdminId` are plain integer columns, so the rename carries
+   nothing along and no table is rebuilt. The library adds no foreign keys or cascade deletes to Rigging's own tables,
+   so deleting library rows (for example at rollback) never deletes a token or pairing code, and the old release can
+   still insert into those tables after a rollback.
+
+   **The migration is edited by hand to drop nothing.** Removing the old sets from the model (step 2) makes EF write
+   `DropTable` for `Admins`, `AdminLinks`, `RevokedIdentities` and `AdminSessions` into the same migration, which
+   would run before the switch step and lose everything. Those lines are deleted by hand. A test inspects the switch
+   migration and fails on any `DropTable`, `DropColumn` or `RenameTable`: the renames are done by the switch step, not
+   the migration. The later drop of the `_frozen` tables is a raw SQL migration in a later release.
 2. **Every reader and writer moves to `Users` in the same release.** The `Admins`, `AdminLinks` and
-   `RevokedIdentities` sets are removed from `RiggingDb`, so a forgotten use is a compile error. Moved:
+   `RevokedIdentities` sets, and `AdminSessions` (replaced by the library's sessions), are removed from `RiggingDb`, so
+   a forgotten use is a compile error. The switch step and the rollback command reach those tables only through SQL.
+   Moved:
    - the per-call token check in `Api/ApiTokens.cs` (creator disabled, below Admin, or not authorized any more);
    - expiry warnings (`RiggingExpirySource`) and pairing codes (`CreatedByAdminId`);
    - `Data/EntraSubjects.cs` at startup, `AuthorizationRenewal` and `AdminCli`;
@@ -377,15 +387,19 @@ accident, and an old release can't either.**
    included, and fails if anything still names `Admins`, `AdminLinks` or `RevokedIdentities` outside the switch step
    and the rollback command.
 3. **The switch step, in one transaction.** At startup, when `Admins` exists and `Admins_frozen` doesn't, Rigging:
-   1. checks first that the copy can't fail, and if it can, stops with a report and writes nothing: two user names
+   1. runs Rigging's own `EntraSubjects.FinishAsync` on the old tables, exactly as at every start today: it merges
+      duplicate links written in different spellings, keeps the strongest revocation per identity, drops a revocation
+      that a later `admin link` replaced, and disables any admin left with no link (revoking their sessions and
+      tokens). After that the links and revocations are copied as they are, with no rule of our own;
+   2. checks that the copy can't fail, and if it can, stops with a report and writes nothing: two user names
       that differ only in case (Rigging's index is case-sensitive, `Users.Username` is `NOCASE`), or a link whose
       provider has no library provider id;
-   2. copies each admin into `Users` **with the same `Id`**, and each link into `ExternalLogins` with the same user
+   3. copies each admin into `Users` **with the same `Id`**, and each link into `ExternalLogins` with the same user
       id, so `ApiTokens` rows keep their owners;
-   3. revokes every `AdminSessions` row (everyone signs in again, question 4);
-   4. renames `Admins`, `AdminLinks` and `RevokedIdentities` to `Admins_frozen`, `AdminLinks_frozen` and
+   4. revokes every `AdminSessions` row (everyone signs in again, question 4);
+   5. renames `Admins`, `AdminLinks` and `RevokedIdentities` to `Admins_frozen`, `AdminLinks_frozen` and
       `RevokedIdentities_frozen`;
-   5. writes a switch report to the audit log.
+   6. writes a switch report to the audit log.
 
    SQLite runs table changes inside transactions too, so a crash halfway leaves nothing behind, and the next start
    redoes the step from the beginning. It runs in code, not SQL, because it needs Rigging's Data Protection keys.
@@ -394,7 +408,7 @@ accident, and an old release can't either.**
    | Rigging | Library | How |
    | --- | --- | --- |
    | `Id`, `Email`, `DisplayName`, `Disabled` | same | copied |
-   | `UserName` | `Username` | copied; a case-only collision stops the switch before anything is written (step 3) |
+   | `UserName` | `Username` | copied; a case-only collision stops the switch before anything is written (step 3.2) |
    | none | `IdentifiersTrusted` | always `false`, so single sign-on never links to a copied admin by user name or email |
    | `CreatedAt`, `LastSignInAt` (`DateTimeOffset` as ticks) | `Created`, `LastLogin` (UTC `DateTime`) | converted to UTC |
    | `Origin` | `AuthSource` | `local`, or the provider or LDAP source |
@@ -408,10 +422,11 @@ accident, and an old release can't either.**
    | `EnrollmentCodeHash`, `EnrollmentCodeExpiresAt` | not copied | the codes are short-lived; `admin approve` issues a new one after the switch |
    | `AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt` | depends on question 2 | if Rigging's freshness rules come into the library, they map one to one; if not, every external admin must sign in again before acting, so nothing is authorized longer than before |
    | `DisplayNameChosen` | question 6 | |
-   | `AdminLinks.Provider` | `ExternalLogins.Provider` | mapped to the library's provider id for the same provider; one with no match stops the switch (step 3) |
+   | `AdminLinks.Provider` | `ExternalLogins.Provider` | mapped to the library's provider id for the same provider; one with no match stops the switch (step 3.2) |
    | `AdminLinks` issuer and subject | `ExternalLogins` | copied, same user id |
-   | `AdminLinks.Grant` | reconciled during the copy | a link made with `admin link` (`cli`) wins over an older revocation of the same identity, as `EntraSubjects` decides today: that revocation isn't copied, so nobody re-linked on purpose is locked out. Other links copy normally |
-   | `RevokedIdentities` | the library's revoked identities | copied after that reconciliation, with the rule on for Rigging |
+   | `AdminLinks.Grant` | not needed after step 3.1 | `EntraSubjects.FinishAsync` has already applied what the grant decides |
+   | `RevokedIdentities`, `Kind = Deprovisioned` | the library's revoked identity | blocks every sign-in and self-link for that identity until an admin links it again; test: a deprovisioned identity can't sign in or link itself after the switch, and can once an admin links it |
+   | `RevokedIdentities`, provider sign-out kind | the library's provider sign-out record (what back-channel logout writes) | refuses only sign-ins that started before `RevokedAt`; test: a sign-in started before is refused, one started after works |
 
 5. **Provider registrations keep working:** callback and back-channel paths come from options, so Rigging keeps the
    redirect addresses already registered at SHIP and Entra.
@@ -422,18 +437,29 @@ accident, and an old release can't either.**
    when the new release won't start (for example `docker run --rm` with the data volume and the command). In one
    transaction it writes back every security change made since the switch, failing closed, then renames the frozen
    tables back, revokes every session, deletes the library's identity rows so a later upgrade starts clean, and
-   writes an audit entry:
+   writes an audit entry. For each admin:
    - disabled, deleted or lowered below Admin: disabled in `Admins`;
-   - a real password change or reset: that admin is disabled in `Admins`, because the new hash can't be written in
-     Rigging's format. A real change is told apart from the automatic rehash at sign-in by `SecurityStamp`: the
-     library rotates it on a password set or reset, a two-factor change and a removed link, never on a rehash, and a
-     test proves the rehash leaves it alone. The rollback compares it with the copied `CredentialStamp`;
-   - a two-factor secret set or reset: written back, protected again with Rigging's key;
+   - `SecurityStamp` no longer equal to the copied `CredentialStamp`: disabled in `Admins`. The stamp changes on a
+     password set or reset, a two-factor change, a removed link, "sign out everywhere", a level or group change from
+     the directory, and an admin's edit of the account. It never changes on the automatic rehash at sign-in, and a
+     test proves that. So the rollback disables more admins than a password change alone would. That is deliberate:
+     a changed new hash can't be written in Rigging's format, the others can't be told apart cheaply, and disabling
+     fails closed. An admin re-enables them with Rigging's CLI;
+   - a two-factor secret set or reset: written back, protected again with Rigging's key. It also changed the stamp, so
+     the admin is disabled as well: disable wins, and the new secret is in place for when they're re-enabled;
    - recovery codes: the remaining ones written back as they are, so used codes stay used;
    - `TotpLastStep` written back, so a code used just before the rollback can't be used again;
    - a link removed: removed from `AdminLinks`; a link added is not copied back;
-   - a revoked identity: added to `RevokedIdentities`;
+   - revoked identities: written back to `RevokedIdentities` with their kind, deprovisioned or provider sign-out;
    - an admin created after the switch: not copied back, so they have no access in the old release.
+
+   Then, for API tokens and pairing codes:
+   - every `ApiTokens` and `PairingCodes` row whose `CreatedByAdminId` isn't in the restored `Admins` is revoked;
+   - the `Admins` id counter in `sqlite_sequence` is raised above the highest `Users.Id`, so the old release never
+     gives a new admin an id that a post-switch user had, and no orphaned token can come back under someone else.
+
+   Tests cover both: a token made by a user created after the switch stays refused after the rollback, and the old
+   release's next new admin gets an id above every `Users.Id`.
 
    So a rollback never brings back an old password, code, link or access, and the worst case is an admin re-enabled
    with Rigging's own CLI. **Why write back instead of refusing rollback:** going back is most needed exactly when the
@@ -542,6 +568,9 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 | A forgotten Rigging reader or writer uses stale admin rows | Old tables renamed at the switch and removed from `RiggingDb`; a grep test fails on any use |
 | A plain image downgrade lets someone back in | Old sessions revoked at the switch; renamed tables make the old release fail closed |
 | A Rigging rollback brings back old credentials or access | `rigging identity rollback` writes back every security change, failing closed, and runs without the web host |
+| The migration drops the old tables before the copy | Hand-edited switch migration with a test that fails on `DropTable`, `DropColumn` or `RenameTable` |
+| Back-channel sign-outs turn into permanent lockouts, or deprovisioned identities link again | Both revocation kinds mapped to their own library equivalents, each with a test, and both written back at rollback |
+| An orphaned API token comes back under a new admin after a rollback | Rollback revokes tokens and pairing codes without an owner and raises the id counter |
 | The switch fails halfway | Collisions checked first; copy and rename in one transaction, redone at the next start |
 | A Rigging format doesn't carry over (user names, links, recovery codes, pictures, pending admins) | The mapping table in section 5, with a test per format |
 | A security fix is public before both apps run it | Plain PR title; tag and bump PRs within the hour; target under 4 hours from merge to the last deploy |
