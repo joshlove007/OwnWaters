@@ -1,0 +1,44 @@
+@* The one status vocabulary of the suite (docs/glossary.md, "Status words"): Off, Needs setup, OK or Problem, each with
+   its own colour from the shared status tokens and a dot, so it never depends on colour alone. An optional detail
+   follows in muted text ("OK · 200"). From HomePort's StatusBadge. *@
+<span class="@($"ow-status ow-status-{Css}")" title="@Title">@Text@if (Detail is not null){<span class="ow-status-detail"> · @Detail</span>}</span>
+
+@code {
+    /// <summary>Which of the four states to show.</summary>
+    [Parameter, EditorRequired]
+    public SuiteStatus Status { get; set; }
+
+    /// <summary>A detail after a dot, in muted text, such as the status code in "OK · 200".</summary>
+    [Parameter]
+    public string? Detail { get; set; }
+
+    /// <summary>
+    /// A more exact word for the same state, where the page's subject has one ("Needs a client ID", "Reconnecting").
+    /// The colour and dot stay the status's own.
+    /// </summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>A longer explanation on hover.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    private string Css => Status switch
+    {
+        SuiteStatus.Ok => "ok",
+        SuiteStatus.NeedsSetup => "setup",
+        SuiteStatus.Problem => "problem",
+        _ => "off",
+    };
+
+    /// <summary>The glossary's word for <paramref name="status"/>.</summary>
+    public static string Words(SuiteStatus status) => status switch
+    {
+        SuiteStatus.Ok => "OK",
+        SuiteStatus.NeedsSetup => "Needs setup",
+        SuiteStatus.Problem => "Problem",
+        _ => "Off",
+    };
+
+    private string Text => Label ?? Words(Status);
+}

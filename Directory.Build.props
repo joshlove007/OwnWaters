@@ -1,0 +1,24 @@
+<Project>
+  <!-- The same rules as HomePort and Rigging, so the library builds the same way in its own CI and inside either app. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Both apps run with invariant globalization, so the library's tests do too. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Authors>Josh Lovelace</Authors>
+    <Product>OwnWaters</Product>
+    <Copyright>Copyright (c) Josh Lovelace</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/joshlove007/OwnWaters</RepositoryUrl>
+    <!-- Not packed yet: the apps use the projects through a git submodule (docs/design-common-library.md). -->
+    <IsPackable>false</IsPackable>
+    <!-- packages.lock.json in every project: CI caches NuGet packages by them, and HomePort's Docker restore uses them. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

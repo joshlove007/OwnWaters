@@ -7,4 +7,5 @@ OwnWaters is an independent project. It is not affiliated with or endorsed by Co
 Cloudron, Portainer, Arcane, Komodo, Organizr or any other tool it works with or was compared to, and it includes none
 of their source code, recipes, text or assets.
 
-The Sora and Inter typefaces used for outlined text in docs/branding are licensed under the SIL Open Font License 1.1.
+The Sora and Inter typefaces used for outlined text in docs/branding, and the Inter font file in
+src/OwnWaters.UI/wwwroot/fonts (licence next to it), are licensed under the SIL Open Font License 1.1.

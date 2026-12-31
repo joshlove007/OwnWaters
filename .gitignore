@@ -1,0 +1,16 @@
+# Build output and local state
+[Bb]in/
+[Oo]bj/
+artifacts/
+[Tt]est[Rr]esult*/
+*.binlog
+*.user
+*.suo
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.nupkg
+*.snupkg
+.DS_Store
+Thumbs.db

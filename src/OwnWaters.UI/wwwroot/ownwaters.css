@@ -1,0 +1,186 @@
+/* OwnWaters design tokens (docs/branding/tokens.md) for plain HTML pages, the same values as OwnWatersTheme.cs for the
+   MudBlazor admin pages, so both look like one product (keep them in step). Light by default, dark when the system asks
+   for it, or whatever the app's theme cookie says, written as data-theme="light" or "dark" on an element.
+   From HomePort's app.css, with HomePort-only tokens (the launcher's scroll shade and icon tiles) left out. */
+
+/* Inter (SIL OFL 1.1, fonts/LICENSE-Inter.txt), self-hosted: one variable file for every weight. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/InterVariable.woff2") format("woff2");
+}
+
+:root {
+  --ow-blue: #2563eb;
+  --ow-teal: #0d9488;
+  --ow-navy: #0f172a;
+  --ow-gradient: linear-gradient(135deg, var(--ow-blue), var(--ow-teal));
+  /* Buttons use a slightly deeper teal so white labels keep WCAG AA contrast (4.5:1) across the whole gradient. */
+  --ow-action-gradient: linear-gradient(135deg, var(--ow-blue), #0f766e);
+  --ow-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ow-font-mono: ui-monospace, "Cascadia Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --ow-heading-font: var(--ow-font);
+  /* Corners (docs/branding/tokens.md): cards, menus and dialogs 12px; inputs, buttons and menu items 8px. */
+  --ow-radius: 12px;
+
+  /* The header height: the admin app bar matches it (OwnWatersTheme.cs). */
+  --ow-header-height: 64px;
+
+  --ow-bg: #f6f8fb;
+  --ow-surface: #ffffff;
+  --ow-text: #0f172a;
+  --ow-muted: #475569;
+  --ow-border: #e2e8f0;
+  --ow-header-bg: #ffffff;
+  --ow-header-text: #0f172a;
+  --ow-header-border: #e2e8f0;
+  /* Hover, the selected tab (a brand-tinted pill) and keyboard focus, in menus and the launcher. The focus ring is the
+     primary colour; a field's outline (--ow-input-border) is 3:1 on the surface and the page. */
+  --ow-hover: rgba(15, 23, 42, .06);
+  --ow-selected-bg: rgba(37, 99, 235, .12);
+  --ow-selected-text: #1d4ed8;
+  --ow-focus: #1d4ed8;
+  --ow-input-border: #7b8794;
+  --ow-shadow: 0 12px 32px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .08);
+  /* Status colours (docs/development.md, "Status colours"): text on --ow-surface, --ow-bg or its own -bg is 4.5:1 or more. */
+  --ow-ok: #15803d;
+  --ow-ok-bg: #f0fdf4;
+  --ow-warn: #b45309;
+  --ow-warn-bg: #fffbeb;
+  --ow-error: #b91c1c;
+  --ow-error-bg: #fef2f2;
+  --ow-info: #1d4ed8;
+  --ow-info-bg: #eff6ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ow-bg: #0b1220;
+    --ow-surface: #111a2e;
+    --ow-text: #e2e8f0;
+    --ow-muted: #94a3b8;
+    --ow-border: #1e293b;
+    --ow-header-bg: #0b1220;
+    --ow-header-text: #e2e8f0;
+    --ow-header-border: #1e293b;
+    --ow-hover: rgba(226, 232, 240, .08);
+    --ow-selected-bg: rgba(96, 165, 250, .18);
+    --ow-selected-text: #bfdbfe;
+    --ow-focus: #60a5fa;
+    --ow-input-border: #64748b;
+    --ow-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
+    --ow-ok: #4ade80;
+    --ow-ok-bg: #0f2a1f;
+    --ow-warn: #fbbf24;
+    --ow-warn-bg: #2e2410;
+    --ow-error: #fca5a5;
+    --ow-error-bg: #3b1a20;
+    --ow-info: #93c5fd;
+    --ow-info-bg: #13254a;
+  }
+}
+
+/* A light/dark choice (the theme cookie) overrides the system setting. */
+[data-theme="light"] {
+  color-scheme: light;
+  --ow-bg: #f6f8fb;
+  --ow-surface: #ffffff;
+  --ow-text: #0f172a;
+  --ow-muted: #475569;
+  --ow-border: #e2e8f0;
+  --ow-header-bg: #ffffff;
+  --ow-header-text: #0f172a;
+  --ow-header-border: #e2e8f0;
+  --ow-hover: rgba(15, 23, 42, .06);
+  --ow-selected-bg: rgba(37, 99, 235, .12);
+  --ow-selected-text: #1d4ed8;
+  --ow-focus: #1d4ed8;
+  --ow-input-border: #7b8794;
+  --ow-shadow: 0 12px 32px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .08);
+  --ow-ok: #15803d;
+  --ow-ok-bg: #f0fdf4;
+  --ow-warn: #b45309;
+  --ow-warn-bg: #fffbeb;
+  --ow-error: #b91c1c;
+  --ow-error-bg: #fef2f2;
+  --ow-info: #1d4ed8;
+  --ow-info-bg: #eff6ff;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ow-bg: #0b1220;
+  --ow-surface: #111a2e;
+  --ow-text: #e2e8f0;
+  --ow-muted: #94a3b8;
+  --ow-border: #1e293b;
+  --ow-header-bg: #0b1220;
+  --ow-header-text: #e2e8f0;
+  --ow-header-border: #1e293b;
+  --ow-hover: rgba(226, 232, 240, .08);
+  --ow-selected-bg: rgba(96, 165, 250, .18);
+  --ow-selected-text: #bfdbfe;
+  --ow-focus: #60a5fa;
+  --ow-input-border: #64748b;
+  --ow-shadow: 0 12px 32px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
+  --ow-ok: #4ade80;
+  --ow-ok-bg: #0f2a1f;
+  --ow-warn: #fbbf24;
+  --ow-warn-bg: #2e2410;
+  --ow-error: #fca5a5;
+  --ow-error-bg: #3b1a20;
+  --ow-info: #93c5fd;
+  --ow-info-bg: #13254a;
+}
+
+/* Motion: short and decelerating, and only when the system doesn't ask for less. */
+:root {
+  --ow-ease: cubic-bezier(.2, 0, 0, 1);
+  --ow-motion-fast: 120ms;
+  --ow-motion-medium: 160ms;
+  --ow-motion-slow: 200ms;
+}
+
+/* The status vocabulary (StatusChip): Off, Needs setup, OK, Problem. One colour each from the shared status tokens,
+   which are 4.5:1 or more on the surface in both themes, and a dot so it never rests on colour alone. */
+.ow-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ow-status::before {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* MudBlazor's secondary text on admin pages, the muted token anywhere else. */
+.ow-status-off {
+  color: var(--mud-palette-text-secondary, var(--ow-muted));
+}
+
+.ow-status-setup {
+  color: var(--ow-warn);
+}
+
+.ow-status-ok {
+  color: var(--ow-ok);
+}
+
+.ow-status-problem {
+  color: var(--ow-error);
+}
+
+.ow-status-detail {
+  color: var(--mud-palette-text-secondary, var(--ow-muted));
+  font-weight: 400;
+}

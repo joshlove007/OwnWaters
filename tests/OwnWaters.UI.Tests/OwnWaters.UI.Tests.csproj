@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OwnWaters.UI.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tokens file itself, so a test can check it agrees with the MudBlazor theme. -->
+    <None Include="..\..\src\OwnWaters.UI\wwwroot\ownwaters.css" Link="wwwroot\ownwaters.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OwnWaters.UI\OwnWaters.UI.csproj" />
+  </ItemGroup>
+
+</Project>
