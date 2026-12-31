@@ -13,7 +13,7 @@ Every app has one install-wide setting, shown to Admins only:
 
 | Choice | Meaning |
 |---|---|
-| **Off** | Never asks after sign-in, except where the Dock's frame guard below requires it. |
+| **Off** | Never asks after sign-in, except docked, where Dock §12.2 applies (see Docked). |
 | **Once per sign-in** | Asks the first time someone makes a sensitive change, then not again until they sign in again. |
 | **After N hours idle** (default, N = 8) | Asks again when the person has made no request of their own for N hours. N is a whole number from 1 to 24. |
 
@@ -49,10 +49,13 @@ From strongest to weakest: **After N hours idle** with a smaller N, then a large
 - An inline dialog over the current page asks for the authenticator code or a passkey tap. There is no redirect to a
   sign-in page, and the action carries on as soon as the confirm succeeds. A cancel leaves the page as it was.
 - Recovery codes work in the dialog for people who have no other factor at hand.
-- An account with no second factor confirms with its current password. Apps that require a second factor for the
+- A local account with no second factor confirms with its current password. Apps that require a second factor for the
   action keep requiring it.
-- An account whose second factor lives in SHIP (signed in to HomePort or Rigging with SHIP) gets a small SHIP window,
-  described next.
+- Every account signed in to the app through SHIP confirms with a small SHIP window, described next, whether or not it
+  has a second factor. It has no local password to use.
+- An account signed in through another provider (for example Microsoft Entra) confirms with a fresh sign-in at that
+  provider, the same way: a code flow from the app's server with `prompt=login` or `max_age=0`, checked on `sub` and
+  `auth_time`. If the provider can't do that, the action is refused, never skipped.
 
 ### The SHIP window
 
