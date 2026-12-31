@@ -1,6 +1,6 @@
 # Cross-app contract registry
 
-Updated 2026-12-29. Each contract is written in its owner's repo; this page is the index. The Dock protocol lives in
+Updated 2026-12-30. Each contract is written in its owner's repo; this page is the index. The Dock protocol lives in
 [OwnWaters-Dock](https://github.com/joshlove007/OwnWaters-Dock).
 
 Status: **Live** (shipped and in use), **Merged** (agreed and in a repo, being built or adopted), **Draft** (a PR or a
@@ -19,8 +19,8 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 | C7 | **Rigging v1 "Wire this app"** (three-phase plan, HomePort steps, Unwire, step-aside conditions) | Rigging | 1 | Rigging `docs/design-v1.md` ([Rigging #38](https://github.com/joshlove007/Rigging/pull/38)) | HomePort | Draft, merging after review |
 | C8 | **Rigging sign-in** (Entra now, SHIP later, optional LDAP, local break-glass admin) | Rigging | 1 | Rigging `docs/design-signin.md` | SHIP (consumes C10) | Merged; being built |
 | C9 | **SHIP integration contract** (public paths, health, metrics, docking) | SHIP | contract v2 | SHIP `docs/integration-contract.md` | HomePort | Live |
-| C10 | **Suite sign-in profile and vectors** (claims, `acr`/`amr`, `prompt=none` errors and renewal) | SHIP; moves to this repo with history (SHIP leaves a link) | 1.1 | SHIP `docs/suite/sign-in-profile.md`, `docs/suite/sign-in-vectors.json` | Rigging (pins a version); HomePort (before "Sign in with SHIP") | Merged |
-| C11 | **SHIP OIDC provider** (`sub` = directory object id, groups filtered per client, `ship_pwd_expires_at`, `ship_recovery_ready`, `ship_mfa_enrolled`, back-channel logout) | SHIP | plan | Not published yet; SHIP writes it into its docs as it builds | HomePort, Rigging, third-party apps | Plan; core in progress |
+| C10 | **Suite sign-in profile and vectors** (claims, `acr`/`amr`, `prompt=none` errors and renewal) | SHIP; moves to this repo with history (SHIP leaves a link) | 1.1 merged; **1.2** draft (`amr` must include `mfa` for SHIP-provided 2FA, filtered groups) | SHIP `docs/suite/sign-in-profile.md`, `docs/suite/sign-in-vectors.json`; 1.2 in [SHIP #395](https://github.com/joshlove007/SHIP/pull/395) | Rigging (pins a version); HomePort (before "Sign in with SHIP") | 1.1 Merged; 1.2 Draft |
+| C11 | **SHIP OIDC provider** (`sub` = directory object id, groups filtered per client, `ship_pwd_expires_at`, `ship_recovery_ready`, `ship_mfa_enrolled`, back-channel logout) | SHIP | plan; amended for C10 1.2 | Amendment in [SHIP #395](https://github.com/joshlove007/SHIP/pull/395); full doc written as SHIP builds | HomePort, Rigging, third-party apps | Plan; core in progress |
 | C12 | **SHIP Dock surfaces and status** (`account.profile`, `account.security`, `admin.user`; status reads) | SHIP, inside C1 | Dock 1.1.0 §8.3, §8.4 | C1 | HomePort | HomePort side merged; SHIP side after SHIP 1.2 |
 | C13 | **Plan approval tokens** (RFC 9396 `authorization_details` bound to a plan hash) | SHIP | plan | Not published yet | Rigging, HomePort | Plan; opt-in, after suite v1 |
 | C14 | **Sign-in client registration by plan** (sealed secret or `private_key_jwt`) | SHIP | plan | Not published yet | Rigging | Plan; after suite v1 (until then a SHIP admin registers clients by hand) |
@@ -33,6 +33,7 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 | C21 | **Container manager reading path** (Rigging reads Docker itself; the manager only as a delegated adapter; HomePort reads Rigging, never the manager) | Suite (rule) | n/a | [ownership.md](ownership.md) | Rigging, HomePort | Decided |
 | C22 | **Portal mode** (`portal.mode`: full or front door), set at first run or through the setup API | HomePort | plan | HomePort docs, when built | Rigging bootstrap | Plan |
 | C23 | **Trusted Rigging writes** (apply without approval) | HomePort | v1; [HomePort #254](https://github.com/joshlove007/HomePort/pull/254) | HomePort `docs/admin-api.md#apply-without-approval` | Rigging service token | Merged (d63fc78); suite sign-off given 2026-12-29; image published, not yet deployed when reported |
+| C24 | **SHIP directory feed** (read-only users and groups keyed by objectGUID, opaque change cursor, tombstones, full-resync signal, same per-client group filter as C11). Auth: the consumer's own confidential SHIP OIDC client, `client_credentials`, scope `ship.directory.read`, off by default and enabled per client in SHIP's UI | SHIP | 1 | SHIP `docs/directory-feed.md` ([SHIP #397](https://github.com/joshlove007/SHIP/pull/397)) | HomePort ("users and groups from SHIP" mode) | Draft; signed off at suite level |
 
 ### C23: trusted Rigging writes
 
