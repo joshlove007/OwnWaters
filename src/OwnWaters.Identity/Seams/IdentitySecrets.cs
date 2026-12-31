@@ -71,10 +71,13 @@ public static partial class IdentitySecrets
     /// <summary>
     /// <see cref="IIdentitySecretStore.ResolveAsync"/> for an app's adapter: a <see cref="FileReferencePrefix"/> value
     /// reads that file (trailing whitespace trimmed), anything else reads the stored secret <paramref name="name"/>. The
-    /// file must be under one of <paramref name="rules"/>' roots, on its full path and on its real target after links
-    /// are followed, and not under a refused folder; <c>..</c>, UNC and device paths are refused. Nothing about a refused
-    /// path is looked up on disk, and a refused, missing or unreadable file all give null and the same warning, so the
-    /// setting can't be used to probe for files. The value is never logged.
+    /// file must be under one of <paramref name="rules"/>' roots and not under a refused folder. <c>..</c>, UNC, device
+    /// and <c>name:stream</c> paths and control characters are refused by the text alone. Inside the root the path is
+    /// walked one step at a time, and a link that leads out is refused without touching what it points at, even if it
+    /// would come back. Only a regular file of 1 to 64 KB is read, at most 64 KB plus one byte from the open file and
+    /// with a timeout, and blank text is refused. A refused, missing, unreadable or empty file all give null and the
+    /// same warning, so the setting can't be used to probe for files. The value is never logged, and the path only with
+    /// control characters escaped.
     /// </summary>
     public static async Task<string?> ResolveAsync(IIdentitySecretStore store, string name, string? settingValue, SecretFileRules rules, ILogger logger, string appName, CancellationToken cancellationToken = default)
     {
@@ -87,100 +90,29 @@ public static partial class IdentitySecrets
         }
 
         var path = settingValue[FileReferencePrefix.Length..];
-        var file = SecretFile(path, rules);
-        if (file is not null)
+        try
         {
-            try
+            if (SecretFile(path, rules) is { } file && await SecretPaths.ReadAsync(file, cancellationToken) is { } text)
             {
-                var info = new FileInfo(file);
-                if (info.Exists && info.Length <= MaxSecretFileBytes)
-                {
-                    return (await File.ReadAllTextAsync(file, cancellationToken)).TrimEnd();
-                }
-            }
-            catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
-            {
-                // For example a Docker secret only root may read: the same answer as a missing file.
+                return text;
             }
         }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+        {
+            // For example a Docker secret only root may read: the same answer as a missing file.
+        }
 
-        LogSecretFileRefused(logger, name, path, appName);
+        LogSecretFileRefused(logger, name, SecretPaths.ForLog(path), appName);
         return null;
     }
 
-    /// <summary>A secret file is small; anything bigger isn't one.</summary>
-    private const long MaxSecretFileBytes = 64 * 1024;
-
-    private const int MaxLinks = 32;
-
-
     /// <summary>The real path to read, or null when the rules refuse it. Touches the disk only once the full path passes.</summary>
-    internal static string? SecretFile(string path, SecretFileRules rules)
-    {
+    internal static string? SecretFile(string path, SecretFileRules rules) =>
         // Without a data folder nothing is read: it couldn't be refused.
-        if (!SecretFileRules.Acceptable(path) || !SecretFileRules.Acceptable(rules.DataFolder))
-        {
-            return null;
-        }
+        SecretPaths.FullPath(path) is { } full && SecretFileRules.Acceptable(rules.DataFolder)
+            ? SecretPaths.Find(full, rules.UsableRoots(), rules.RefusedFolders())
+            : null;
 
-        var full = Path.GetFullPath(path);
-        var roots = rules.UsableRoots();
-        var refused = rules.RefusedFolders();
-        if (!Allowed(full, roots, refused))
-        {
-            return null;
-        }
-
-        // Docker and Kubernetes secrets can be links inside the folder: check where they really lead.
-        try
-        {
-            var real = RealPath(full, 0);
-            var realRoots = roots.Select(root => RealPath(root, 0)).OfType<string>().ToList();
-            var realRefused = refused.Concat(refused.Select(folder => RealPath(folder, 0)).OfType<string>()).ToList();
-            return real is not null && Allowed(real, realRoots, realRefused) ? real : null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
-    private static bool Allowed(string path, List<string> roots, List<string> refused) =>
-        roots.Exists(root => SecretFileRules.Under(path, root)) && !refused.Exists(folder => SecretFileRules.Under(path, folder) || string.Equals(path, folder, StringComparison.Ordinal));
-
-    // The path with every link along it followed, or null when there are too many.
-    private static string? RealPath(string full, int depth)
-    {
-        if (depth > MaxLinks)
-        {
-            return null;
-        }
-
-        var root = Path.GetPathRoot(full) ?? string.Empty;
-        var current = root;
-        foreach (var part in full[root.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
-        {
-            var next = Path.Combine(current, part);
-            var info = new FileInfo(next);
-            if (info.LinkTarget is null)
-            {
-                current = next;
-                continue;
-            }
-
-            var target = info.ResolveLinkTarget(returnFinalTarget: true);
-            var resolved = target is null ? null : RealPath(Path.GetFullPath(target.FullName), depth + 1);
-            if (resolved is null)
-            {
-                return null;
-            }
-
-            current = resolved;
-        }
-
-        return current;
-    }
-
-    [LoggerMessage(EventId = 106, Level = LogLevel.Warning, Message = "Secret {Name} points at {Path}, which {App} won't read: it must be an existing, readable file under the secret folders the operator set")]
+    [LoggerMessage(EventId = 106, Level = LogLevel.Warning, Message = "Secret {Name} points at {Path}, which {App} won't read: it must be an existing, readable, non-empty regular file under the secret folders the operator set")]
     private static partial void LogSecretFileRefused(ILogger logger, string name, string path, string app);
 }

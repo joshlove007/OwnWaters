@@ -687,4 +687,112 @@ public sealed class SeamTests
             Assert.Contains("relative", error.Message, StringComparison.Ordinal);
         }
     }
+
+    [Fact]
+    public async Task A_link_that_leaves_the_root_is_refused_even_if_it_comes_back()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+        var back = Path.Combine(folders.Outside, "back");
+        var hop = Path.Combine(folders.Root, "hop");
+        var round = Path.Combine(folders.Root, "round");
+        var near = Path.Combine(folders.Root, "near");
+        try
+        {
+            // Out to a link outside that points back in.
+            File.CreateSymbolicLink(back, Path.Combine(folders.Root, "client"));
+            File.CreateSymbolicLink(hop, back);
+            // Relative, up out of the root and down into it again.
+            File.CreateSymbolicLink(round, Path.Combine("..", Path.GetFileName(folders.Root), "client"));
+            File.CreateSymbolicLink(near, "client");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("This machine can't create links.");
+        }
+
+        Assert.Null(await store.ResolveAsync("s", "file:" + hop, Cancel));
+        Assert.Null(await store.ResolveAsync("s", "file:" + round, Cancel));
+        Assert.Equal("from-file", await store.ResolveAsync("s", "file:" + near, Cancel));
+    }
+
+    [Fact]
+    public async Task Only_a_small_non_empty_regular_file_is_read()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+        File.WriteAllText(Path.Combine(folders.Root, "empty"), "");
+        File.WriteAllText(Path.Combine(folders.Root, "blank"), "  \n\t\n");
+        File.WriteAllText(Path.Combine(folders.Root, "largest"), new string('a', 64 * 1024));
+        File.WriteAllText(Path.Combine(folders.Root, "large"), new string('a', (64 * 1024) + 1));
+        Directory.CreateDirectory(Path.Combine(folders.Root, "folder"));
+
+        foreach (var name in new[] { "empty", "blank", "large", "folder" })
+        {
+            Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, name), Cancel));
+        }
+
+        Assert.Equal(4, store.Logger.Entries.Count);
+        Assert.Equal(64 * 1024, (await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "largest"), Cancel))!.Length);
+    }
+
+    [Fact]
+    public async Task A_named_pipe_is_never_opened()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Skip("Named pipes in a folder are a Linux test.");
+        }
+
+        using var folders = new SecretFolders();
+        var fifo = Path.Combine(folders.Root, "pipe");
+        using (var mkfifo = System.Diagnostics.Process.Start("mkfifo", fifo))
+        {
+            await mkfifo.WaitForExitAsync(Cancel);
+        }
+
+        var store = new MemorySecrets { Rules = folders.Rules };
+        var read = store.ResolveAsync("s", "file:" + fifo, Cancel);
+        Assert.Same(read, await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(10), Cancel)));
+        Assert.Null(await read);
+    }
+
+    [Fact]
+    public void The_default_root_is_skipped_quietly_where_it_does_not_apply()
+    {
+        var rules = new SecretFileRules { DataFolder = Path.GetFullPath(DataFolder) };
+
+        Assert.Empty(rules.Check());
+    }
+
+    [Fact]
+    public async Task A_path_is_logged_safely()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+
+        Assert.Null(await store.ResolveAsync("s", "file:" + folders.Root + "/x\nwarn: forged line\r", Cancel));
+
+        var message = Assert.Single(store.Logger.Entries).Message;
+        Assert.DoesNotContain('\n', message);
+        Assert.DoesNotContain('\r', message);
+        Assert.Contains(@"\u000a", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_windows_stream_name_is_refused()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Alternate data streams are a Windows test.");
+        }
+
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+
+        Assert.Null(SecretPaths.FullPath(Path.Combine(folders.Root, "client:alt")));
+        Assert.Null(SecretPaths.FullPath(@"C:relative"));
+        Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client:alt"), Cancel));
+        Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(folders.Root, "client::$DATA"), Cancel));
+    }
 }

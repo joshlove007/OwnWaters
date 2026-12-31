@@ -290,7 +290,8 @@ every test of the library alone would still pass.
   secret may point at a file (`file:/run/secrets/...`), read through `IIdentitySecretStore.ResolveAsync`;
   `IdentitySecrets.ResolveAsync` implements it for an app's adapter. Only files under the folders the operator names
   in configuration or the environment (`SecretFileRules.Roots`, `/run/secrets` by default) are read, checked on the
-  full path and again on the real target after links are followed. `..`, UNC and device paths, the folders in
+  full path and then walked one step at a time, a link followed only while it stays inside the root. Only a regular,
+  non-empty file of at most 64 KB is read. `..`, UNC, device and `name:stream` paths, the folders in
   `SecretFileRules.Refused` and the app's data folder are refused; the data folder is a required argument of
   `AddOwnWatersIdentity` and is refused whatever else is set. Nothing about a refused path is looked up on disk, and a
   refused file gives the same answer as a missing one. A bad root (a filesystem root, one that contains the data
