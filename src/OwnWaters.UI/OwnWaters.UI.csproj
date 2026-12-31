@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The shared look of the OwnWaters apps: the design tokens (docs/branding/tokens.md) as CSS and as a MudBlazor
+       theme, the four status words, and the small pieces every app's pages use. Static files are served from
+       _content/OwnWaters.UI/. -->
+  <PropertyGroup>
+    <RootNamespace>OwnWaters.UI</RootNamespace>
+    <PackageId>OwnWaters.UI</PackageId>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Server-rendered Blazor in both apps, so the whole ASP.NET Core framework (HttpContext for the theme cookie). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="OwnWaters.UI.Tests" />
+  </ItemGroup>
+
+</Project>
