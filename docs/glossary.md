@@ -13,8 +13,8 @@ and D4). Each app's UI rules link here. When an app needs a new word for a share
 | **Rigged** (state): "Rigged", "Not rigged" | Wired | |
 | HomePort's tab editor button: **Rig it with Rigging** | Wire it with Rigging | |
 
-Rigging keeps the `/rig` route and redirects `/wire` to it. Contract C7 ("Rigging v1") keeps its name; its docs use
-"rig" and "unrig" when they're next edited.
+Rigging keeps the `/rig` route and redirects `/wire` to it. Contract C7's title becomes "Rig this app" in the registry
+(changed with this glossary) and in Rigging's docs when they're next edited.
 
 ## Apps and tabs
 
@@ -34,9 +34,10 @@ The five ways an app can be reached. Every app shows these names; HomePort's int
 | **No sign-in at home, sign-in from outside** | `Lan` | Home network skips sign-in; everyone else signs in |
 | **Only from home, no sign-in** | `LanOnly` | Only the home network gets in, without sign-in; everyone else is refused |
 | **Sign-in only on some paths** | `Paths` | Chosen paths need sign-in, the rest are open |
-| **Anyone on the internet, no sign-in** | `Open` | No sign-in at all; HomePort only routes it |
+| **Anyone on the internet, no sign-in** | `Open` | No sign-in for the app as a whole; HomePort routes it, and only path rules can still ask for sign-in |
 
-Fields that set them:
+Fields that set them, on HomePort's gate items and Rigging's rig form. HomePort's tab editor keeps its own
+**Address** field, which is the tab's URL, not an access setting.
 
 | Use | Not |
 | --- | --- |
@@ -53,9 +54,13 @@ meaning never depends on colour alone. A page may add a detail after a dot ("OK 
 | Word | Colour | Use it for |
 | --- | --- | --- |
 | **Off** | Grey | Turned off on purpose |
-| **Needs setup** | Amber | Not configured yet, or something may fix itself (an agent that went offline) |
+| **Needs setup** | Amber | On, but something it needs isn't configured yet |
 | **OK** | Green | Working |
 | **Problem** | Red | Broken and needs a person |
+
+A state that may fix itself, such as an agent that dropped its connection, uses the amber colour with its own exact
+label (for example "Reconnecting"), never "Needs setup", because nothing needs configuring. A state nobody knows yet
+shows a dash, never a fifth word such as "Unknown".
 
 Container states are their own documented set, shown only for containers: **Running**, **Stopped**, **Restarting**.
 
