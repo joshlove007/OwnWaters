@@ -13,51 +13,97 @@ Every app has one install-wide setting, shown to Admins only:
 
 | Choice | Meaning |
 |---|---|
-| **Off** | Never asks. Sensitive changes go through for anyone who is signed in with the right level. |
+| **Off** | Never asks after sign-in, except where the Dock's frame guard below requires it. |
 | **Once per sign-in** | Asks the first time someone makes a sensitive change, then not again until they sign in again. |
-| **Every N hours** (default, N = 8) | Asks again once N hours have passed since the last confirm. Activity slides the window. |
+| **After N hours idle** (default, N = 8) | Asks again when the person has made no request of their own for N hours. N is a whole number from 1 to 24. |
 
 - One setting covers every gate in the app, including ones that used to ask every time.
-- The window never outlives the sign-in session. Signing out, or the session ending, starts over.
+- "Idle" counts only requests the person made: page loads, clicks and saves. Background polls, live updates, health
+  checks and an open tab refreshing itself don't count.
+- The window never outlives the sign-in session, which keeps its own absolute limit. Signing out, or the session
+  ending, starts over.
 - A bulk action or a multi-step flow asks at most once, at its start.
-- New installs default to **Every 8 hours**. An upgrade keeps the person's choice where an app already had a similar one,
+- New installs default to **After 8 hours idle**. An upgrade maps an app's existing similar choice where it has one,
   and otherwise starts at the default.
+
+### Stronger and weaker
+
+From strongest to weakest: **After N hours idle** with a smaller N, then a larger N, then **Once per sign-in**, then
+**Off**.
+
+- Changing the setting to a weaker choice asks once at that moment, even when the current setting wouldn't ask, and
+  the change is audited with who made it.
+- Only a person in a signed-in session can weaken it. API and service tokens can't change it.
+- An import or a backup restore never weakens it: the app keeps the stronger of its current setting and the restored
+  one, and says so.
+
+## Who it applies to
+
+- The setting governs people's signed-in sessions in the app's own pages, and the confirm that HomePort's admin API
+  accepts in a request body from such a session.
+- API and service tokens don't confirm. What they can do is set by their scopes and the owner's opt-ins (for example
+  C23), not by this setting.
 
 ## When it asks
 
 - An inline dialog over the current page asks for the authenticator code or a passkey tap. There is no redirect to a
   sign-in page, and the action carries on as soon as the confirm succeeds. A cancel leaves the page as it was.
 - Recovery codes work in the dialog for people who have no other factor at hand.
-- An account whose second factor lives in SHIP (signed in to HomePort or Rigging with SHIP) gets a small SHIP window
-  instead. It's an OIDC request with `max_age=0`, the result goes back to the page that opened it, and the action
-  resumes. If the browser blocks the window, the dialog offers a button that opens it.
-- Docked, the dialog runs inside the frame. The Dock's framed step-up flow (C1) is used only while the setting is on.
-  An app set to Off never starts it.
+- An account with no second factor confirms with its current password. Apps that require a second factor for the
+  action keep requiring it.
+- An account whose second factor lives in SHIP (signed in to HomePort or Rigging with SHIP) gets a small SHIP window,
+  described next.
+
+### The SHIP window
+
+The window must work even where `window.opener` is cut off by Cross-Origin-Opener-Policy, and from a docked frame on
+another site, so the result never travels through the browser:
+
+1. The app's server starts an OIDC authorization code flow with PKCE, `prompt=login` or `max_age=0`, and a `state` and
+   `nonce` that belong to this one confirm only.
+2. The window opens SHIP at the top level. SHIP's own pages keep their COOP, CSP and framing rules; SHIP never posts
+   messages to other origins.
+3. SHIP returns to the app's own `redirect_uri`. The app's server redeems the code and completes the confirm only when
+   `sub` is the signed-in account's own SHIP identity and `auth_time` is later than the start of this confirm.
+4. The callback page shows "Done, you can close this window". It may post a bare "check now" to the page that opened
+   it, with no data, checking the target origin; the page checks `origin` and `source` on anything it receives. The
+   page also polls its own server and offers a **Check again** button, so nothing depends on that message.
+5. If the browser blocks the window, the dialog offers a button that opens it.
+
+## Docked
+
+- The dialog runs inside the frame.
+- The Dock's frame guard stays in every mode. When the browser can't prove the frame is visible, a framed sensitive
+  submit still needs a confirm (Dock 1.x §12.2). That's a clickjacking protection, not a time limit.
+- Everywhere else, Dock 1.x §12.2 still requires step-up for framed sensitive submits. Until the Dock spec says
+  otherwise, docked sensitive changes follow §12.2 as written. A Dock revision, so that the app's setting governs framed
+  submits when visibility is proven, is proposed separately as a C1 change.
 
 ## What stays, whatever the setting
 
-These guardrails don't bring prompts back in normal use:
-
-1. Changing the setting to Off, or to a weaker choice, asks once at that moment, and the change is audited with who
-   made it.
-2. The second factor at sign-in is not affected. Off only removes the second ask after sign-in.
+1. Weakening the setting asks once and is audited (see above).
+2. The second factor at sign-in is not affected. Off only removes the later asks.
 3. The audit log records every sensitive change in every mode.
 4. Another app's OIDC request to SHIP with `max_age` or `prompt=login` still forces a fresh SHIP sign-in. That is the
    other app's choice, under its own setting.
+5. The Dock's frame guard (see Docked).
 
 ## Contracts
 
 - **C10 (sign-in profile):** no change. `auth_time`, `max_age` and `prompt=login` keep their meaning.
-- **C1 (Dock):** no wire change. The framed step-up flow is simply not started when the app's setting is Off.
+- **C1 (Dock):** no change by this page. Framed sensitive submits follow §12.2. A proposed revision would let the app's
+  setting govern them when the frame is proven visible.
 - **C23 (trusted Rigging writes):** where C23 says a change passes HomePort's "confirming it's them" check, that check
-  follows this setting.
+  follows this setting for people's sessions. Tokens follow their scopes.
 - **C27 (shared library):** the gate, the dialog and the setting move into the library with the "confirming it's you"
-  release (lib-v0.3.0 and lib-v0.4.0), so every app gets one implementation.
+  releases (lib-v0.3.0 and lib-v0.4.0), so every app ends up with one implementation. Until then, each app keeps its
+  gate behind one small interface the library can replace.
 
 ## Wording
 
 Use these words in every app: the setting name above, the three choices, and in the dialog:
 
 - Title: **Confirm it's you**
-- Text: **Enter the code from your authenticator app, or use your passkey.**
+- Text: **Enter the code from your authenticator app, or use your passkey.** For an account without a second factor:
+  **Enter your password.**
 - Buttons: **Confirm** and **Cancel**
