@@ -42,6 +42,7 @@ only what the sign-in pages need. Section 3 says how that surface is kept in che
 | Ending access at once | `AccessGeneration` from `HomePort.Data`: the EF interceptor on `User` and `Session`, the `AccessChanged` call for `ExecuteUpdate` and `ExecuteDelete`, and the stamp in the settings table that the command line bumps. See "Ending access" in section 3 |
 | Local account | The Local account from the SHIP work: `Users.IsLocalAccount`, its own sign-in at `/signin/local`, its alerts and its command line. Off unless the app offers it |
 | Revoked identities | Rigging's `RevokedIdentities`: someone who was unlinked can't link again just by signing in. Off by default; HomePort decides separately whether to turn it on |
+| From Rigging, as options off for HomePort | The authorization deadline for external accounts, first-enrollment approval with its pending state and enrollment code, and the "chose own display name" flag (section 5, decisions 2, 3 and 6) |
 | Sign-in and account texts | The sign-in, two-factor, recovery, account and admin texts from HomePort's `UiText`, in English and French. See "Texts and languages" in section 3 |
 | Confirm it's you | `StepUp`, `StepUpAdmin`, including the new-tab flow planned in HomePort #299 (still open) |
 | Recovery | `PasswordRecovery`, `PasswordExpiry`, `AccountTokens`, password reset and confirm-registration flows |
@@ -377,32 +378,63 @@ accident, and an old release can't either.**
    `RevokedIdentities` sets, and `AdminSessions` (replaced by the library's sessions), are removed from `RiggingDb`, so
    a forgotten use is a compile error. The switch step and the rollback command reach those tables only through SQL.
    Moved:
-   - the per-call token check in `Api/ApiTokens.cs` (creator disabled, below Admin, or not authorized any more);
+   - the per-call token check in `Api/ApiTokens.cs` and `Data/ApiToken.cs` (creator disabled, below Admin, or not
+     authorized any more, with the deadline rule from decision 2);
    - expiry warnings (`RiggingExpirySource`) and pairing codes (`CreatedByAdminId`);
+   - alert recipients in `Alerts/AlertChannels.cs` and `Alerts/AlertSender.cs`, by user id and by user name, keeping
+     the tier-0 check that a recipient is still active and not disabled; `Components/Pages/SettingsAlerts.razor`
+     picks recipients, and the admin ids stored in alert settings stay valid because ids are kept;
+   - the actor's name at pairing in `Agents/Hosts.cs`, and the setup check in `Mcp/SetupChecks.cs`;
+   - the profile name and picture in `Components/Pages/SignInOverview.razor` and `Components/Layout/MainLayout.razor`;
    - `Data/EntraSubjects.cs` at startup, `AuthorizationRenewal` and `AdminCli`;
    - all of Rigging's own sign-in code, which the library replaces.
 
+   API tokens themselves don't change: ids, prefixes, hashes, scopes, networks and expiry stay in the same rows, so
+   existing API and MCP clients keep working. A token made after the switch by an admin who existed before keeps
+   working after a rollback (same id). One made by a user created after the switch fails closed in the old release,
+   and the rollback revokes it and says so in its audit entry.
+
    Disabling, removing or lowering a user still revokes their API tokens, as `AdminCli`, `AuthorizationRenewal` and
    `EntraSubjects` do today, through the library's hook for those moments. A test greps Rigging's source, raw SQL
-   included, and fails if anything still names `Admins`, `AdminLinks` or `RevokedIdentities` outside the switch step
-   and the rollback command.
-3. **The switch step, in one transaction.** At startup, when `Admins` exists and `Admins_frozen` doesn't, Rigging:
+   included, and fails if anything still names `Admins`, `AdminLinks`, `AdminSessions` or `RevokedIdentities` outside
+   the switch step, the rollback command and `Data/Migrations/` (old migrations stay byte for byte as they are).
+3. **The switch step, in one transaction.** At startup Rigging opens a write transaction with `BEGIN IMMEDIATE` and
+   only then checks that `Admins` exists and `Admins_frozen` doesn't. The admin CLI and the web host can start at the
+   same moment, and checking inside the write lock means only one of them copies. Then it:
    1. runs Rigging's own `EntraSubjects.FinishAsync` on the old tables, exactly as at every start today: it merges
       duplicate links written in different spellings, keeps the strongest revocation per identity, drops a revocation
       that a later `admin link` replaced, and disables any admin left with no link (revoking their sessions and
       tokens). After that the links and revocations are copied as they are, with no rule of our own;
    2. checks that the copy can't fail, and if it can, stops with a report and writes nothing: two user names
-      that differ only in case (Rigging's index is case-sensitive, `Users.Username` is `NOCASE`), or a link whose
-      provider has no library provider id;
+      that differ only in case (Rigging's index is case-sensitive, `Users.Username` is `NOCASE`), a link whose
+      provider has no library provider id, or any admin's two-factor secret that can't be decrypted (a lost or
+      wrong key ring). Nobody is ever copied without their two-factor;
    3. copies each admin into `Users` **with the same `Id`**, and each link into `ExternalLogins` with the same user
       id, so `ApiTokens` rows keep their owners;
-   4. revokes every `AdminSessions` row (everyone signs in again, question 4);
+   4. revokes every `AdminSessions` row (everyone signs in again, decision 4);
    5. renames `Admins`, `AdminLinks` and `RevokedIdentities` to `Admins_frozen`, `AdminLinks_frozen` and
       `RevokedIdentities_frozen`;
    6. writes a switch report to the audit log.
 
-   SQLite runs table changes inside transactions too, so a crash halfway leaves nothing behind, and the next start
-   redoes the step from the beginning. It runs in code, not SQL, because it needs Rigging's Data Protection keys.
+   SQLite runs table changes inside transactions too, so a crash halfway leaves nothing behind in the database, and
+   the next start redoes the step from the beginning. Two things live outside the transaction: two-factor secrets
+   (if the secret store isn't in the same database) and copied profile pictures. Both are written under names made
+   only from the user id (`users.<id>.totpSecret`, one fixed picture file name per id), so a redo overwrites instead
+   of adding, and the rollback deletes them. The step runs in code, not SQL, because it needs Rigging's Data
+   Protection keys.
+
+   **When the pre-check refuses.** The library-tables migration has already committed, but nothing was renamed or
+   copied, so Rigging stops with the report and the admin has two ways out:
+   - run the old image again, which still works because its tables are untouched and the new tables have no foreign
+     keys into them, fix the clash there (rename a user, re-link or remove a link) and upgrade again; or
+   - run `rigging identity rename <old> <new>` from the new image, which, like rollback, works without starting the
+     web host, then start again.
+
+   A two-factor secret that can't be decrypted means the key ring is wrong: restore the right key folder and start
+   again, or reset that admin's two-factor with the old image.
+
+   **The local emergency admin works from the first start** on the new code, with the `LocalNetworks` rule, so a
+   provider that's down during the upgrade can't lock everyone out.
 4. **The fields map like this:**
 
    | Rigging | Library | How |
@@ -418,10 +450,10 @@ accident, and an old release can't either.**
    | `LastTotpStep` | `TotpLastStep` | copied, so a used code can't be replayed |
    | `CredentialStamp` | `SecurityStamp` | copied |
    | `Picture` (a file name in `<data>/avatars`) | `Image` | the file is copied into the library's picture folder, checked again with `ImageCheck`, and `Image` set to its path; a file that fails the check is left out and the person gets initials, noted in the report |
-   | `Status = pending` | `Disabled = true` | a pending admin is copied disabled, never active, and listed in the report; Rigging's `admin approve` (a Rigging-only command, question 3) enables them |
-   | `EnrollmentCodeHash`, `EnrollmentCodeExpiresAt` | not copied | the codes are short-lived; `admin approve` issues a new one after the switch |
-   | `AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt` | depends on question 2 | if Rigging's freshness rules come into the library, they map one to one; if not, every external admin must sign in again before acting, so nothing is authorized longer than before |
-   | `DisplayNameChosen` | question 6 | |
+   | `Status = pending` | the library's pending-approval state | copied as pending, never active, and listed in the report; an Admin approves them with one click on the Users page (decision 3); rollback restores them as pending |
+   | `EnrollmentCodeHash`, `EnrollmentCodeExpiresAt` | the library's enrollment code | copied as they are, for the first authenticator setup; expired codes stay expired |
+   | `AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt` | the library's authorization deadline (decision 2) | one to one, and written back one to one at rollback |
+   | `DisplayNameChosen` | the library's "chose own display name" flag (decision 6) | one to one, both ways |
    | `AdminLinks.Provider` | `ExternalLogins.Provider` | mapped to the library's provider id for the same provider; one with no match stops the switch (step 3.2) |
    | `AdminLinks` issuer and subject | `ExternalLogins` | copied, same user id |
    | `AdminLinks.Grant` | not needed after step 3.1 | `EntraSubjects.FinishAsync` has already applied what the grant decides |
@@ -449,9 +481,18 @@ accident, and an old release can't either.**
      the admin is disabled as well: disable wins, and the new secret is in place for when they're re-enabled;
    - recovery codes: the remaining ones written back as they are, so used codes stay used;
    - `TotpLastStep` written back, so a code used just before the rollback can't be used again;
-   - a link removed: removed from `AdminLinks`; a link added is not copied back;
+   - a link removed: removed from `AdminLinks`, and that admin is **disabled**. In the old release an admin with no
+     link counts as local, so their token would skip the deadline and pass from `LocalNetworks`; disabling closes
+     that. A link added is not copied back;
+   - the deadline fields (`AuthorizedUntil`, `DeauthorizedAt`, `GraceUsedAt`): written back one to one, so the old
+     release judges external admins on current deadlines;
+   - pending admins: restored as pending;
    - revoked identities: written back to `RevokedIdentities` with their kind, deprovisioned or provider sign-out;
    - an admin created after the switch: not copied back, so they have no access in the old release.
+
+   **Data Protection.** The command builds Data Protection through the same setup method as the web host (application
+   name, key folder, key protection), so the secrets it writes back are readable by the old release. A test writes a
+   secret with the command and reads it with the host.
 
    Then, for API tokens and pairing codes:
    - every `ApiTokens` and `PairingCodes` row whose `CreatedByAdminId` isn't in the restored `Admins` is revoked;
@@ -467,25 +508,44 @@ accident, and an old release can't either.**
    change exists would make it useless when it matters. A release after the next one drops the frozen tables and the
    command.
 
-### Open questions where an app would change behaviour
+### Decisions and the one open question
 
-For the Rigging chat:
+Open, waiting for Josh:
 
-1. **Who may sign in.** Rigging only knows admins. The library has HomePort's levels (Admin, Co-Admin, Super User,
-   Power User, User, Guest). Proposed: Rigging lets only Admin in at first, and anyone else gets "This account can't
-   use Rigging". Should Co-Admin get in too?
-2. **Authorization freshness.** Rigging's C8 design has a deadline per external admin (`AuthorizedUntil`, a bounded
-   grace on outages, `DeauthorizedAt`). HomePort rechecks providers differently. Is HomePort's recheck strict enough for
-   C8? If not, Rigging's rules come into the library as an option, off for HomePort.
-3. **First enrollment.** Rigging approves new admins from the command line (`admin approve`). HomePort has invites and
-   registration. Keep Rigging's command as a Rigging-only step on top of the library?
-4. **Sessions at the switch.** The switch revokes every old session (step 3), so Rigging admins sign in once after the
-   upgrade, said in the release notes. That is now part of the safety design, not only a convenience. Any objection?
-5. **OIDC handler.** Rigging uses ASP.NET's OpenID Connect handler. HomePort uses its own flow, which is what moves.
-   Rigging's behaviour should stay the same, but its tests must prove it.
-6. **A name the admin chose.** Rigging keeps a display name the admin picked (`DisplayNameChosen`) over the
-   provider's. Should the library's identity sync get that rule too (off for HomePort), or is HomePort's
-   per-source "managed fields" setting enough?
+1. **Who may sign in to Rigging.** Proposed: **Admin only.** A Rigging admin pairs hosts (root on them), runs plans
+   and makes API and MCP tokens, and Rigging has no smaller role yet. Anyone else sees "This account can't use
+   Rigging. Ask an Admin of Rigging." Co-Admin could come in later, once Rigging has a reduced role such as
+   read-only.
+
+Decided by the Rigging chat:
+
+2. **Authorization freshness comes into the library as an option, off for HomePort.** It covers the per-admin
+   deadline, one outage extension, compare-and-set writes against `DeauthorizedAt`, the stamp and the single sign-on
+   generation, and a definite "no" revoking API tokens, with hooks for "access ended" and a per-request session check
+   (the local admin only from `LocalNetworks`). Rigging's per-call token check depends on it.
+3. **First-enrollment approval stays,** as a one-click Approve on the library's Users page, only for external first
+   sign-ins whose provider didn't prove MFA. `admin approve` stays as a break-glass command only, never a step on the
+   host. Everyone without provider MFA uses the app's own two-factor, with the enrollment code for the first
+   authenticator setup.
+4. **Everyone signs in once at the switch,** and the local emergency admin works from the first start.
+5. **HomePort's OIDC flow replaces ASP.NET's handler in Rigging,** with tests ported from Rigging for each of:
+   - the callback at `/signin/oidc/<id>/callback` and back-channel logout at `/signin/oidc/<id>/backchannel`;
+   - the redirect URI built from the configured public address, never the Host header;
+   - PKCE S256 and `response_mode=query`;
+   - Entra `client_assertion` with the certificate under Rigging's own purpose string;
+   - key pins on the RFC 7638 thumbprint of the key that verified the token;
+   - trusted audiences, with `azp` checked when there are several, and Entra's tenant check;
+   - step-up with `prompt=login` and `max_age=0`, the same subject and 5-minute freshness checked on the server, and
+     docked step-up opening in a new tab and landing on the same server session;
+   - `prompt=none` renewal with `id_token_hint`;
+   - back-channel logout's 5-minute `iat` window, and the `logout` revocation.
+6. **A per-person "chose own display name" flag** in the library, honoured by the identity sync only when the app turns
+   the option on. Off for HomePort.
+
+What Rigging users see change: one sign-in after the upgrade, the library's sign-in and account pages and wording,
+the refusal text above for anyone who isn't an Admin, and, after a rollback, admins who changed their password or
+lost a link since the switch stay disabled until an Admin re-enables them. Nothing here changes HomePort.
+
 Answered by HomePort:
 
 - **Rigging rules in the library stay off for HomePort** unless the HomePort chat asks for one.
@@ -574,7 +634,7 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
 | The switch fails halfway | Collisions checked first; copy and rename in one transaction, redone at the next start |
 | A Rigging format doesn't carry over (user names, links, recovery codes, pictures, pending admins) | The mapping table in section 5, with a test per format |
 | A security fix is public before both apps run it | Plain PR title; tag and bump PRs within the hour; target under 4 hours from merge to the last deploy |
-| Rigging's stricter rules get lost | Open questions 2, 3 and 6 are answered before Rigging switches |
+| Rigging's stricter rules get lost | Decisions 2, 3 and 6 bring them into the library as options; decision 5 ports Rigging's sign-in tests |
 | A real name or address slips into this public repo with copied code | Private-names check in CI on `src/` and `tests/` |
 | Two copies of the tokens drift | `tokens.md` moves here with `lib-v0.1.0`; HomePort and SHIP link to it |
 
