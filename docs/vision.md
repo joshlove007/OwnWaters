@@ -143,7 +143,7 @@ The full list, with versions and owners, is [contracts.md](contracts.md).
 | Container manager (Arcane) | Its own Docker access (through a proxy, later Rigging's gateway) | What the manager can do; Rigging's gateway is meant to shrink that |
 
 Rule for approvals: **each executor checks the approval itself.** Today that's the host CLI for the agent and HomePort's
-own approval page (with TOTP) for HomePort's part by default. The explicit C23 token opt-in lets Rigging directly apply
+own approval page (with its "confirming it's them" check) for HomePort's part by default. The explicit C23 token opt-in lets Rigging directly apply
 only the bounded, owned HomePort changes listed above; it does not waive the host's approval or HomePort's protected
 operations. SHIP approvals come later as an opt-in that can cover both.
 

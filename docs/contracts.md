@@ -37,7 +37,7 @@ Changes to a cross-app contract are reviewed by the apps it affects, then signed
 ### C23: trusted Rigging writes
 
 - Off by default. The token must be a Rigging **service** token (`ownerScope: rigging`) with `config:plan` or
-  `config:apply`. Its own Admin enables it on **Admin > API tokens**, with a fresh two-factor code; any Admin can
+  `config:apply`. Its own Admin enables it on **Admin > API tokens**, after HomePort's "confirming it's them" check ([docs/sso.md](https://github.com/joshlove007/HomePort/blob/main/docs/sso.md#confirming-sensitive-actions): a second factor by default, which an Admin can relax); any Admin can
   disable it. Restore clears it. The token resource reports `trustedSince`.
 - Direct writes are limited to Rigging-owned tabs and categories (no `config:apply` required for these routes) and
   gate apps/imports (`gate:write` still required), including High-risk changes to those owned items. Other scopes
