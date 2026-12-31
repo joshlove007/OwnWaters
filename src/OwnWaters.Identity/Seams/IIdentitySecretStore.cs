@@ -22,9 +22,9 @@ public interface IIdentitySecretStore
     /// <summary>
     /// The value for a secret setting that may point at a file instead (<c>file:/run/secrets/name</c>, as
     /// <see cref="IdentitySecrets.FileReferencePrefix"/>): that file is read, trailing whitespace trimmed, and nothing is
-    /// stored; otherwise the stored secret <paramref name="name"/>. Null when the file is missing or can't be read, so sign-in
-    /// fails safe. HomePort's adapter forwards to <c>SecretStore.ResolveAsync</c>; other apps can use
-    /// <see cref="IdentitySecrets.ResolveAsync"/>.
+    /// stored; otherwise the stored secret <paramref name="name"/>. Only files the operator's
+    /// <see cref="SecretFileRules"/> allow are read; null when the file is refused, missing or can't be read, so sign-in
+    /// fails safe. <see cref="IdentitySecrets.ResolveAsync"/> implements it.
     /// </summary>
     Task<string?> ResolveAsync(string name, string? settingValue, CancellationToken cancellationToken = default);
 }

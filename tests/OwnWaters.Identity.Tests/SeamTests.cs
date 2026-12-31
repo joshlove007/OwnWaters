@@ -166,32 +166,112 @@ public sealed class SeamTests
         }
 
         public Task<string?> ResolveAsync(string name, string? settingValue, CancellationToken cancellationToken = default) =>
-            IdentitySecrets.ResolveAsync(this, name, settingValue, Logger, "Rigging", cancellationToken);
+            IdentitySecrets.ResolveAsync(this, name, settingValue, Rules, Logger, "Rigging", cancellationToken);
 
         public ListLogger Logger { get; } = new();
+
+        public SecretFileRules Rules { get; set; } = new();
+    }
+
+    /// <summary>A secrets folder with a data folder inside it, both removed afterwards.</summary>
+    private sealed class SecretFolders : IDisposable
+    {
+        public string Root { get; } = Directory.CreateTempSubdirectory("ownwaters-secrets-").FullName;
+
+        public string Data => Path.Combine(Root, "data");
+
+        public string Outside { get; } = Directory.CreateTempSubdirectory("ownwaters-outside-").FullName;
+
+        public SecretFileRules Rules => new() { Roots = [Root], Refused = [Data] };
+
+        public SecretFolders()
+        {
+            Directory.CreateDirectory(Data);
+            File.WriteAllText(Path.Combine(Root, "client"), "from-file \n");
+            File.WriteAllText(Path.Combine(Data, "key.xml"), "key");
+            File.WriteAllText(Path.Combine(Outside, "other"), "other");
+        }
+
+        public void Dispose()
+        {
+            Directory.Delete(Root, recursive: true);
+            Directory.Delete(Outside, recursive: true);
+        }
     }
 
     [Fact]
-    public async Task A_client_secret_can_come_from_a_file_as_in_homeport()
+    public async Task A_client_secret_can_come_from_a_file_under_the_secret_folders()
     {
-        var store = new MemorySecrets();
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
         store.Values["oidc.entra.clientSecret"] = "stored";
-        var file = Path.Combine(Path.GetTempPath(), $"ownwaters-secret-{Guid.NewGuid():N}");
-        await File.WriteAllTextAsync(file, "from-file \n", Cancel);
+
+        Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", null, Cancel));
+        Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", "", Cancel));
+        Assert.Equal("from-file", await store.ResolveAsync("oidc.entra.clientSecret", "file:" + Path.Combine(folders.Root, "client"), Cancel));
+        Assert.Empty(store.Logger.Entries);
+    }
+
+    [Fact]
+    public async Task A_file_secret_outside_the_folders_is_refused_like_a_missing_one()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+        string[] refused =
+        [
+            Path.Combine(folders.Outside, "other"),
+            Path.Combine(folders.Data, "key.xml"),
+            folders.Root + Path.DirectorySeparatorChar + ".." + Path.DirectorySeparatorChar + Path.GetFileName(folders.Outside) + Path.DirectorySeparatorChar + "other",
+            Path.Combine(folders.Root, "missing"),
+            folders.Root,
+            "relative/client",
+            @"\\server\share\client",
+            @"\\?\C:\secrets\client",
+            @"\\.\pipe\client",
+            "//server/share/client",
+        ];
+        foreach (var path in refused)
+        {
+            Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", "file:" + path, Cancel));
+        }
+
+        // One message for all of them, so the setting can't tell a refused file from a missing one.
+        Assert.Equal(refused.Length, store.Logger.Entries.Count);
+        Assert.Single(store.Logger.Entries.Zip(refused, (entry, path) => entry.Message.Replace(path, "<path>", StringComparison.Ordinal)).Distinct());
+    }
+
+    [Fact]
+    public async Task The_default_folder_is_run_secrets_only()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets();
+
+        Assert.Equal(["/run/secrets"], store.Rules.Roots);
+        Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", "file:" + Path.Combine(folders.Root, "client"), Cancel));
+    }
+
+    [Fact]
+    public async Task A_link_in_the_secret_folder_is_checked_where_it_really_leads()
+    {
+        using var folders = new SecretFolders();
+        var store = new MemorySecrets { Rules = folders.Rules };
+        var outward = Path.Combine(folders.Root, "outward");
+        var inward = Path.Combine(folders.Root, "inward");
+        var toData = Path.Combine(folders.Root, "folder");
         try
         {
-            Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", null, Cancel));
-            Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", "", Cancel));
-            Assert.Equal("from-file", await store.ResolveAsync("oidc.entra.clientSecret", IdentitySecrets.FileReferencePrefix + file, Cancel));
-            Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", "file:relative/path", Cancel));
-            Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", IdentitySecrets.FileReferencePrefix + file + ".missing", Cancel));
-            Assert.Equal(2, store.Logger.Entries.Count(e => e.Level == LogLevel.Warning && e.Message.Contains("oidc.entra.clientSecret", StringComparison.Ordinal)));
-            Assert.DoesNotContain(store.Logger.Entries, e => e.Message.Contains("from-file", StringComparison.Ordinal));
+            File.CreateSymbolicLink(outward, Path.Combine(folders.Outside, "other"));
+            File.CreateSymbolicLink(inward, Path.Combine(folders.Root, "client"));
+            Directory.CreateSymbolicLink(toData, folders.Data);
         }
-        finally
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            File.Delete(file);
+            Assert.Skip("This machine can't create links.");
         }
+
+        Assert.Null(await store.ResolveAsync("s", "file:" + outward, Cancel));
+        Assert.Null(await store.ResolveAsync("s", "file:" + Path.Combine(toData, "key.xml"), Cancel));
+        Assert.Equal("from-file", await store.ResolveAsync("s", "file:" + inward, Cancel));
     }
 
     [Fact]

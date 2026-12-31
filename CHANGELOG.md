@@ -31,10 +31,12 @@ what each release is for.
   `HostOnlySessionCookieNames`, `IIdentityAudit`, `HostNames` (from HomePort, with #337 and #345),
   `AddOwnWatersIdentity`, `IdentityServices.CheckSeams` and `IdentityStartup.ClearReservedEmailsAsync`.
   `IdentityStartup.CheckAsync` now compares the app's model with what `ApplyOwnWatersIdentity()` declares, so
-  entities mapped without it (no unique NOCASE sign-in names, no cascades, no default groups) stop the app.
+  entities mapped without it (no unique NOCASE sign-in names, no cascades, no default groups) stop the app. It also
+  compares column types, value converters, concurrency tokens and value generation, and refuses query filters on
+  library entities.
   `AddOwnWatersIdentity` registers a hosted service that runs `CheckSeams` and `CheckAsync` when the host starts and
   stops it on failure, and the fill too with `FillIdentifiersAtStart`. `IIdentitySecretStore.ResolveAsync` and
-  `IdentitySecrets.ResolveAsync` for `file:` secrets, `IdentitySettings.GetCheckedAsync`, and a field stored twice
+  `IdentitySecrets.ResolveAsync` for `file:` secrets (only under `SecretFileRules` roots, `/run/secrets` by default), `IdentitySettings.GetCheckedAsync`, and a field stored twice
   keeps its last value on save. `IIdentityDb` is now a required seam. Known limit: a version made from `Updated`
   doesn't promise a new one on every write.
 

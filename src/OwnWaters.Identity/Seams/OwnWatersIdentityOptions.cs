@@ -17,4 +17,11 @@ public sealed class OwnWatersIdentityOptions
     /// default.
     /// </summary>
     public bool FillIdentifiersAtStart { get; set; }
+
+    /// <summary>
+    /// Where <c>file:</c> secrets may be read from (<see cref="SecretFileRules"/>): <c>/run/secrets</c> unless the operator
+    /// names other folders. Set it from configuration or the environment, never from a setting a page or token can write,
+    /// and put the app's data folder in <see cref="SecretFileRules.Refused"/>.
+    /// </summary>
+    public SecretFileRules SecretFiles { get; set; } = new();
 }

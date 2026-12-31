@@ -287,8 +287,12 @@ every test of the library alone would still pass.
   `UPDATE`, without a migration.
 - **Secrets** (client secrets, certificates, LDAP bind passwords): `IIdentitySecretStore`. HomePort's adapter is its
   `SecretStore`. Rigging's is its own encrypted store. The library never logs or returns a secret. A provider's client
-  secret may point at a file (`file:/run/secrets/...`): `IIdentitySecretStore.ResolveAsync` reads it as HomePort's
-  `SecretStore.ResolveAsync` does, and `IdentitySecrets.ResolveAsync` is that code for other apps' adapters.
+  secret may point at a file (`file:/run/secrets/...`), read through `IIdentitySecretStore.ResolveAsync`;
+  `IdentitySecrets.ResolveAsync` implements it for an app's adapter. Only files under the folders the operator names
+  in configuration or the environment (`SecretFileRules.Roots`, `/run/secrets` by default) are read, checked on the
+  full path and again on the real target after links are followed. `..`, UNC and device paths and the app's data
+  folder (`SecretFileRules.Refused`) are refused, nothing about a refused path is looked up on disk, and a refused
+  file gives the same answer as a missing one.
 - **Data Protection** stays the app's. The library never sets an application name or a key ring, so HomePort's
   existing cookies, links and tickets still decrypt.
 

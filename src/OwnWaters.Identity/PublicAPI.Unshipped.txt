@@ -199,6 +199,16 @@ OwnWaters.Identity.OwnWatersIdentityOptions.FillIdentifiersAtStart.set -> void
 OwnWaters.Identity.OwnWatersIdentityOptions.OwnWatersIdentityOptions() -> void
 OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.get -> OwnWaters.Identity.IdentityProtectionNames?
 OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.set -> void
+OwnWaters.Identity.OwnWatersIdentityOptions.SecretFiles.get -> OwnWaters.Identity.SecretFileRules!
+OwnWaters.Identity.OwnWatersIdentityOptions.SecretFiles.set -> void
+OwnWaters.Identity.SecretFileRules
+OwnWaters.Identity.SecretFileRules.<Clone>$() -> OwnWaters.Identity.SecretFileRules!
+OwnWaters.Identity.SecretFileRules.Equals(OwnWaters.Identity.SecretFileRules? other) -> bool
+OwnWaters.Identity.SecretFileRules.Refused.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OwnWaters.Identity.SecretFileRules.Refused.init -> void
+OwnWaters.Identity.SecretFileRules.Roots.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OwnWaters.Identity.SecretFileRules.Roots.init -> void
+OwnWaters.Identity.SecretFileRules.SecretFileRules() -> void
 OwnWaters.Identity.Session
 OwnWaters.Identity.Session.Acr.get -> string?
 OwnWaters.Identity.Session.Acr.set -> void
@@ -346,6 +356,9 @@ const OwnWaters.Identity.UserIdentifier.UsernameKind = "username" -> string!
 override OwnWaters.Identity.IdentityAuditEntry.Equals(object? obj) -> bool
 override OwnWaters.Identity.IdentityAuditEntry.GetHashCode() -> int
 override OwnWaters.Identity.IdentityAuditEntry.ToString() -> string!
+override OwnWaters.Identity.SecretFileRules.Equals(object? obj) -> bool
+override OwnWaters.Identity.SecretFileRules.GetHashCode() -> int
+override OwnWaters.Identity.SecretFileRules.ToString() -> string!
 override OwnWaters.Identity.StoredSettings.Equals(object? obj) -> bool
 override OwnWaters.Identity.StoredSettings.GetHashCode() -> int
 override OwnWaters.Identity.StoredSettings.ToString() -> string!
@@ -377,7 +390,7 @@ static OwnWaters.Identity.IdentitySecrets.ApplyAsync(OwnWaters.Identity.IIdentit
 static OwnWaters.Identity.IdentitySecrets.Cleaned(string! name, string? submitted) -> string?
 static OwnWaters.Identity.IdentitySecrets.IsMasked(string? submitted) -> bool
 static OwnWaters.Identity.IdentitySecrets.KeepsStored(string? submitted) -> bool
-static OwnWaters.Identity.IdentitySecrets.ResolveAsync(OwnWaters.Identity.IIdentitySecretStore! store, string! name, string? settingValue, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+static OwnWaters.Identity.IdentitySecrets.ResolveAsync(OwnWaters.Identity.IIdentitySecretStore! store, string! name, string? settingValue, OwnWaters.Identity.SecretFileRules! rules, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 static OwnWaters.Identity.IdentityServices.AddOwnWatersIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<OwnWaters.Identity.OwnWatersIdentityOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static OwnWaters.Identity.IdentityServices.CheckSeams(System.IServiceProvider! services) -> void
 static OwnWaters.Identity.IdentityServices.RequiredSeams.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
@@ -395,6 +408,8 @@ static OwnWaters.Identity.OwnWatersIdentityDb.SaveChangesAsync(Microsoft.EntityF
 static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersConventions(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static OwnWaters.Identity.OwnWatersIdentityModel.ApplyOwnWatersIdentity(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static OwnWaters.Identity.OwnWatersIdentityModel.CreateDefaultGroups() -> OwnWaters.Identity.Group![]!
+static OwnWaters.Identity.SecretFileRules.operator !=(OwnWaters.Identity.SecretFileRules? left, OwnWaters.Identity.SecretFileRules? right) -> bool
+static OwnWaters.Identity.SecretFileRules.operator ==(OwnWaters.Identity.SecretFileRules? left, OwnWaters.Identity.SecretFileRules? right) -> bool
 static OwnWaters.Identity.StoredSettings.operator !=(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
 static OwnWaters.Identity.StoredSettings.operator ==(OwnWaters.Identity.StoredSettings? left, OwnWaters.Identity.StoredSettings? right) -> bool
 static OwnWaters.Identity.User.IsReservedEmail(string? email) -> bool
@@ -405,3 +420,4 @@ static OwnWaters.Identity.UserIdentifier.KeyOf(string! value) -> string!
 static OwnWaters.Identity.UserIdentifier.Of(OwnWaters.Identity.User! user) -> System.Collections.Generic.HashSet<(string! Kind, string! Key)>!
 static OwnWaters.Identity.VersionedSettings<T>.operator !=(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
 static OwnWaters.Identity.VersionedSettings<T>.operator ==(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
+static readonly OwnWaters.Identity.SecretFileRules.DefaultRoots -> System.Collections.Generic.IReadOnlyList<string!>!
