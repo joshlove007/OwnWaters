@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -58,7 +61,7 @@ public sealed class SeamTests
         var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
         Assert.Equal((30, null), (read.Value.RememberDays, read.Version));
 
-        Assert.True(await IdentitySettings.SaveAsync(store, "signin", new SigninSettings { AllowRegistration = true }, read.Version, Cancel));
+        Assert.True(await IdentitySettings.SaveAsync(store, "signin", new SigninSettings { AllowRegistration = true }, read.Version, cancellationToken: Cancel));
         Assert.Equal("""{"allowRegistration":true,"rememberDays":30}""", store.Rows["signin"].Json);
     }
 
@@ -71,7 +74,7 @@ public sealed class SeamTests
         Assert.Equal(7, read.Value.RememberDays);
 
         read.Value.AllowRegistration = true;
-        Assert.True(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+        Assert.True(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, cancellationToken: Cancel));
 
         Assert.Equal("""{"allowRegistration":true,"rememberDays":7,"organizrCookie":{"domain":"example.com"},"note":null}""", store.Rows["signin"].Json);
     }
@@ -84,13 +87,13 @@ public sealed class SeamTests
         var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
         store.Put("signin", """{"rememberDays":14}""");
 
-        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, cancellationToken: Cancel));
         Assert.Equal("""{"rememberDays":14}""", store.Rows["signin"].Json);
 
         // Another save between the read and the write is caught by the store's own check.
         read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
         store.BeforeNextWrite = () => store.Put("signin", """{"rememberDays":21}""");
-        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, Cancel));
+        Assert.False(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, cancellationToken: Cancel));
         Assert.Equal("""{"rememberDays":21}""", store.Rows["signin"].Json);
     }
 
@@ -101,9 +104,43 @@ public sealed class SeamTests
         store.Put("signin", """{"rememberDays":7}""");
         store.BeforeNextWrite = () => store.Put("signin", """{"rememberDays":7,"extra":1}""");
 
-        await IdentitySettings.SaveAnywayAsync(store, "signin", new SigninSettings { RememberDays = 1 }, Cancel);
+        await IdentitySettings.SaveAnywayAsync(store, "signin", new SigninSettings { RememberDays = 1 }, cancellationToken: Cancel);
 
         Assert.Equal("""{"allowRegistration":false,"rememberDays":1,"extra":1}""", store.Rows["signin"].Json);
+    }
+
+    [Fact]
+    public async Task A_field_stored_twice_reads_and_saves_as_the_last_one_with_a_warning()
+    {
+        var store = new MemorySettings();
+        store.Put("signin", """{"rememberDays":7,"rememberDays":8,"organizrCookie":"a","organizrCookie":"b"}""");
+        var logger = new ListLogger();
+
+        var read = await IdentitySettings.GetAsync<SigninSettings>(store, "signin", Cancel);
+        Assert.Equal(8, read.Value.RememberDays);
+        Assert.True(await IdentitySettings.SaveAsync(store, "signin", read.Value, read.Version, logger, Cancel));
+
+        Assert.Equal("""{"allowRegistration":false,"rememberDays":8,"organizrCookie":"b"}""", store.Rows["signin"].Json);
+        var warning = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, warning.Level);
+        Assert.Contains("organizrCookie", warning.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class PictureSettings
+    {
+        public string Folder { get; set; } = "pictures";
+    }
+
+    [Fact]
+    public async Task The_checked_read_refuses_a_null_where_the_class_has_none_as_in_homeport()
+    {
+        var store = new MemorySettings();
+        store.Put("pictures", """{"folder":null}""");
+
+        Assert.Null((await IdentitySettings.GetAsync<PictureSettings>(store, "pictures", Cancel)).Value.Folder);
+        await Assert.ThrowsAsync<System.Text.Json.JsonException>(() => IdentitySettings.GetCheckedAsync<PictureSettings>(store, "pictures", Cancel));
+        store.Put("pictures", """{"folder":"faces"}""");
+        Assert.Equal("faces", (await IdentitySettings.GetCheckedAsync<PictureSettings>(store, "pictures", Cancel)).Value.Folder);
     }
 
     // Secrets
@@ -126,6 +163,34 @@ public sealed class SeamTests
         {
             Values.Remove(name);
             return Task.CompletedTask;
+        }
+
+        public Task<string?> ResolveAsync(string name, string? settingValue, CancellationToken cancellationToken = default) =>
+            IdentitySecrets.ResolveAsync(this, name, settingValue, Logger, "Rigging", cancellationToken);
+
+        public ListLogger Logger { get; } = new();
+    }
+
+    [Fact]
+    public async Task A_client_secret_can_come_from_a_file_as_in_homeport()
+    {
+        var store = new MemorySecrets();
+        store.Values["oidc.entra.clientSecret"] = "stored";
+        var file = Path.Combine(Path.GetTempPath(), $"ownwaters-secret-{Guid.NewGuid():N}");
+        await File.WriteAllTextAsync(file, "from-file \n", Cancel);
+        try
+        {
+            Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", null, Cancel));
+            Assert.Equal("stored", await store.ResolveAsync("oidc.entra.clientSecret", "", Cancel));
+            Assert.Equal("from-file", await store.ResolveAsync("oidc.entra.clientSecret", IdentitySecrets.FileReferencePrefix + file, Cancel));
+            Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", "file:relative/path", Cancel));
+            Assert.Null(await store.ResolveAsync("oidc.entra.clientSecret", IdentitySecrets.FileReferencePrefix + file + ".missing", Cancel));
+            Assert.Equal(2, store.Logger.Entries.Count(e => e.Level == LogLevel.Warning && e.Message.Contains("oidc.entra.clientSecret", StringComparison.Ordinal)));
+            Assert.DoesNotContain(store.Logger.Entries, e => e.Message.Contains("from-file", StringComparison.Ordinal));
+        }
+        finally
+        {
+            File.Delete(file);
         }
     }
 
@@ -339,7 +404,7 @@ public sealed class SeamTests
 
         var error = Assert.Throws<InvalidOperationException>(() => IdentityServices.CheckSeams(provider));
 
-        Assert.Equal("The app must register IAccessGenerationStore, ISessionCookieNames, IIdentitySettingsStore, IIdentityAudit for OwnWaters.Identity.", error.Message);
+        Assert.Equal("The app must register IIdentityDb, IAccessGenerationStore, ISessionCookieNames, IIdentitySettingsStore, IIdentityAudit for OwnWaters.Identity.", error.Message);
     }
 
     [Fact]
@@ -356,5 +421,87 @@ public sealed class SeamTests
 
         var error = Assert.Throws<OptionsValidationException>(() => IdentityServices.CheckSeams(provider));
         Assert.Equal(2, error.Failures.Count());
+    }
+
+    private static ServiceCollection Registered(TempDatabase temp, Func<DbContextOptions, TestDb> context, bool fill)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOwnWatersIdentity(o =>
+        {
+            o.AppName = "Rigging";
+            o.ProtectionNames = IdentityProtectionNames.HomePort;
+            o.FillIdentifiersAtStart = fill;
+        });
+        services.AddScoped<IIdentityDb>(_ => context(temp.Options));
+        services.AddSingleton<IAccessGenerationStore>(_ => null!);
+        services.AddSingleton<ISessionCookieNames>(_ => null!);
+        services.AddSingleton<IIdentitySettingsStore, MemorySettings>();
+        services.AddSingleton<IIdentitySecretStore, MemorySecrets>();
+        services.AddSingleton<IIdentityAudit, RowAudit>();
+        return services;
+    }
+
+    private static Task StartAsync(ServiceProvider provider) =>
+        Assert.Single(provider.GetServices<IHostedService>()).StartAsync(Cancel);
+
+    [Fact]
+    public async Task The_host_runs_the_startup_checks_and_with_the_option_the_fill()
+    {
+        using var temp = new TempDatabase();
+        await using (var setup = new AuditDb(temp.Options))
+        {
+            await setup.Database.EnsureCreatedAsync(Cancel);
+            setup.Users.Add(new User { Username = "ann", Email = "guest@guest.com" });
+            await setup.SaveChangesAsync(Cancel);
+            await setup.UserIdentifiers.ExecuteDeleteAsync(Cancel); // access-checked: a test emptying the index to refill
+        }
+
+        await using (var provider = Registered(temp, options => new AuditDb(options), fill: false).BuildServiceProvider())
+        {
+            await StartAsync(provider);
+        }
+
+        await using (var db = new AuditDb(temp.Options))
+        {
+            Assert.False(await db.UserIdentifiers.AnyAsync(Cancel));
+        }
+
+        await using (var provider = Registered(temp, options => new AuditDb(options), fill: true).BuildServiceProvider())
+        {
+            await StartAsync(provider);
+        }
+
+        await using (var db = new AuditDb(temp.Options))
+        {
+            Assert.True(await db.UserIdentifiers.AnyAsync(Cancel));
+            Assert.Null((await db.Users.SingleAsync(Cancel)).Email);
+        }
+    }
+
+    private sealed class NoInterceptorDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task The_host_does_not_start_when_a_startup_check_fails()
+    {
+        using var temp = new TempDatabase();
+        await using (var provider = Registered(temp, options => new NoInterceptorDb(options), fill: false).BuildServiceProvider())
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(provider));
+            Assert.Contains("AccessGeneration.Interceptor", error.Message, StringComparison.Ordinal);
+        }
+
+        var services = Registered(temp, options => new TestDb(options), fill: false);
+        services.RemoveAll<IIdentityAudit>();
+        await using (var provider = services.BuildServiceProvider())
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(provider));
+            Assert.Contains("IIdentityAudit", error.Message, StringComparison.Ordinal);
+        }
     }
 }

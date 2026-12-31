@@ -7,10 +7,12 @@ using Microsoft.Extensions.Logging;
 namespace OwnWaters.Identity;
 
 /// <summary>
-/// What the app runs at startup, after its migrations and before anything looks for an account by name: first
-/// <see cref="CheckAsync"/> (and <see cref="IdentityServices.CheckSeams"/>), then <see cref="FillIdentifiersAsync"/>, then
-/// <see cref="ClearReservedEmailsAsync"/>, on a fresh context. The library calls neither by
-/// itself, so an app that leaves them out gets neither the check nor the fill.
+/// What runs at startup, before anything looks for an account by name: first <see cref="CheckAsync"/> (and
+/// <see cref="IdentityServices.CheckSeams"/>), then <see cref="FillIdentifiersAsync"/>, then
+/// <see cref="ClearReservedEmailsAsync"/>, on a fresh context. The startup service that
+/// <see cref="IdentityServices.AddOwnWatersIdentity"/> registers always runs the checks when the host starts, and stops it
+/// if they fail. The fill and the clean-up need the app's migrations first: the service runs them with
+/// <see cref="OwnWatersIdentityOptions.FillIdentifiersAtStart"/>, or the app calls them after its migrations.
 /// </summary>
 public static partial class IdentityStartup
 {

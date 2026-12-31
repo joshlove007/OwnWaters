@@ -150,10 +150,13 @@ The library owns the entity classes and their mapping, and keeps **HomePort's ta
   can't be written to still starts. It compares the app's model with what `ApplyOwnWatersIdentity()` declares (the
   tables, columns, collations, defaults, unique indexes, cascades and default groups), so a context that only finds
   the entities through its DbSets, or that undoes part of the mapping, fails; the app may add to the mapping but not
-  take anything away. It also reads the UTC converter, then does an empty
-  `SaveChanges()` and an empty `SaveChangesAsync()` and requires both to have gone through the helpers, so an app that
-  wires up only one of them fails too. The app calls it at startup, before `IdentityStartup.FillIdentifiersAsync`;
-  the library calls neither by itself.
+  take anything away. It also reads the UTC converter, checks that the context keeps one `AccessHooks`, then
+  does an empty `SaveChanges()` and an empty `SaveChangesAsync()` and requires both to have gone through the helpers,
+  so an app that wires up only one of them fails too. `AddOwnWatersIdentity` registers a hosted service that runs it,
+  with `IdentityServices.CheckSeams`, when the host starts, and stops the host if either fails, so no app can forget
+  it. `IdentityStartup.FillIdentifiersAsync` needs the app's migrations first: the same service runs it when the app
+  sets `FillIdentifiersAtStart` (it migrates before the host starts), or the app keeps calling it after its
+  migrations, as HomePort's `DatabaseSetup` does.
 
 The library's code keeps using EF Core LINQ as it does now, so the 49 files change a type name, not their logic. A
 repository layer would mean rewriting them, which this design avoids.
@@ -244,12 +247,13 @@ every test of the library alone would still pass.
 - **Data Protection purpose strings and secret names are the app's.** Stored and in-flight values are encrypted with
   fixed purpose strings, and renaming any of them with the namespaces would make stored secrets unreadable (the Entra
   certificate, so Entra sign-in breaks) and fail sign-ins and two-factor setups in progress. So the app passes every
-  purpose string and secret name in through options, and HomePort passes today's exact values. Rigging passes its
-  own. The full list for the code that moves:
+  purpose string and secret name the library uses in through options (`IdentityProtectionNames`), and HomePort passes
+  today's exact values (`IdentityProtectionNames.HomePort`). Rigging passes its own. The full list for the code that
+  moves, with the two kinds of name that aren't options marked:
 
   | What | Purpose string or name, unchanged |
   | --- | --- |
-  | Secret store | `HomePort.Secrets` (`SecretStore.Purpose`) |
+  | Secret store | `HomePort.Secrets` (`SecretStore.Purpose`). **Not an option:** it stays inside HomePort's `SecretStore`, the adapter behind `IIdentitySecretStore`, which does the encrypting; the library only sees plaintext through the seam |
   | Two-factor secret of a user | secret name `users.<id>.totpSecret` |
   | LDAP bind password | secret name `ldap.bindPassword` (`LdapSettings.BindPasswordSecret`) |
   | Client secret of each single sign-on provider | secret name `<provider section>.clientSecret` (`OidcSettings.SecretName`) |
@@ -259,11 +263,13 @@ every test of the library alone would still pass.
   | Two-factor step between password and code | `HomePort.SignIn.TwoFactorPending` |
   | Two-factor setup in progress | `HomePort.Totp.Enroll.v2` (time-limited) |
   | Fresh codes for single sign-on settings and links | `sso-settings-code`, `link-code` |
-  | Account tokens (reset, registration) | `reset`, `register` |
+  | Account tokens (reset, registration) | `reset`, `register`. **Not options:** they're values stored in `AccountTokens.Purpose`, not Data Protection purposes, so they're constants in the library (`AccountToken.ResetPurpose`, `AccountToken.RegisterPurpose`), the same in every app |
   | Cookie ticket | derived by ASP.NET from the cookie scheme name, which stays the same |
 
   HomePort's `Backups/ArchiveSecrets.cs` stays in HomePort and uses `EntraCertificate.Purpose` and
-  `SecretStore.Purpose`, so it reads them from the same options. The Organizr import (`OrganizrImport.People.cs`)
+  `SecretStore.Purpose`. In the switch PR it takes the Entra certificate's purpose from
+  `IdentityProtectionNames.EntraCertificatePurpose`, the option the library uses, and keeps `SecretStore.Purpose`,
+  which stays HomePort's own constant. The Organizr import (`OrganizrImport.People.cs`)
   also stays: it writes `users.{id}.totpSecret` as a literal today and clears a user's secrets by the `users.{id}.`
   prefix, next to `users.<id>.totpPending` (Organizr API) and `users.<id>.plexToken` (Plex). In the switch PR it takes
   the two-factor secret name and the per-user prefix from the same option the library uses, so a renamed option can't
@@ -272,9 +278,17 @@ every test of the library alone would still pass.
 - **Saved settings** (the sign-in page options, providers, LDAP, remember-me length, lockout, profile pictures):
   `IIdentitySettingsStore`, read and written by section name. HomePort's adapter uses its `SettingsStore` with the
   same section names and JSON, so nothing is re-entered. Fields only HomePort knows (the Organizr cookie options sit in
-  the sign-in section today) are kept on every write, never dropped.
+  the sign-in section today) are kept on every write, never dropped. A field stored twice reads as the last one and a
+  save keeps that one, with a warning. `IdentitySettings.GetCheckedAsync` is HomePort's checked read (a `null` where
+  the class has none fails), for the settings API and profile pictures.
+  **Known limit, a follow-up:** HomePort's adapter makes the version from the row's `Updated` time, for parity. That
+  doesn't guarantee a new version on every write (two writes in the same tick, or a clock set back). A new app uses a
+  counter or a new GUID per write; HomePort can move to a hash of the JSON plus `Updated`, compared in the same
+  `UPDATE`, without a migration.
 - **Secrets** (client secrets, certificates, LDAP bind passwords): `IIdentitySecretStore`. HomePort's adapter is its
-  `SecretStore`. Rigging's is its own encrypted store. The library never logs or returns a secret.
+  `SecretStore`. Rigging's is its own encrypted store. The library never logs or returns a secret. A provider's client
+  secret may point at a file (`file:/run/secrets/...`): `IIdentitySecretStore.ResolveAsync` reads it as HomePort's
+  `SecretStore.ResolveAsync` does, and `IdentitySecrets.ResolveAsync` is that code for other apps' adapters.
 - **Data Protection** stays the app's. The library never sets an application name or a key ring, so HomePort's
   existing cookies, links and tickets still decrypt.
 

@@ -8,4 +8,13 @@ public sealed class OwnWatersIdentityOptions
 
     /// <summary>Every purpose string and secret name (<see cref="IdentityProtectionNames.HomePort"/> for HomePort).</summary>
     public IdentityProtectionNames? ProtectionNames { get; set; }
+
+    /// <summary>
+    /// Whether the library's startup service also runs <see cref="IdentityStartup.FillIdentifiersAsync"/> and
+    /// <see cref="IdentityStartup.ClearReservedEmailsAsync"/> after its checks. Set it when the app migrates its database
+    /// before the host starts (HomePort's <c>await app.MigrateHomePortDataAsync()</c> before <c>RunAsync</c>). Leave it off
+    /// when the app already calls them itself after its migrations, as HomePort's <c>DatabaseSetup</c> does today. Off by
+    /// default.
+    /// </summary>
+    public bool FillIdentifiersAtStart { get; set; }
 }

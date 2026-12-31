@@ -18,4 +18,13 @@ public interface IIdentitySecretStore
 
     /// <summary>Removes the secret, if there is one.</summary>
     Task RemoveAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The value for a secret setting that may point at a file instead (<c>file:/run/secrets/name</c>, as
+    /// <see cref="IdentitySecrets.FileReferencePrefix"/>): that file is read, trailing whitespace trimmed, and nothing is
+    /// stored; otherwise the stored secret <paramref name="name"/>. Null when the file is missing or can't be read, so sign-in
+    /// fails safe. HomePort's adapter forwards to <c>SecretStore.ResolveAsync</c>; other apps can use
+    /// <see cref="IdentitySecrets.ResolveAsync"/>.
+    /// </summary>
+    Task<string?> ResolveAsync(string name, string? settingValue, CancellationToken cancellationToken = default);
 }

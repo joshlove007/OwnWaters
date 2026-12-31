@@ -1,10 +1,10 @@
-OwnWaters.Identity.AccountLookup
 OwnWaters.HostNames
 OwnWaters.Identity.AccessChangeHooks
 OwnWaters.Identity.AccessChangeHooks.AccessChangeHooks() -> void
 OwnWaters.Identity.AccessChangeHooks.AccessChanged(OwnWaters.Identity.IIdentityDb! db) -> void
 OwnWaters.Identity.AccessChangeHooks.OnCommit(OwnWaters.Identity.IIdentityDb! db, System.Action! action) -> void
 OwnWaters.Identity.AccessGeneration
+OwnWaters.Identity.AccountLookup
 OwnWaters.Identity.AccountToken
 OwnWaters.Identity.AccountToken.AccountToken() -> void
 OwnWaters.Identity.AccountToken.Created.get -> System.DateTime
@@ -85,6 +85,7 @@ OwnWaters.Identity.IIdentitySecretStore
 OwnWaters.Identity.IIdentitySecretStore.ExistsAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 OwnWaters.Identity.IIdentitySecretStore.GetAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 OwnWaters.Identity.IIdentitySecretStore.RemoveAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OwnWaters.Identity.IIdentitySecretStore.ResolveAsync(string! name, string? settingValue, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 OwnWaters.Identity.IIdentitySecretStore.SetAsync(string! name, string! plaintext, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OwnWaters.Identity.IIdentitySettingsStore
 OwnWaters.Identity.IIdentitySettingsStore.ReadAsync(string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.StoredSettings?>!
@@ -193,6 +194,8 @@ OwnWaters.Identity.OwnWatersIdentityModel
 OwnWaters.Identity.OwnWatersIdentityOptions
 OwnWaters.Identity.OwnWatersIdentityOptions.AppName.get -> string!
 OwnWaters.Identity.OwnWatersIdentityOptions.AppName.set -> void
+OwnWaters.Identity.OwnWatersIdentityOptions.FillIdentifiersAtStart.get -> bool
+OwnWaters.Identity.OwnWatersIdentityOptions.FillIdentifiersAtStart.set -> void
 OwnWaters.Identity.OwnWatersIdentityOptions.OwnWatersIdentityOptions() -> void
 OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.get -> OwnWaters.Identity.IdentityProtectionNames?
 OwnWaters.Identity.OwnWatersIdentityOptions.ProtectionNames.set -> void
@@ -331,6 +334,7 @@ const OwnWaters.Identity.GroupLevels.PowerUser = 3 -> int
 const OwnWaters.Identity.GroupLevels.SuperUser = 2 -> int
 const OwnWaters.Identity.GroupLevels.User = 4 -> int
 const OwnWaters.Identity.HostOnlySessionCookieNames.SecurePrefix = "__Host-" -> string!
+const OwnWaters.Identity.IdentitySecrets.FileReferencePrefix = "file:" -> string!
 const OwnWaters.Identity.IdentitySecrets.Masked = "***Secure***" -> string!
 const OwnWaters.Identity.Invite.HomePortType = "homeport" -> string!
 const OwnWaters.Identity.User.GuestEmail = "guest@guest.com" -> string!
@@ -373,12 +377,14 @@ static OwnWaters.Identity.IdentitySecrets.ApplyAsync(OwnWaters.Identity.IIdentit
 static OwnWaters.Identity.IdentitySecrets.Cleaned(string! name, string? submitted) -> string?
 static OwnWaters.Identity.IdentitySecrets.IsMasked(string? submitted) -> bool
 static OwnWaters.Identity.IdentitySecrets.KeepsStored(string? submitted) -> bool
+static OwnWaters.Identity.IdentitySecrets.ResolveAsync(OwnWaters.Identity.IIdentitySecretStore! store, string! name, string? settingValue, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 static OwnWaters.Identity.IdentityServices.AddOwnWatersIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<OwnWaters.Identity.OwnWatersIdentityOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static OwnWaters.Identity.IdentityServices.CheckSeams(System.IServiceProvider! services) -> void
 static OwnWaters.Identity.IdentityServices.RequiredSeams.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static OwnWaters.Identity.IdentitySettings.GetAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.VersionedSettings<T!>!>!
-static OwnWaters.Identity.IdentitySettings.SaveAnywayAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static OwnWaters.Identity.IdentitySettings.SaveAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, string? expectedVersion, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static OwnWaters.Identity.IdentitySettings.GetCheckedAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OwnWaters.Identity.VersionedSettings<T!>!>!
+static OwnWaters.Identity.IdentitySettings.SaveAnywayAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, Microsoft.Extensions.Logging.ILogger? logger = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OwnWaters.Identity.IdentitySettings.SaveAsync<T>(OwnWaters.Identity.IIdentitySettingsStore! store, string! section, T! value, string? expectedVersion, Microsoft.Extensions.Logging.ILogger? logger = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static OwnWaters.Identity.IdentityStartup.CheckAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static OwnWaters.Identity.IdentityStartup.ClearReservedEmailsAsync(OwnWaters.Identity.IIdentityDb! db, OwnWaters.Identity.IIdentityAudit! audit, System.TimeProvider! time, Microsoft.Extensions.Logging.ILogger! logger, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static OwnWaters.Identity.IdentityStartup.FillIdentifiersAsync(OwnWaters.Identity.IIdentityDb! db, Microsoft.Extensions.Logging.ILogger! logger, string! appName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

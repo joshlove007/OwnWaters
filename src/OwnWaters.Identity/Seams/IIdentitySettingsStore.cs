@@ -13,13 +13,19 @@ public interface IIdentitySettingsStore
 
     /// <summary>
     /// Writes the section's JSON when its version is still <paramref name="expectedVersion"/> (null: when it was never
-    /// saved), in one statement, and returns false without writing when someone else saved it in between. Each write gives
-    /// the section a new version.
+    /// saved), in one statement, and returns false without writing when someone else saved it in between. Each write should
+    /// give the section a new version: a counter or a new GUID per write keeps that exactly. Known limit: HomePort's
+    /// adapter uses the row's <c>Updated</c> time for parity, which doesn't guarantee a new version on every write (two
+    /// writes in the same tick, or a clock set back), so a new app shouldn't copy it. Moving HomePort to a hash of the JSON
+    /// plus <c>Updated</c>, compared in the same <c>UPDATE</c>, is a follow-up.
     /// </summary>
     Task<bool> WriteAsync(string section, string json, string? expectedVersion, CancellationToken cancellationToken = default);
 }
 
-/// <summary>A section's JSON as stored, and its version (opaque to the library: HomePort's adapter uses the row's <c>Updated</c>).</summary>
+/// <summary>
+/// A section's JSON as stored, and its version (opaque to the library: HomePort's adapter uses the row's <c>Updated</c>,
+/// with the limit <see cref="IIdentitySettingsStore.WriteAsync"/> describes).
+/// </summary>
 public sealed record StoredSettings(string Json, string Version);
 
 /// <summary>A section's settings, and the version they were read at, for the ETag of a page or API answer.</summary>

@@ -14,7 +14,11 @@ public interface ISessionCookieNames
     /// <summary>The name to write the session cookie under for this request.</summary>
     string NameFor(HttpContext http);
 
-    /// <summary>The names a session cookie is read from for this request, the one to write first.</summary>
+    /// <summary>
+    /// The names a session cookie is read from for this request, the one to write first. A <c>__Host-</c> name counts only
+    /// when the cookie is spelled exactly like that: ASP.NET's cookie collection ignores case, so the reader must check the
+    /// raw <c>Cookie</c> header, as HomePort's cookie manager does, or a cookie set without the prefix's rules could pass.
+    /// </summary>
     IReadOnlyList<string> AcceptedNames(HttpContext http);
 }
 

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace OwnWaters.Identity;
@@ -9,12 +11,16 @@ public static class IdentityServices
     /// <summary>The seams the app must register itself, in the order the startup message names them.</summary>
     public static IReadOnlyList<Type> RequiredSeams { get; } =
     [
-        typeof(IAccessGenerationStore), typeof(ISessionCookieNames), typeof(IIdentitySettingsStore), typeof(IIdentitySecretStore), typeof(IIdentityAudit),
+        typeof(IIdentityDb), typeof(IAccessGenerationStore), typeof(ISessionCookieNames), typeof(IIdentitySettingsStore), typeof(IIdentitySecretStore), typeof(IIdentityAudit),
     ];
 
     /// <summary>
     /// Adds the library's options, checked when the host starts: an app name, and protection names with none blank and
-    /// no purpose twice. The app registers the seams (<see cref="RequiredSeams"/>) itself.
+    /// no purpose twice. The app registers the seams (<see cref="RequiredSeams"/>, its context as a scoped
+    /// <see cref="IIdentityDb"/> among them) itself. Also adds a hosted service that runs <see cref="CheckSeams"/> and
+    /// <see cref="IdentityStartup.CheckAsync"/> when the host starts and stops it if either fails. The identifier fill
+    /// runs there too with <see cref="OwnWatersIdentityOptions.FillIdentifiersAtStart"/>; otherwise the app calls
+    /// <see cref="IdentityStartup.FillIdentifiersAsync"/> after its migrations, as today.
     /// </summary>
     public static IServiceCollection AddOwnWatersIdentity(this IServiceCollection services, Action<OwnWatersIdentityOptions> configure)
     {
@@ -26,13 +32,14 @@ public static class IdentityServices
             .Validate(options => options.ProtectionNames is { } names && names.Problem() is null,
                 "OwnWatersIdentityOptions.ProtectionNames is missing, has a blank name or uses a purpose twice.")
             .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, IdentityStartupService>());
         return services;
     }
 
     /// <summary>
     /// Fails, naming them, when a seam in <see cref="RequiredSeams"/> isn't registered. Without
     /// <see cref="IAccessGenerationStore"/>, say, a command line's sign-out would never reach the web app's caches, and
-    /// every test of the library alone would still pass. Call it at startup next to <see cref="IdentityStartup.CheckAsync"/>.
+    /// every test of the library alone would still pass. The startup service from <see cref="AddOwnWatersIdentity"/> calls it.
     /// </summary>
     public static void CheckSeams(IServiceProvider services)
     {
