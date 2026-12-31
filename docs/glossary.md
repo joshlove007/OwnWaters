@@ -66,6 +66,12 @@ shows a dash, never a fifth word such as "Unknown".
 
 Container states are their own documented set, shown only for containers: **Running**, **Stopped**, **Restarting**.
 
+Health checks (whether an app answers, contract C25) use the same four words, as HomePort's gate page already
+does: **OK** with the status code when the app answered ("OK · 200"), **Problem** with the reason when it didn't,
+**Off** when the app is turned off or in maintenance, and a dash before the first check. "Up" and "Down" may be
+used as exact labels on OK and Problem where a page needs them; the colour stays. A dot, such as a later health dot on
+tabs, uses the same colours plus a shape (filled for OK, a ring for Problem), so colour is never the only sign.
+
 ## Sign-in and safety
 
 | Use | Not |
