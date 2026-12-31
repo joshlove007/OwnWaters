@@ -73,6 +73,7 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] "Who changed it" in History from the DC's security events (M)
 - [ ] Second broker on another DC with failover (L)
 - [ ] SAML 2.0 identity provider (L)
+- [ ] Password sync to Microsoft 365 and Google Workspace when a password changes through SHIP, without keeping the password (L)
 - [ ] Webhooks as a notification channel for Discord, Slack, Teams and Home Assistant (S-M, with alerts)
 
 ### Tier 3: later (nice to have)
@@ -92,6 +93,7 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - [ ] Local sign-in risk signals that only raise requirements (M)
 - [ ] Trusted-contact recovery: a parent approves (M)
 - [ ] Outbound SCIM to connected apps (L)
+- [ ] Inbound SCIM and HR-driven provisioning: create, change and disable accounts from an HR system or CSV feed (XL)
 - [ ] Setup nudges direct LDAP users towards the Linux broker, which keeps the directory credential off the portal (S)
 
 ### Won't build (say so in the docs)
@@ -99,9 +101,7 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - MDM, device trust and desktop agents
 - A RADIUS server (document FreeRADIUS or NPS against the directory)
 - A Windows credential provider for now (needs code signing; revisit later)
-- Password sync to M365, Google or app-local stores
 - A DC password filter (document Lithnet Password Protection)
-- Inbound SCIM and HR-driven provisioning
 - A multi-instance portal
 
 ## Waiting on Josh (decisions or reviews)
