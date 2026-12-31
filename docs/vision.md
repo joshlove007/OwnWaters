@@ -104,7 +104,7 @@ passwords (third party).
   Proxy Manager, nginx, DSM or Cloudflare Tunnel. Rigging writes the routes for whichever you run, and deploys Caddy
   only when you have none.
 - **Who gets in** is HomePort's access rules, enforced in HomePort's own proxy or through forward auth from any other
-  proxy. People who already run Authelia, authentik, oauth2-proxy or Pomerium can keep it; Rigging wires apps to it
+  proxy. People who already run Authelia, authentik, oauth2-proxy or Pomerium can keep it; Rigging rigs apps to it
   instead.
 - A setup can choose: the full portal, HomePort as a front door only, no gate (apps use their own sign-in), or an
   existing gate.

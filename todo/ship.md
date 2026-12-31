@@ -13,7 +13,7 @@
 - [ ] Add lockout-until to Dock status and cover helpdesk batches ([#359](https://github.com/joshlove007/SHIP/issues/359), [#367](https://github.com/joshlove007/SHIP/issues/367)) [M2]
 
 ## Later (after suite v1)
-- [ ] Client authentication with private_key_jwt, so wired apps need no shared secret
+- [ ] Client authentication with private_key_jwt, so rigged apps need no shared secret
 - [ ] Approve another app's sign-in client as a plan, at SHIP, with a second factor
 - [ ] Read-only agent access with MCP
 - [ ] Agent-proposed changes, approved at SHIP with a second factor

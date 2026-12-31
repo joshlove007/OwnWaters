@@ -14,7 +14,8 @@ and D4). Each app's UI rules link here. When an app needs a new word for a share
 | HomePort's tab editor button: **Rig it with Rigging** | Wire it with Rigging | |
 
 Rigging keeps the `/rig` route and redirects `/wire` to it. Two things keep the old word: the Dock surface token
-`rigging.wire`, which code depends on, and "wiring" as a plain noun for Rigging's job in prose. Contract C7's title becomes "Rig this app" in the registry
+`rigging.wire`, which code depends on, and, in prose about the whole suite, "wiring" as a plain noun and "wire in" for connecting existing apps ("we wire
+them in; we don't rebuild them"). Anything Rigging itself does to an app is always rig, unrig or rigged. Contract C7's title becomes "Rig this app" in the registry
 (changed with this glossary) and in Rigging's docs when they're next edited.
 
 ## Apps and tabs

@@ -9,7 +9,7 @@ suite v1 (see the [roadmap](../docs/roadmap.md)):
 | M0 | Contracts settled |
 | M1 | One sign-in (SHIP as the provider) |
 | M2 | One product (SHIP and Rigging docked in HomePort) |
-| M3 | Wire one app end to end |
+| M3 | Rig one app end to end |
 | M4 | One Logbook |
 
 | List | App |

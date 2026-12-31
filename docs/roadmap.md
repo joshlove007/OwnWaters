@@ -77,6 +77,6 @@ flowchart LR
 1. **Add an app, add a person:** Rigging's Library, SHIP's "add a person" flow, a
    bell and Web Push, the health page, backup coverage and triggered backups, importers wave 1, passkeys, quarantine.
 2. **Own your Azure** (small business): conditional access, delegated admin across the suite, more container managers,
-   multi-host agents, Kubernetes (read and wire first), audit export, a one-file suite install, SHIP's Linux broker for
+   multi-host agents, Kubernetes (read and rig first), audit export, a one-file suite install, SHIP's Linux broker for
    homes without AD.
 3. Revisit a fourth app for monitoring if the health page and alert rules outgrow HomePort.
