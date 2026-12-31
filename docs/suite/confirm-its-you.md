@@ -18,13 +18,16 @@ Every app has one install-wide setting, shown to Admins only:
 
 - The window starts at a confirm and doesn't move until the next one. Saves, page loads, clicks and background polls
   don't extend it.
-- A sign-in with a second factor counts as a confirm and starts the window, counted from the real sign-in time
-  (`auth_time`), not from when a remembered session comes back. A password-only sign-in doesn't. For SHIP accounts it
-  counts when `amr` shows the second factor. Groups set to **Every time** still ask.
+- A sign-in where the person entered a second factor at that sign-in counts as a confirm and starts the window,
+  counted from the real sign-in time (`auth_time`), not from when a remembered session comes back. A password-only
+  sign-in doesn't, and neither does one where a remembered device skipped the factor. For SHIP and other OIDC
+  providers such as Microsoft Entra, it counts only when `amr` contains `mfa` (C10 1.2). Groups set to **Every time**
+  still ask.
 - The window never outlives the sign-in session, which keeps its own absolute limit. Signing out, or the session
   ending, starts over.
 - A bulk action or a multi-step flow asks at most once, at its start.
-- New installs default to **On, every 8 hours**.
+- New installs default to **On, every 8 hours**. An upgrade also starts at **On, every 8 hours**, with every group at
+  its default, whatever the app had before. An Admin who wants Off or a longer N sets it afterwards, and that asks once.
 
 ### Per group of actions
 
