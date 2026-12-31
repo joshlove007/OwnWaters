@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/OwnWaters.Identity/OwnWaters.Identity.csproj" />
+    <Project Path="src/OwnWaters.Testing/OwnWaters.Testing.csproj" />
     <Project Path="src/OwnWaters.UI/OwnWaters.UI.csproj" />
   </Folder>
   <Folder Name="/tests/">

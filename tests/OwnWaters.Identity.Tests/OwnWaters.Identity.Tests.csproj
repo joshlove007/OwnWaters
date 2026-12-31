@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\OwnWaters.Identity\OwnWaters.Identity.csproj" />
+    <ProjectReference Include="..\..\src\OwnWaters.Testing\OwnWaters.Testing.csproj" />
   </ItemGroup>
 
 </Project>

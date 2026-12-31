@@ -147,6 +147,16 @@ public sealed class IdentityStartupTests
     }
 
     [Fact]
+    public async Task The_check_fails_without_the_access_interceptor()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new NoInterceptorDb(temp.Options);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("AccessGeneration.Interceptor", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_check_refuses_a_context_with_unsaved_changes()
     {
         using var temp = new TempDatabase();
@@ -154,6 +164,21 @@ public sealed class IdentityStartupTests
         db.Users.Add(new User { Username = "Ann" });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_check_fails_when_access_hooks_are_new_on_every_read()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new FreshHooksDb(temp.Options);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("one AccessHooks", error.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class FreshHooksDb(DbContextOptions options) : TestDb(options), IIdentityDb
+    {
+        AccessChangeHooks IIdentityDb.AccessHooks => new();
     }
 
     private sealed class NoSyncDb(DbContextOptions options) : TestDb(options)
@@ -173,6 +198,13 @@ public sealed class IdentityStartupTests
     {
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
             SaveChangesWithoutSyncAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private sealed class NoInterceptorDb(DbContextOptions options) : TestDb(options)
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+        }
     }
 
     private sealed class NoUtcDb(DbContextOptions options) : TestDb(options)

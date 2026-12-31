@@ -10,6 +10,19 @@ what each release is for.
   (`ApplyOwnWatersIdentity`, `ApplyOwnWatersConventions`), with HomePort's tables exactly. `IIdentityDb`, the save
   helpers that keep `UserIdentifiers` in step (`OwnWatersIdentityDb`), the startup check and identifier fill
   (`IdentityStartup`) and the account lookups (`AccountLookup`). The public API is listed in `PublicAPI.*.txt`.
+- `OwnWaters.Identity`, part 2: ending access at once. `AccessGeneration` (the in-process number and its EF Core
+  interceptor), `AccessChangeHooks` (`AccessChanged`, waiting for the commit, and `OnCommit`) and
+  `IAccessGenerationStore` for a command line's shared stamp. The startup check also looks for the interceptor.
+  `OwnWaters.Testing.BulkUpdateScan` reads C# syntax, `#if` branches included, and fails closed. Bulk writes to
+  entities the app lists as harmless (`BulkWriteTables`, resolved by the compiler, so aliases can't fool it) pass, and
+  `BulkWriteTables.HarmlessProblems` refuses a harmless entity that cascades into, shares a table with, or shares a
+  hierarchy with one that isn't; every other
+  `ExecuteUpdate` and `ExecuteDelete`, and all
+  `ExecuteSql`, `ExecuteNonQuery`, `ExecuteScalar`, `ExecuteReader`, `FromSql` and `SqlQuery` calls (and their
+  variants), need a reachable `AccessChanged(...)`
+  statement after them in the same block, or a `// access-checked: <reason>` comment. The startup check also proves
+  the context keeps one `AccessHooks`. An `ExecuteUpdate` through a navigation counts as a write to that entity, and `.razor` and
+  `.cshtml` files are read as text, failing closed.
 
 ## 0.1.1
 
