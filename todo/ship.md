@@ -43,9 +43,13 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be uninstalled. Design note and a decision from Josh come first.
 - [ ] Design note: object matching (ms-DS-ConsistencyGuid as immutable ID), taking over from Entra Connect safely, what isn't covered (Exchange hybrid, hybrid join, writeback)
 - [ ] Users and groups to Entra through Microsoft Graph: create, update, disable, membership, from SHIP's group filter (L)
-- [ ] Sign-in route for Microsoft 365; Josh decides (L). Federation to SHIP covers every password change but needs the SAML identity provider (Tier 2) and makes Microsoft 365 sign-in depend on SHIP. Password sync alone covers only changes made through SHIP, so Ctrl+Alt+Del and ADUC changes would stop reaching Microsoft 365 once Entra Connect is removed.
+- [ ] Sign-in route for Microsoft 365: **password sync** (Josh, 2026-12-31). Passwords changed through SHIP are synced; changes at Ctrl+Alt+Del or in ADUC need a DC component (a password notification package in LSASS), which gets its own design and risk review before Entra Connect can be removed (L)
 - [ ] Password sync to Microsoft 365 and Google Workspace for changes made through SHIP, without keeping the password (L). Not enough on its own to remove Entra Connect; see the sign-in route.
 - [ ] Sync status page: last run, errors, objects in scope, dry run before the first sync (M)
+
+### Goal: Home mode as its own product (Josh, 2026-12-31)
+- [ ] Step 1: one-screen "Add a person", a plain person page, an Advanced switch for AD details, People list without built-ins, palette wording (M)
+- [ ] Step 2: four areas (People, Apps, Family, Security) and one merged Family page (M)
 
 ### Tier 2: next (should-haves)
 - [ ] Console roles: groups mapped to pages, actions and OU scopes; several helpdesk rule sets (M)
