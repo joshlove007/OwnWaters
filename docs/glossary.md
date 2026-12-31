@@ -30,7 +30,7 @@ The five ways an app can be reached. Every app shows these names; HomePort's int
 
 | Name | HomePort mode id | What it means |
 | --- | --- | --- |
-| **Everyone signs in** | (default) | Every visit needs a sign-in |
+| **Everyone signs in** | `Gate` | Every visit needs a sign-in |
 | **No sign-in at home, sign-in from outside** | `Lan` | Home network skips sign-in; everyone else signs in |
 | **Only from home, no sign-in** | `LanOnly` | Only the home network gets in, without sign-in; everyone else is refused |
 | **Sign-in only on some paths** | `Paths` | Chosen paths need sign-in, the rest are open |
