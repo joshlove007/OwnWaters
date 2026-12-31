@@ -9,7 +9,9 @@ shapes and type they share (suite contract C15).
   variables) and `src/OwnWaters.UI/Theme/OwnWatersTheme.cs` (the MudBlazor theme), in the shared library (C27). It
   moved from HomePort on 2026-12-31 with no value changed.
 - **HomePort** is still the content owner. HomePort and SHIP review every change, as for any contract.
-- **HomePort** keeps a short page at its old path that links here. **SHIP** and **Rigging** link here too.
+- **Pending in each repo:** HomePort replaces its copy at the old path with a short page that links here, SHIP's copy
+  becomes a link, and Rigging's `docs/branding/README.md` and `docs/design.md` link here instead of to HomePort. Until
+  then their copies match this file at 1.1, and this file is the one to change.
 
 No app depends on this file at build time. The apps get the values through the library.
 
