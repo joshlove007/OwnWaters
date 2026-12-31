@@ -1,0 +1,101 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace OwnWaters.Identity;
+
+/// <summary>What the app runs at startup, after its migrations and before anything looks for an account by name.</summary>
+public static partial class IdentityStartup
+{
+    /// <summary>
+    /// Fails when the app's context leaves out what the library needs and no schema check would notice: the mapping
+    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>), the UTC dates
+    /// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersConventions"/>) or the identifier sync in its saves
+    /// (<see cref="OwnWatersIdentityDb"/>). Writes nothing, so a database that can't be written to still starts. Call it on
+    /// a fresh context with no changes.
+    /// </summary>
+    public static async Task CheckAsync(IIdentityDb db, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        if (db is not DbContext context)
+        {
+            throw new InvalidOperationException("The app's IIdentityDb must be its EF Core DbContext.");
+        }
+
+        var created = context.Model.FindEntityType(typeof(User))?.FindProperty(nameof(User.Created));
+        if (created is null || context.Model.FindEntityType(typeof(UserIdentifier)) is null)
+        {
+            throw new InvalidOperationException("The app's OnModelCreating must call modelBuilder.ApplyOwnWatersIdentity().");
+        }
+
+        if ((created.GetValueConverter() ?? created.GetTypeMapping().Converter) is not OwnWatersIdentityModel.UtcConverter)
+        {
+            throw new InvalidOperationException(
+                "The app's ConfigureConventions must call configurationBuilder.ApplyOwnWatersConventions(), or dates read back aren't UTC and expiry times compare wrongly.");
+        }
+
+        if (db.ChangeTracker.HasChanges())
+        {
+            throw new InvalidOperationException("Check the context before changing anything in it.");
+        }
+
+        // Nothing to save, so this doesn't touch the database; it only shows whether the save goes through the helpers.
+        await db.SaveChangesAsync(cancellationToken);
+        if (!OwnWatersIdentityDb.WasUsed(context))
+        {
+            throw new InvalidOperationException(
+                "The app's SaveChanges and SaveChangesAsync must call OwnWatersIdentityDb.SaveChanges and SaveChangesAsync, or two accounts could get the same sign-in name.");
+        }
+    }
+
+    /// <summary>
+    /// Brings <see cref="UserIdentifier"/> in line with every account (<see cref="UserIdentifier.FillAsync"/>). When that
+    /// can't be saved, the app still starts with the keys it has and tries again next time, with a warning. With no keys at
+    /// all it stops instead, because it would miss that a new account's name is taken. Accounts that share a key are kept
+    /// as they are, never merged: <see cref="AccountLookup.WrittenDifferentlyAsync"/> lists them for an Admin.
+    /// From HomePort's <c>DatabaseSetup.MigrateHomePortDataAsync</c>.
+    /// </summary>
+    /// <param name="db">The app's context.</param>
+    /// <param name="logger">Where the messages go.</param>
+    /// <param name="appName">The app's name in the messages, for example "HomePort".</param>
+    /// <param name="cancellationToken">Stops the work.</param>
+    /// <returns>How many rows were added.</returns>
+    public static async Task<int> FillIdentifiersAsync(IIdentityDb db, ILogger logger, string appName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(logger);
+        try
+        {
+            var filled = await UserIdentifier.FillAsync(db, cancellationToken);
+            if (filled > 0)
+            {
+                LogIdentifiersFilled(logger, filled);
+            }
+
+            return filled;
+        }
+        catch (Exception exception) when (exception is DbUpdateException or SqliteException)
+        {
+            // Not saved with whatever is saved next.
+            db.ChangeTracker.Clear();
+            // Without any keys, the app would miss that a new account's name is taken.
+            if (!await db.UserIdentifiers.AnyAsync(cancellationToken))
+            {
+                LogNoIdentifiers(logger, exception, appName);
+                throw;
+            }
+
+            LogIdentifiersNotFilled(logger, exception, appName);
+            return 0;
+        }
+    }
+
+    [LoggerMessage(EventId = 103, Level = LogLevel.Information, Message = "Indexed {Count} account identifier(s) for sign-in and collision checks")]
+    private static partial void LogIdentifiersFilled(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 104, Level = LogLevel.Warning, Message = "Couldn't update the account identifiers for sign-in, so {App} starts with the ones it has and tries again at the next start. Check that the data folder can be written to and has space left")]
+    private static partial void LogIdentifiersNotFilled(ILogger logger, Exception exception, string app);
+
+    [LoggerMessage(EventId = 105, Level = LogLevel.Critical, Message = "{App} can't start: it couldn't save the account identifiers it needs for sign-in, and there are none yet. Check that the database file and the data folder can be written to and have space left, then start {App} again")]
+    private static partial void LogNoIdentifiers(ILogger logger, Exception exception, string app);
+}

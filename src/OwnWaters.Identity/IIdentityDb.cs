@@ -1,0 +1,39 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
+namespace OwnWaters.Identity;
+
+/// <summary>
+/// What the library needs from the app's own <see cref="DbContext"/>: the tables it maps
+/// (<see cref="OwnWatersIdentityModel.ApplyOwnWatersIdentity"/>) and the context's own members. The app's context
+/// implements it as it is; HomePort's <c>HomePortDb</c> already has every member. The library's code queries these sets
+/// with EF Core LINQ, as HomePort's code does today.
+/// </summary>
+public interface IIdentityDb
+{
+    DbSet<User> Users { get; }
+
+    DbSet<Group> Groups { get; }
+
+    DbSet<Session> Sessions { get; }
+
+    DbSet<ExternalLogin> ExternalLogins { get; }
+
+    DbSet<AccountToken> AccountTokens { get; }
+
+    DbSet<Invite> Invites { get; }
+
+    DbSet<KnownDevice> KnownDevices { get; }
+
+    DbSet<UserIdentifier> UserIdentifiers { get; }
+
+    /// <inheritdoc cref="DbContext.Database"/>
+    DatabaseFacade Database { get; }
+
+    /// <inheritdoc cref="DbContext.ChangeTracker"/>
+    ChangeTracker ChangeTracker { get; }
+
+    /// <inheritdoc cref="DbContext.SaveChangesAsync(CancellationToken)"/>
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}
