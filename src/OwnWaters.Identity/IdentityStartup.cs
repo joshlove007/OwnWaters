@@ -4,7 +4,11 @@ using Microsoft.Extensions.Logging;
 
 namespace OwnWaters.Identity;
 
-/// <summary>What the app runs at startup, after its migrations and before anything looks for an account by name.</summary>
+/// <summary>
+/// What the app runs at startup, after its migrations and before anything looks for an account by name: first
+/// <see cref="CheckAsync"/>, then <see cref="FillIdentifiersAsync"/>, on a fresh context. The library calls neither by
+/// itself, so an app that leaves them out gets neither the check nor the fill.
+/// </summary>
 public static partial class IdentityStartup
 {
     /// <summary>
@@ -39,9 +43,10 @@ public static partial class IdentityStartup
             throw new InvalidOperationException("Check the context before changing anything in it.");
         }
 
-        // Nothing to save, so this doesn't touch the database; it only shows whether the save goes through the helpers.
+        // Nothing to save, so neither touches the database; they only show whether both saves go through the helpers.
+        context.SaveChanges();
         await db.SaveChangesAsync(cancellationToken);
-        if (!OwnWatersIdentityDb.WasUsed(context))
+        if (!OwnWatersIdentityDb.WasUsedSync(context) || !OwnWatersIdentityDb.WasUsedAsync(context))
         {
             throw new InvalidOperationException(
                 "The app's SaveChanges and SaveChangesAsync must call OwnWatersIdentityDb.SaveChanges and SaveChangesAsync, or two accounts could get the same sign-in name.");

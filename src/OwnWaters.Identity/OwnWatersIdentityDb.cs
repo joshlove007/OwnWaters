@@ -16,19 +16,24 @@ namespace OwnWaters.Identity;
 /// </summary>
 public static class OwnWatersIdentityDb
 {
-    // The contexts whose saves came through here, for IdentityStartup.CheckAsync. Weak, so contexts are still collected.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DbContext, object> Used = [];
+    // The contexts whose saves came through each helper, for IdentityStartup.CheckAsync. Weak, so contexts are still
+    // collected. Sync and async are kept apart: an app that wires up only one would otherwise pass the check.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DbContext, object> UsedSync = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DbContext, object> UsedAsync = [];
     private static readonly object Seen = new();
 
-    /// <summary>Whether a save of <paramref name="db"/> has come through these helpers.</summary>
-    internal static bool WasUsed(DbContext db) => Used.TryGetValue(db, out _);
+    /// <summary>Whether a synchronous save of <paramref name="db"/> has come through <see cref="SaveChanges"/>.</summary>
+    internal static bool WasUsedSync(DbContext db) => UsedSync.TryGetValue(db, out _);
+
+    /// <summary>Whether an asynchronous save of <paramref name="db"/> has come through <see cref="SaveChangesAsync"/>.</summary>
+    internal static bool WasUsedAsync(DbContext db) => UsedAsync.TryGetValue(db, out _);
 
     /// <summary>The synchronous save: <paramref name="baseSave"/> is the context's <c>base.SaveChanges</c>.</summary>
     public static int SaveChanges(DbContext db, bool acceptAllChangesOnSuccess, Func<bool, int> baseSave)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(baseSave);
-        Used.AddOrUpdate(db, Seen);
+        UsedSync.AddOrUpdate(db, Seen);
         using var transaction = db.Database.CurrentTransaction is null && UserIdentifier.HasChanges(db)
             ? db.Database.BeginTransaction(System.Data.IsolationLevel.Serializable)
             : null;
@@ -62,7 +67,7 @@ public static class OwnWatersIdentityDb
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(baseSave);
-        Used.AddOrUpdate(db, Seen);
+        UsedAsync.AddOrUpdate(db, Seen);
         await using var transaction = db.Database.CurrentTransaction is null && UserIdentifier.HasChanges(db)
             ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken)
             : null;

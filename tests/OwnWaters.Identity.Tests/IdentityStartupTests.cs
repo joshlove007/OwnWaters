@@ -116,6 +116,27 @@ public sealed class IdentityStartupTests
     }
 
     [Fact]
+    public async Task The_check_fails_with_only_the_async_helper()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new AsyncOnlyDb(temp.Options);
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+        Assert.Contains("OwnWatersIdentityDb.SaveChanges", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_check_fails_with_only_the_sync_helper()
+    {
+        using var temp = new TempDatabase();
+        await using var db = new SyncOnlyDb(temp.Options);
+        await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => IdentityStartup.CheckAsync(db, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task The_check_fails_without_utc_dates()
     {
         using var temp = new TempDatabase();
@@ -139,6 +160,17 @@ public sealed class IdentityStartupTests
     {
         public override int SaveChanges(bool acceptAllChangesOnSuccess) => SaveChangesWithoutSync(acceptAllChangesOnSuccess);
 
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+            SaveChangesWithoutSyncAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private sealed class AsyncOnlyDb(DbContextOptions options) : TestDb(options)
+    {
+        public override int SaveChanges(bool acceptAllChangesOnSuccess) => SaveChangesWithoutSync(acceptAllChangesOnSuccess);
+    }
+
+    private sealed class SyncOnlyDb(DbContextOptions options) : TestDb(options)
+    {
         public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
             SaveChangesWithoutSyncAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
