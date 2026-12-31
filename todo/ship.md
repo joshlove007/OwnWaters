@@ -101,6 +101,7 @@ Okta and others, sorted by how badly it's needed, its value and its size. Detail
 - MDM, device trust and desktop agents
 - A RADIUS server (document FreeRADIUS or NPS against the directory)
 - A Windows credential provider for now (needs code signing; revisit later)
+- Password sync to app-local stores (apps should sign in with SHIP instead)
 - A DC password filter (document Lithnet Password Protection)
 - A multi-instance portal
 
