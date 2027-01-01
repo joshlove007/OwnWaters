@@ -8,32 +8,33 @@
 From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. The most value for the least work comes first.
 
 - [ ] (docked) Pairing is one approval page, with the address first and the full list under Change ([SHIP #488](https://github.com/joshlove007/SHIP/pull/488), SHIP's half of SH-02) [M2]
-- [ ] (docked) Signing out covers both apps ([SHIP #486](https://github.com/joshlove007/SHIP/pull/486), SH-14; HomePort's half: [HomePort #373](https://github.com/joshlove007/HomePort/pull/373)) [M1]
+- [ ] (docked) Signing out covers both apps, with back-channel logout, also when an account is disabled, paused or offboarded ([SHIP #486](https://github.com/joshlove007/SHIP/pull/486), SH-14; HomePort's half: [HomePort #373](https://github.com/joshlove007/HomePort/pull/373)) [M1]
+- [ ] (docked) The status HomePort reads says whether anybody can set up a second factor, `mfaAvailable` ([SHIP #494](https://github.com/joshlove007/SHIP/pull/494), SHIP's half of SH-19; contract C12 is merged) [M2]
+- [ ] The directory feed says which accounts aren't people ([SHIP #489](https://github.com/joshlove007/SHIP/pull/489); contract C24 1.1 is merged)
 - [ ] (docked) Settings: Enter adds a typed group, and a failed save goes to the problem ([SHIP #490](https://github.com/joshlove007/SHIP/pull/490), SH-12) [M1]
-- [ ] (docked) Overview shows changes by people in plain sentences, and one warning about the second factor instead of one per person ([SHIP #491](https://github.com/joshlove007/SHIP/pull/491), SH-18, SHIP's half of SH-19) [M2]
+- [ ] (docked) Overview shows changes by people in plain sentences, and one warning about the second factor instead of one per person ([SHIP #491](https://github.com/joshlove007/SHIP/pull/491), SH-18, SH-19) [M2]
 - [ ] (docked) SHIP takes its tab's address from HomePort instead of asking for it ([SHIP #492](https://github.com/joshlove007/SHIP/pull/492), first part of SH-10; the rest comes with Dock 1.7: [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M2]
 
 ## Next (before suite v1)
-- [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]
 - [ ] Move the sign-in profile and test vectors into the OwnWaters repos [M0]
 
 ### Docked: SHIP and HomePort as one app, still open
-- [ ] (docked) "Confirm it's you" and other questions inside a card: ask HomePort for enough height, put the cursor in the field, and make the dangerous button red (S, SH-29, SH-31; HomePort hides its own buttons meanwhile) [M2]
+- [ ] (docked) Being worked on: "Confirm it's you" and other questions inside a card: ask HomePort for enough height, put the cursor in the field, and make the dangerous button red (S, SH-29, SH-31; HomePort hides its own buttons meanwhile) [M2]
 - [ ] (docked) A new Admin or Co-Admin without an authenticator can set one up during the sign-in from HomePort (M, SH-27; HomePort sends them there and back) [M1]
 - [ ] (docked) Cards open at the same speed every time: show remembered answers at once, and log the time of each step (M, the rest of SH-26; reading side by side is done: [SHIP #484](https://github.com/joshlove007/SHIP/pull/484)) [M2]
 - [ ] (docked) "Forgot your password?", a locked account and a new account lead back to HomePort afterwards (S, SH-44) [M1]
 - [ ] (docked) Every change in a card tells the host with Dock 1.5's `dock:changed`, so HomePort's list follows (S, SHIP's half of SH-32) [M2]
 - [ ] (docked) Docked sign-in puts the cursor in the user name box (S, SH-49) [M1]
-- [ ] (docked) "My family" is in the host's bar for parents (S, SH-46) [M2]
 - [ ] (docked) The question after changing a setting says what changes, such as "HomePort may now show password pages" (S, SH-40) [M2]
 - [ ] (docked) Finishing the authenticator setup in a docked sign-in takes one click (S, SH-48; with the Dock 1.6 click guard) [M1]
 - [ ] (docked) A page's title for the host is just the page's name (S, SHIP's half of SH-43) [M2]
 - [ ] (docked) Escape inside a card reaches HomePort (S, SHIP's half of SH-45) [M2]
 - [ ] (docked) Say while pairing that "Search the directory too" lets HomePort's search find people (S, SHIP's half of SH-37) [M2]
+- [ ] (docked) When a portal undocks SHIP, SHIP takes it off its list (S, SHIP's half of SH-42; waits on the Dock spec) [M2]
 - [ ] (docked) The security card says each thing once, in words that fit a family too (M, SH-36) [M2]
-- [ ] (docked) One confirm holds for a while, also from one card to the next, by the suite's "Confirm it's you" standard (M, SH-30; HomePort's half: the same) [M2]
-- [ ] (docked) Using HomePort keeps the SHIP sign-in alive, never past its 8 hours (M, SH-15; contract C30 in review: [OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64)) [M1]
+- [ ] (docked) One confirm holds for a while, also from one card to the next, by the suite's "Confirm it's you" standard (M, SH-30; whether it also counts in HomePort is for the suite to decide) [M2]
+- [ ] (docked) Using HomePort keeps the SHIP sign-in alive, never past its 8 hours (M, SH-15; contract C30 is merged: [OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64)) [M1]
 - [ ] (docked) Without a SHIP sign-in, a card shows one short line instead of the whole sign-in form (M, SHIP's half of SH-38) [M1]
 - [ ] (docked) Connect SHIP, SHIP's half: one approval for docking, sign-in and people together (L, SH-02, SH-04, SH-10, SH-11; contract C29 is agreed: [OwnWaters #60](https://github.com/joshlove007/OwnWaters/pull/60)) [M1] [M2]
 - [ ] (docked) One Admin, one Users list, one set of words, and "Add a person" that starts in the usual place instead of asking for an OU (L, design first, SH-20, SH-21, SH-34; with HomePort) [M2]
@@ -51,16 +52,15 @@ Every gap from a review against LAM, phpLDAPadmin, ADManager/ADSelfService Plus,
 Okta and others, sorted by how badly it's needed, its value and its size. Details and evidence are in the review notes.
 
 ### Tier 1: do now (needed, mostly S-M)
-- [ ] Passkeys (WebAuthn) for 2FA, sign-in, recovery and step-up, verified by the broker; design first (L)
+- [ ] Passkeys, the rest: sign-in with a passkey alone, recovery, and no credential ID used twice (L). Released in SHIP 1.5.17: adding and removing them, and a passkey as the second step at sign-in ([SHIP #471](https://github.com/joshlove007/SHIP/pull/471), [SHIP #477](https://github.com/joshlove007/SHIP/pull/477), [SHIP #481](https://github.com/joshlove007/SHIP/pull/481))
 - [ ] Unlock-only self-service, chosen per recovery profile (S-M)
 - [ ] Pending registrations page with approve, deny and emails (S)
 - [ ] Offboard and Lock down account actions with preview: disable, new password, end sessions, clear MFA, strip groups (recorded), move (M)
 - [ ] Invite and temporary access links: set a password and enrol 2FA from one single-use link or QR code (M)
 - [ ] Require recovery setup at sign-in until a recovery profile can be met, with a skip limit and yearly re-confirm (M)
 - [ ] Admin alerts by email, push and signed webhook: admin group changes, lockout storms, recovery abuse, broker offline; defaults on (M)
-- [ ] Back-channel logout; pause, disable and offboard end SHIP and OIDC app sessions (M, also under Next)
 - [ ] OIDC refresh tokens with rotation and reuse detection, a revocation endpoint, a consent screen and prompt=select_account (M)
-- [ ] Encrypted, scheduled backup and tested restore of SHIP's state; scheduled Samba domain backup in SHIP Directory (M)
+- [ ] Backup, the rest: scheduled backups, a tested restore, and a domain backup in SHIP Directory (M). Released in SHIP 1.5.15: the backup button, saved on the DC
 - [ ] Append-only, hash-chained activity log for the Linux broker and direct LDAP mode (M)
 - [ ] Mark password rules "enforced everywhere" (domain or fine-grained policy) or "enforced in SHIP only" (S)
 - [ ] Sign-in app presets for common self-hosted apps, with copy-paste app settings (S)
@@ -151,7 +151,7 @@ SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be unin
 
 ## Done recently
 - [x] (docked) The same site is recognized by the Public Suffix List, so pairing your own portal starts with everything working inside it ([SHIP #482](https://github.com/joshlove007/SHIP/pull/482), SH-01) [M2]
-- [x] (docked) No sideways scroll bar, Home goes on to a useful page, and "Signed in as" stands there once ([SHIP #487](https://github.com/joshlove007/SHIP/pull/487), SH-17, SH-22, SH-24) [M2]
+- [x] (docked) No sideways scroll bar, Home goes on to a useful page, and "Signed in as" stands there once, and "My family" is in the host's bar for parents ([SHIP #487](https://github.com/joshlove007/SHIP/pull/487), SH-17, SH-22, SH-24, SH-46) [M2]
 - [x] (docked) Cards read side by side and keep their height, and framed pages don't wait for the list of portals ([SHIP #484](https://github.com/joshlove007/SHIP/pull/484), [SHIP #483](https://github.com/joshlove007/SHIP/pull/483), SHIP's half of SH-16, part of SH-26) [M2]
 - [x] Opt-in silent Microsoft sign-in when opened from a portal [M1]
 - [x] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]

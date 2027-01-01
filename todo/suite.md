@@ -8,7 +8,6 @@ The shared docs and contracts in this repo.
 ### Docked: SHIP and HomePort as one app, in review
 From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. The most value for the least work comes first.
 
-- [ ] (docked) Contract C30: using a portal keeps the SHIP sign-in alive ([OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64), SH-15) [M1]
 
 ## Next (before suite v1)
 - [ ] Move SHIP's suite sign-in profile and its test vectors here, with history (moved; HomePort and Rigging still to pin this copy) [M0]
@@ -35,6 +34,7 @@ From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M a
 - (none)
 
 ## Done recently
+- [x] (docked) Contract C30: using a portal keeps the SHIP sign-in alive ([OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64), SH-15) [M1]
 - [x] (docked) Dock 1.7: a wish for "everything works inside", and the tab's path when pairing ([OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10), SH-01, SH-10) [M2]
 - [x] (docked) Contract C29: Connect SHIP, one approval in each app ([OwnWaters #60](https://github.com/joshlove007/OwnWaters/pull/60), SH-04, SH-11) [M1]
 - [x] (docked) Contract C12 says whether anybody can set up a second factor, `mfaAvailable` ([OwnWaters #62](https://github.com/joshlove007/OwnWaters/pull/62), SH-19) [M2]
