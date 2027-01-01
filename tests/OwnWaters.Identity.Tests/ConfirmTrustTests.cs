@@ -127,6 +127,26 @@ public sealed class ConfirmTrustTests
     }
 
     [Fact]
+    public void TheShortFormNeverPassesASecondStepNeedUnlessTheAppTrustsThatProvider()
+    {
+        var longId = new string('p', 200);
+        var strong = new ConfirmTrust { Need = ConfirmNeed.SecondStep, SecondStepProviders = ["ship"], SignInProviders = ["ship", longId] };
+        foreach (var kind in new[] { ConfirmWindow.AtSignIn, ConfirmWindow.WithSecondStep, ConfirmWindow.WithSignIn })
+        {
+            var how = ConfirmWindow.ForProvider(kind, longId);
+            Assert.False(strong.Counts(how));
+            // Nor a short form made up by hand, as HomePort's reader would see one.
+            Assert.False(strong.Counts(kind + "~0123456789abcdef"));
+        }
+
+        // Where no second step is needed, the short form counts as a plain sign-in for a listed provider, as HomePort counts any.
+        var plain = strong with { Need = ConfirmNeed.Any };
+        Assert.True(plain.Counts(ConfirmWindow.ForProvider(ConfirmWindow.WithSignIn, longId)));
+        Assert.True(plain.Counts(ConfirmWindow.ForProvider(ConfirmWindow.WithSecondStep, longId)));
+        Assert.False(plain.Counts(ConfirmWindow.ForProvider(ConfirmWindow.AtSignIn, longId)));
+    }
+
+    [Fact]
     public void ALongProviderIdFromTheSignInMethodStaysShortToo()
     {
         var user = new User { Id = 7, Username = "admin" };

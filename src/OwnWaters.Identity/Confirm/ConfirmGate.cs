@@ -77,8 +77,10 @@ public static class ConfirmWindow
     /// The way a provider confirmed: <paramref name="kind"/> (<see cref="WithSecondStep"/>, <see cref="WithSignIn"/> or
     /// <see cref="AtSignIn"/>) and the provider's id, as HomePort stores it (<c>mfa:ship</c>). An id too long for the column,
     /// or holding <c>:</c>, <c>#</c> or <c>~</c>, is stored as <c>~</c> and 16 hex characters of its SHA-256 instead, so the
-    /// value always fits and is never cut short. HomePort's reader today matches the id as it is, so it counts such a
-    /// confirm for no provider and asks again; <see cref="IsProvider"/> matches both forms.
+    /// value always fits and is never cut short. HomePort's reader today matches the id as it is for a second step, so
+    /// <c>in:~…</c> and <c>mfa:~…</c> never count where one is needed. Where none is, while HomePort doesn't follow SHIP,
+    /// it counts any <c>sso:</c> or <c>mfa:</c> value as a plain sign-in whatever the id, so those count there as any
+    /// plain sign-in does. <see cref="IsProvider"/> matches both forms.
     /// </summary>
     public static string ForProvider(string kind, string providerId)
     {

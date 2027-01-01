@@ -350,8 +350,9 @@ The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the 
   without proven visibility counts for that one submit only, with no retry.
 - **The stored value always fits its column** (`Session.ConfirmedProvider`, 50 characters). A provider id that would
   make it too long, or that holds `:`, `#` or `~`, is stored as `~` and 16 hex characters of its SHA-256.
-  - HomePort's reader today still reads that value. It then counts it for no provider that needs a second step, and
-    treats a plain sign-in with it as it treats any plain sign-in, so nothing counts for more than before.
+  - HomePort's reader today still reads that value. `in:~…` and `mfa:~…` never count where a second step is needed.
+    Where none is, and HomePort doesn't follow SHIP, it counts any `sso:` or `mfa:` value as a plain sign-in whatever
+    the id, so the short form counts there exactly as any plain sign-in does, and nothing counts for more than before.
   - Any other way that wouldn't fit is refused with an error, never cut short.
 
 ### Things found by scanning
