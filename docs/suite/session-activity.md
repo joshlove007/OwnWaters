@@ -25,6 +25,12 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
   another app's sessions alive.
 - Every SHIP sign-in makes a new session with a new `sid`. When another person signs in to SHIP in the same browser, or
   the same person signs in again, SHIP MUST treat the earlier session as ended: its `sid` moves nothing from then on.
+  - **Another person:** SHIP sends back-channel logout for the earlier session as usual (C11), so the portal ends the
+    earlier person's session there too.
+  - **The same person** (the same `sub`): SHIP MUST NOT send a logout token for the earlier session. Signing in to SHIP
+    again, for example inside a docked card after SHIP's own idle limit, never signs that person out of the portal. The
+    portal's session simply has a `sid` that no longer moves anything, until the person next signs in to the portal
+    with SHIP.
 
 ## 3. The call
 
@@ -66,6 +72,7 @@ Content-Type: application/json
 - Batch: at most one round a minute, and only for sessions with a person's request since the last round. A round with
   more than 100 sessions is split into calls of at most 100, sent one after another.
 - Stop sending for a `sid` as soon as its HomePort session ends, or SHIP's back-channel logout names it.
+- On `401`, get one new token and try once more; if that is refused too, wait as for `503`.
 - On `429` or `503`, wait for `Retry-After`; drop activity older than 5 minutes rather than send it late. On `403` or `404`, stop
   sending and try again only after an admin changes the connection in HomePort, HomePort restarts, or at most once an
   hour. Never every minute. Never retry a `400`.
@@ -95,7 +102,8 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | S5 | An `at` in the future counts as now; one more than 5 minutes old moves nothing |
 | S6 | Without the scope: `403`. Turned off: `404`. Over 20 calls a minute: `429` |
 | S7 | No answer says which `sid` was live |
-| S8 | After another person signs in to SHIP in the same browser, the earlier `sid` moves nothing |
+| S8 | After another person signs in to SHIP in the same browser, the earlier `sid` moves nothing and a logout token is sent for it |
+| S9 | After the same person signs in again, the earlier `sid` moves nothing and no logout token is sent for it |
 
 **HomePort**
 
@@ -109,6 +117,7 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | P6 | `403` or `404` stops the calls; the next try is at most once an hour |
 | P7 | A session behind the lock screen, and clicks inside a docked app's frame, send nothing |
 | P8 | 250 active sessions go out as three calls in one round |
+| P9 | `401` gets one new token and one more try, then waits as for `503` |
 
 ## 8. Versions
 
