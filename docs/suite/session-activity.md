@@ -37,7 +37,8 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
     absolute end stays as today, with no token, and doesn't break the chain: when the same person signs in again in that
     browser, the new session takes over every earlier `sid`. The chain is dropped when a session really ends or another
     person signs in. Otherwise SHIP may drop the chain only once every session in it has reached its absolute end,
-    and no sooner than 24 hours after its last sign-in.
+    and no sooner than 30 days after its last sign-in (a portal's own
+    session can last days without use).
 
 ## 3. The call
 
