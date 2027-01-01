@@ -328,20 +328,22 @@ The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the 
 - **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
   the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
 - **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
-  - the need: any way, a second step, or no recovery code. As in HomePort, new recovery codes need no recovery code and
-    linking a sign-in takes any way, both for the person's own account (`ConfirmFor.OwnAccount`). So a local account
-    without a second factor and a SHIP or Entra account can still link, and a trusted provider's second step still
-    renews the codes;
+  - the need: any way, a second step, or no recovery code. New recovery codes and linking a sign-in need no recovery
+    code;
   - the providers whose second step counts in this session now;
   - the providers a plain fresh sign-in counts for;
   - whether the password counts at all.
 
   A provider the app doesn't list, and any way the library doesn't know, never counts. These are HomePort's
   `SignInProof.CountsAsync` rules.
-- **On means once every N hours.** Within the window, a confirm counts for any action whose need its way meets, the
-  person's own account and admin changes alike, as HomePort does today. An own-account confirm with the app's own
-  factor counts for an admin change in the window; one made with a weaker way counts only where that way meets the
-  need. The purpose a confirm was given for doesn't matter to the window.
+- **On means once every N hours, for admin changes.** Within the window, an admin change counts any confirm whose way
+  meets its need, whatever the confirm was given for.
+- **Own-account changes always confirm again, as in HomePort.** Linking a sign-in, new recovery codes and every other
+  own-account action (and any purpose the library doesn't know) ignore the setting, the window and a window started at
+  sign-in. Only a confirm just given for that purpose, or the one held for its retry, counts. It works one way only: a
+  fresh own-account confirm starts the window admin changes use, but an admin confirm never covers an own-account change.
+- **Anything an app leaves out falls to the strict side.** A missing or unknown purpose always confirms again, and a
+  provider's `auth_time` more than 60 seconds ahead of the clock counts as no time.
 - **A confirm just given is held for a retry, as in HomePort.** After a right answer in the dialog, the app keeps one
   `ConfirmFresh` for the session. This single-use confirm (held for a retry, spent by an Every time action, or by one
   framed submit without proven visibility) counts only for the same person, session and security stamp, for the same

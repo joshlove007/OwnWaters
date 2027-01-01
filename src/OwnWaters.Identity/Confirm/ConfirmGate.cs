@@ -143,7 +143,9 @@ public static class ConfirmWindow
             throw new ArgumentException("Only the app's own factor or a recovery code starts the window at sign-in.", nameof(ownFactorHow));
         }
 
-        if (session is { SecondFactor: ByProvider, AuthTime: { } authTime } && ProviderOf(session.Method) is { } provider &&
+        // An auth_time more than the allowed skew ahead of the clock counts as no time (HomePort).
+        if (session is { SecondFactor: ByProvider, AuthTime: { } authTime } && authTime <= now + ConfirmGate.MaxAuthTimeSkew &&
+            ProviderOf(session.Method) is { } provider &&
             SaysSecondFactor(session.Amr?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [], session.Acr, mfaAcr))
         {
             Record(session, user, ForProvider(AtSignIn, provider), now, authTime);
@@ -286,6 +288,15 @@ public static class ConfirmGate
     /// <summary>A confirm time a few minutes ahead is only the clock being set (HomePort's <c>ClockAhead</c>).</summary>
     public static readonly TimeSpan ClockSlack = TimeSpan.FromMinutes(5);
 
+    /// <summary>How far ahead of the clock a provider's <c>auth_time</c> may be; further counts as no time (HomePort).</summary>
+    public static readonly TimeSpan MaxAuthTimeSkew = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// Whether <paramref name="asked"/> is an admin change, which the setting and its window govern. Everything else, the
+    /// person's own account and any purpose the library doesn't know included, always confirms again.
+    /// </summary>
+    public static bool IsAdmin(ConfirmFor? asked) => string.Equals(asked?.Purpose, ConfirmFor.AdminPurpose, StringComparison.Ordinal);
+
     /// <summary>Whether <paramref name="interval"/> has passed since <paramref name="last"/>, or <paramref name="last"/> lies too far ahead to be right.</summary>
     public static bool HasPassed(TimeSpan interval, DateTime last, DateTime now) => now - last >= interval || last > now + ClockSlack;
 
@@ -321,7 +332,8 @@ public static class ConfirmGate
         ConfirmTrust trust, ConfirmFresh? fresh = null)
     {
         ArgumentNullException.ThrowIfNull(asked);
-        var result = Decide(choice, window, session, user, now, frame, trust);
+        // Own-account changes always confirm again: neither the setting nor the window covers them.
+        var result = Decide(IsAdmin(asked) ? choice : ConfirmChoice.EveryTime, window, session, user, now, frame, trust);
         return result.Verdict == ConfirmGateVerdict.Ask && fresh is not null && Counts(fresh, asked, session!, user!, now, frame, trust) && fresh.TryUse()
             ? new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime)
             : result;
@@ -401,7 +413,7 @@ public sealed class ConfirmChange : IDisposable
 
     public ConfirmChange(
         ConfirmSetting setting, ConfirmGroups groups, Session? session, User? user, DateTime now, ConfirmFrame frame, ConfirmTrust trust,
-        ConfirmFresh? fresh = null, string purpose = ConfirmFor.AdminPurpose)
+        string purpose, ConfirmFresh? fresh = null)
     {
         ArgumentNullException.ThrowIfNull(setting);
         ArgumentNullException.ThrowIfNull(groups);
@@ -411,10 +423,18 @@ public sealed class ConfirmChange : IDisposable
     }
 
     /// <summary>The gate for the part of the change in <paramref name="group"/>.</summary>
-    public ConfirmGateResult Check(string group) => Check(group, _setting.ChoiceFor(_groups, group), _setting.Window());
+    public ConfirmGateResult Check(string group)
+    {
+        // Looked up whatever the purpose, so an unknown group fails either way. Own-account changes always confirm again.
+        var choice = _setting.ChoiceFor(_groups, group);
+        return Check(group, ConfirmGate.IsAdmin(new ConfirmFor(_purpose, group)) ? choice : ConfirmChoice.EveryTime, _setting.Window());
+    }
 
     /// <summary>The gate for weakening the setting within this change: it asks even while the setting is off.</summary>
     public ConfirmGateResult CheckWeakening() => Check(null, ConfirmChoice.EveryTime, TimeSpan.Zero);
+
+    /// <summary>The gate for a change to the person's own account in this change (its purpose): it always confirms again.</summary>
+    public ConfirmGateResult CheckOwnAccount() => Check(null, ConfirmChoice.EveryTime, TimeSpan.Zero);
 
     /// <summary>The change succeeded: a fresh confirm it relied on, or any confirm it asked for, is used up.</summary>
     public void Complete()

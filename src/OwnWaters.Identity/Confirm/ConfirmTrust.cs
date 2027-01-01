@@ -9,20 +9,20 @@ public enum ConfirmNeed
     /// <summary>A second step: not a password, and not a plain provider sign-in. The app passes it only while it requires one.</summary>
     SecondStep,
 
-    /// <summary>Not a recovery code: one that was found would be worth ten new ones. New recovery codes use it.</summary>
+    /// <summary>Not a recovery code: one that was found would be worth ten new ones. New recovery codes and linking a sign-in use it.</summary>
     NoRecoveryCode,
 }
 
 /// <summary>
-/// What a single-use confirm was asked for: the purpose and the group, if any. It binds only the confirm just given (held
-/// for a retry, for Every time, or for one framed submit without proven visibility). The window doesn't look at it: within
-/// the window a confirm counts for any action whose need its way meets, as in HomePort (<see cref="ConfirmTrust"/>).
+/// What a confirm is for: the purpose and the group, if any. Admin changes follow the setting and its window. The
+/// person's own account (and any purpose the library doesn't know) always confirms again, as in HomePort: only a confirm
+/// just given for that same purpose counts, never the window or an admin confirm. It works one way only: a fresh
+/// own-account confirm starts the window admin changes use. The confirm just given is bound to its purpose and group.
 /// </summary>
 /// <param name="Purpose">
 /// <see cref="AdminPurpose"/> for the app's sensitive admin changes, <see cref="OwnAccountPurpose"/> for the person's own
-/// account, or the app's own. As in HomePort: new recovery codes are <see cref="OwnAccountPurpose"/> with
-/// <see cref="ConfirmNeed.NoRecoveryCode"/>, and linking a sign-in is <see cref="OwnAccountPurpose"/> with
-/// <see cref="ConfirmNeed.Any"/>, so a local account without a second factor and a SHIP or Entra account can still link. A single-use confirm for one
+/// account, or the app's own. New recovery codes and linking a sign-in are <see cref="OwnAccountPurpose"/> with
+/// <see cref="ConfirmNeed.NoRecoveryCode"/>. A single-use confirm for one
 /// purpose is never spent by another.
 /// </param>
 /// <param name="Group">The group of actions, or null for the setting itself and for the person's own account.</param>

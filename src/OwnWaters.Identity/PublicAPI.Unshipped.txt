@@ -34,9 +34,10 @@ OwnWaters.Identity.BadSecretRoot.Ignore = 0 -> OwnWaters.Identity.BadSecretRoot
 OwnWaters.Identity.BadSecretRoot.Stop = 1 -> OwnWaters.Identity.BadSecretRoot
 OwnWaters.Identity.Confirm.ConfirmChange
 OwnWaters.Identity.Confirm.ConfirmChange.Check(string! group) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
+OwnWaters.Identity.Confirm.ConfirmChange.CheckOwnAccount() -> OwnWaters.Identity.Confirm.ConfirmGateResult!
 OwnWaters.Identity.Confirm.ConfirmChange.CheckWeakening() -> OwnWaters.Identity.Confirm.ConfirmGateResult!
 OwnWaters.Identity.Confirm.ConfirmChange.Complete() -> void
-OwnWaters.Identity.Confirm.ConfirmChange.ConfirmChange(OwnWaters.Identity.Confirm.ConfirmSetting! setting, OwnWaters.Identity.Confirm.ConfirmGroups! groups, OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, OwnWaters.Identity.Confirm.ConfirmTrust! trust, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null, string! purpose = "admin") -> void
+OwnWaters.Identity.Confirm.ConfirmChange.ConfirmChange(OwnWaters.Identity.Confirm.ConfirmSetting! setting, OwnWaters.Identity.Confirm.ConfirmGroups! groups, OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, OwnWaters.Identity.Confirm.ConfirmTrust! trust, string! purpose, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> void
 OwnWaters.Identity.Confirm.ConfirmChange.Dispose() -> void
 OwnWaters.Identity.Confirm.ConfirmChoice
 OwnWaters.Identity.Confirm.ConfirmChoice.EveryTime = 2 -> OwnWaters.Identity.Confirm.ConfirmChoice
@@ -595,6 +596,7 @@ static OwnWaters.Identity.Confirm.ConfirmGate.Check(OwnWaters.Identity.Confirm.C
 static OwnWaters.Identity.Confirm.ConfirmGate.CheckChoice(OwnWaters.Identity.Confirm.ConfirmFor! asked, OwnWaters.Identity.Confirm.ConfirmChoice choice, System.TimeSpan window, OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, OwnWaters.Identity.Confirm.ConfirmTrust! trust, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
 static OwnWaters.Identity.Confirm.ConfirmGate.CheckWeakening(OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, OwnWaters.Identity.Confirm.ConfirmTrust! trust, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
 static OwnWaters.Identity.Confirm.ConfirmGate.HasPassed(System.TimeSpan interval, System.DateTime last, System.DateTime now) -> bool
+static OwnWaters.Identity.Confirm.ConfirmGate.IsAdmin(OwnWaters.Identity.Confirm.ConfirmFor? asked) -> bool
 static OwnWaters.Identity.Confirm.ConfirmGate.IsLive(OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now) -> bool
 static OwnWaters.Identity.Confirm.ConfirmGateResult.operator !=(OwnWaters.Identity.Confirm.ConfirmGateResult? left, OwnWaters.Identity.Confirm.ConfirmGateResult? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmGateResult.operator ==(OwnWaters.Identity.Confirm.ConfirmGateResult? left, OwnWaters.Identity.Confirm.ConfirmGateResult? right) -> bool
@@ -668,4 +670,5 @@ static OwnWaters.Identity.VersionedSettings<T>.operator !=(OwnWaters.Identity.Ve
 static OwnWaters.Identity.VersionedSettings<T>.operator ==(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
 static readonly OwnWaters.Identity.Confirm.ConfirmFresh.JustNow -> System.TimeSpan
 static readonly OwnWaters.Identity.Confirm.ConfirmGate.ClockSlack -> System.TimeSpan
+static readonly OwnWaters.Identity.Confirm.ConfirmGate.MaxAuthTimeSkew -> System.TimeSpan
 static readonly OwnWaters.Identity.SecretFileRules.DefaultRoots -> System.Collections.Generic.IReadOnlyList<string!>!

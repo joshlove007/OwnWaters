@@ -185,10 +185,12 @@ public sealed class ConfirmGateTests
         Assert.False(ConfirmWindow.BeginAtSignIn(notByProvider, user, now, null));
         Assert.False(ConfirmWindow.BeginAtSignIn(ProviderSession(user, "mfa", null), user, now, null));
 
-        // An auth_time ahead of the clock starts now.
-        var ahead = ProviderSession(user, "mfa", now.AddHours(1));
+        // An auth_time up to 60 seconds ahead of the clock starts now; further ahead counts as no time.
+        var ahead = ProviderSession(user, "mfa", now.AddSeconds(30));
         Assert.True(ConfirmWindow.BeginAtSignIn(ahead, user, now, null));
         Assert.Equal(now, ahead.ConfirmedAt);
+        Assert.False(ConfirmWindow.BeginAtSignIn(ProviderSession(user, "mfa", now.AddSeconds(61)), user, now, null));
+        Assert.False(ConfirmWindow.BeginAtSignIn(ProviderSession(user, "mfa", now.AddHours(1)), user, now, null));
     }
 
     [Fact]

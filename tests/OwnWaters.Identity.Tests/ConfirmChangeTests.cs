@@ -49,7 +49,7 @@ public sealed class ConfirmChangeTests
         public void Answer(string group, DateTime now) => Answer(ConfirmFor.Admin(group), now);
 
         public ConfirmChange Change(ConfirmSetting setting, DateTime now, ConfirmFrame frame = ConfirmFrame.TopLevel, string purpose = ConfirmFor.AdminPurpose) =>
-            new(setting, Groups, Session, User, now, frame, Trust, Fresh, purpose);
+            new(setting, Groups, Session, User, now, frame, Trust, purpose, Fresh);
     }
 
     // A page's save: every group in turn, the first that asks refuses the whole save. The group that asked, or null.
@@ -150,65 +150,118 @@ public sealed class ConfirmChangeTests
             Start.AddMinutes(3), ConfirmFrame.TopLevel, Trust, person.Fresh).NeedsConfirm);
     }
 
+    private static ConfirmGateResult Own(Person person, ConfirmSetting setting, DateTime now, ConfirmFor? asked = null, ConfirmFrame frame = ConfirmFrame.TopLevel) =>
+        ConfirmGate.CheckChoice(asked ?? ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User, now, frame,
+            new ConfirmTrust { Need = ConfirmNeed.NoRecoveryCode, SecondStepProviders = ["ship"] }, person.Fresh);
+
     [Fact]
-    public void InsideTheWindowAnOwnAccountConfirmWithTheOwnFactorCountsForAnAdminChange()
+    public void AFreshOwnAccountConfirmStartsTheWindowAdminChangesUse()
     {
         var setting = ConfirmSetting.Default();
         var person = new Person(7, "s1");
-        // Given on their own account page with the app's own factor: the window starts, whatever it was asked for.
+        // Given on their own account page with the app's own factor: the window starts for admin changes too.
         ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByCode, Start);
         person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByCode, Start, ConfirmFrame.TopLevel);
 
         var strong = new ConfirmTrust { Need = ConfirmNeed.SecondStep };
-        using (var change = new ConfirmChange(setting, Groups, person.Session, person.User, Start.AddHours(7), ConfirmFrame.TopLevel, strong, person.Fresh))
-        {
-            Assert.Equal(new ConfirmGateResult(ConfirmGateVerdict.Pass, ConfirmChoice.Follow), change.Check("Apps"));
-            // The single-use part stays bound: an Every time admin group still asks.
-            Assert.True(change.Check("StrongTokens").NeedsConfirm);
-        }
-
-        // And for new recovery codes (no recovery code allowed), in the window too.
-        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
-            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.NoRecoveryCode }).NeedsConfirm);
+        using var change = new ConfirmChange(setting, Groups, person.Session, person.User, Start.AddHours(7), ConfirmFrame.TopLevel, strong,
+            ConfirmFor.AdminPurpose, person.Fresh);
+        Assert.Equal(new ConfirmGateResult(ConfirmGateVerdict.Pass, ConfirmChoice.Follow), change.Check("Apps"));
+        // The own-account confirm isn't spent by an admin change: an Every time admin group still asks.
+        Assert.True(change.Check("StrongTokens").NeedsConfirm);
     }
 
     [Fact]
-    public void InsideTheWindowAWeakerOwnAccountConfirmCountsOnlyWhereItsWayMeetsTheNeed()
+    public void OwnAccountChangesAlwaysConfirmAgainWhateverTheWindowSays()
     {
         var setting = ConfirmSetting.Default();
         var person = new Person(7, "s1");
-        person.Answer(ConfirmFor.OwnAccount, Start);
-        Assert.Equal(ConfirmWindow.ByPassword, ConfirmWindow.Read(person.Session, person.User)!.How);
+        ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByCode, Start);
+        Assert.True(Own(person, setting, Start.AddMinutes(1)).NeedsConfirm);
+        Assert.True(Own(person, new ConfirmSetting { Ask = false }, Start.AddMinutes(1)).NeedsConfirm);
 
-        ConfirmGateResult Admin(ConfirmNeed need)
+        // Nor a window started at sign-in with a provider's second step.
+        var signedIn = new Person(8, "s2");
+        signedIn.Session.Method = "oidc:ship";
+        (signedIn.Session.SecondFactor, signedIn.Session.Amr, signedIn.Session.AuthTime) = (ConfirmWindow.ByProvider, "mfa", Start);
+        Assert.True(ConfirmWindow.BeginAtSignIn(signedIn.Session, signedIn.User, Start, null));
+        Assert.True(Own(signedIn, setting, Start.AddMinutes(1)).NeedsConfirm);
+
+        // Nor an admin confirm just given.
+        person.Answer("Apps", Start.AddMinutes(1));
+        Assert.True(Own(person, setting, Start.AddMinutes(2)).NeedsConfirm);
+        using (var own = person.Change(setting, Start.AddMinutes(2), purpose: ConfirmFor.OwnAccountPurpose))
         {
-            using var change = new ConfirmChange(setting, Groups, person.Session, person.User, Start.AddHours(1), ConfirmFrame.TopLevel,
-                new ConfirmTrust { Need = need }, person.Fresh);
-            return change.Check("Apps");
+            Assert.True(own.Check("Apps").NeedsConfirm);
         }
 
-        Assert.False(Admin(ConfirmNeed.Any).NeedsConfirm);
-        Assert.True(Admin(ConfirmNeed.SecondStep).NeedsConfirm);
-        // Linking a sign-in takes any way: a local account without a second factor can still link.
-        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
-            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust()).NeedsConfirm);
+        // Only a confirm just given for the own account, once.
+        person.Answer(ConfirmFor.OwnAccount, Start.AddMinutes(3));
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByCode, Start.AddMinutes(3), ConfirmFrame.TopLevel);
+        Assert.False(Own(person, setting, Start.AddMinutes(4)).NeedsConfirm);
+        Assert.True(Own(person, setting, Start.AddMinutes(4)).NeedsConfirm);
     }
 
     [Fact]
-    public void ARecoveryCodeWindowDoesntOpenNewRecoveryCodes()
+    public void AnOwnAccountConfirmIsHeldForItsOwnRetryOnly()
     {
         var setting = ConfirmSetting.Default();
         var person = new Person(7, "s1");
-        ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByRecoveryCode, Start);
-        ConfirmGateResult Own(ConfirmNeed need) => ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(),
-            person.Session, person.User, Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = need });
-        Assert.True(Own(ConfirmNeed.NoRecoveryCode).NeedsConfirm);
-        Assert.False(Own(ConfirmNeed.Any).NeedsConfirm);
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByCode, Start, ConfirmFrame.TopLevel);
+        // Linking failed at the other end: the confirm is there for the retry.
+        using (var refused = person.Change(setting, Start.AddMinutes(1), purpose: ConfirmFor.OwnAccountPurpose))
+        {
+            Assert.False(refused.CheckOwnAccount().NeedsConfirm);
+        }
 
-        // A trusted provider's second step still renews them, as in HomePort today.
-        ConfirmWindow.Record(person.Session, person.User, "mfa:ship", Start);
-        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User, Start.AddHours(1),
-            ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.NoRecoveryCode, SecondStepProviders = ["ship"] }).NeedsConfirm);
+        // An admin change to the setting can't spend it.
+        using (var admin = person.Change(setting, Start.AddMinutes(1)))
+        {
+            Assert.True(admin.CheckWeakening().NeedsConfirm);
+        }
+
+        Assert.False(person.Fresh.IsUsed);
+        using (var retry = person.Change(setting, Start.AddMinutes(2), purpose: ConfirmFor.OwnAccountPurpose))
+        {
+            Assert.False(retry.CheckOwnAccount().NeedsConfirm);
+            retry.Complete();
+        }
+
+        Assert.True(person.Fresh.IsUsed);
+        Assert.True(Own(person, setting, Start.AddMinutes(2)).NeedsConfirm);
+    }
+
+    [Fact]
+    public void AnOwnAccountConfirmMadeWithARecoveryCodeDoesntCountThere()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByRecoveryCode, Start, ConfirmFrame.TopLevel);
+        Assert.True(Own(person, setting, Start.AddMinutes(1)).NeedsConfirm);
+
+        // A trusted provider's second step does, as in HomePort.
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, "mfa:ship", Start, ConfirmFrame.TopLevel);
+        Assert.False(Own(person, setting, Start.AddMinutes(1)).NeedsConfirm);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Admin")]
+    [InlineData("something-new")]
+    public void AMissingOrUnknownPurposeAlwaysConfirmsAgain(string? purpose)
+    {
+        var setting = new ConfirmSetting { Ask = false };
+        var person = new Person(7, "s1");
+        ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByCode, Start);
+        Assert.True(Own(person, setting, Start.AddMinutes(1), new ConfirmFor(purpose!, "Apps")).NeedsConfirm);
+        Assert.False(ConfirmGate.IsAdmin(new ConfirmFor(purpose!, "Apps")));
+        Assert.False(ConfirmGate.IsAdmin(null));
+        if (!string.IsNullOrWhiteSpace(purpose))
+        {
+            using var change = person.Change(setting, Start.AddMinutes(1), purpose: purpose);
+            Assert.True(change.Check("Apps").NeedsConfirm);
+        }
     }
 
     [Fact]
