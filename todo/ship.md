@@ -11,7 +11,7 @@ From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M a
 - [ ] (docked) Signing out covers both apps ([SHIP #486](https://github.com/joshlove007/SHIP/pull/486), SH-14; HomePort's half: [HomePort #373](https://github.com/joshlove007/HomePort/pull/373)) [M1]
 - [ ] (docked) Settings: Enter adds a typed group, and a failed save goes to the problem ([SHIP #490](https://github.com/joshlove007/SHIP/pull/490), SH-12) [M1]
 - [ ] (docked) Overview shows changes by people in plain sentences, and one warning about the second factor instead of one per person ([SHIP #491](https://github.com/joshlove007/SHIP/pull/491), SH-18, SHIP's half of SH-19) [M2]
-- [ ] (docked) SHIP takes its tab's address from HomePort instead of asking for it ([SHIP #492](https://github.com/joshlove007/SHIP/pull/492), first part of SH-10; the rest waits on [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M2]
+- [ ] (docked) SHIP takes its tab's address from HomePort instead of asking for it ([SHIP #492](https://github.com/joshlove007/SHIP/pull/492), first part of SH-10; the rest comes with Dock 1.7: [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M2]
 
 ## Next (before suite v1)
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
