@@ -284,6 +284,9 @@ API answer or message to the browser.
 - **Docking:** Dock's own check and grants, exactly as without this contract. "Everything in HomePort" shows as on
   only when Dock's check passed **and SHIP itself says so**, server to server in `fullApp` above, or in its docked tab's own `dock:hello`.
   The `fullApp` in the browser's return can be edited, so it's never enough.
+  HomePort MUST NOT treat the `fullApp` in the exchange's answer as wider than what SHIP's Allow page showed its admin
+  and what Dock's check allows. It never turns framing on or widens it by itself, and it only decides whether the option
+  shows as on. What `dock:hello` may say and do stays as in Dock.
 - Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button.
 
 ## 7. Trying again
@@ -458,6 +461,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P22 | With SHIP A connected, or an attempt with A that finished first, an attempt with B ends before the exchange and A's sign-in is unchanged |
 | P23 | After Connect, a SHIP sign-in with the user name or the email of an existing Admin or Co-Admin gets neither that account nor its rights, also when linking by user name was on for an earlier SHIP. Only the named tick or that person's own linking changes it |
 | P24 | A return edited to `fullApp=1` while SHIP has it off never shows "Everything in HomePort" as on |
+| P25 | SHIP answers the exchange with `fullApp: true` while Dock's check found that framing is refused: "Everything in HomePort" stays off, and no grant, capability or framed page is added |
 
 ## 13. Older versions, and what's next
 
