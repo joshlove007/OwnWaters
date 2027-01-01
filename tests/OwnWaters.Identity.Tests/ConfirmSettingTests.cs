@@ -66,6 +66,12 @@ public sealed class ConfirmSettingTests
     [Theory]
     [InlineData("nonsense")]
     [InlineData("7")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("Never, Never")]
+    [InlineData("Never,Follow")]
+    [InlineData("never")]
+    [InlineData(" Never")]
     [InlineData("")]
     public void AnythingStoredThatIsntAChoiceIsTheDefault(string stored)
     {
@@ -80,6 +86,15 @@ public sealed class ConfirmSettingTests
         Assert.Throws<ArgumentException>(() => new ConfirmSetting { Ask = false }.ChoiceFor(Groups, "Nope"));
         Assert.Throws<ArgumentException>(() => new ConfirmGroups([new("A", "a", ConfirmChoice.Follow), new("A", "b", ConfirmChoice.Follow)]));
         Assert.Throws<ArgumentException>(() => new ConfirmGroups([]));
+    }
+
+    [Theory]
+    [InlineData(ConfirmChoice.Never)]
+    [InlineData((ConfirmChoice)9)]
+    public void AGroupStartsAtFollowOrEveryTimeOnly(ConfirmChoice start)
+    {
+        Assert.Throws<ArgumentException>(() => new ConfirmGroups([new("A", "a", start)]));
+        Assert.Equal(2, new ConfirmGroups([new("A", "a", ConfirmChoice.Follow), new("B", "b", ConfirmChoice.EveryTime)]).Count);
     }
 
     [Fact]

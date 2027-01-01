@@ -42,9 +42,11 @@ public sealed class ConfirmGroups : IReadOnlyList<ConfirmGroup>
         foreach (var group in _groups)
         {
             ArgumentNullException.ThrowIfNull(group, nameof(groups));
-            if (string.IsNullOrWhiteSpace(group.Key) || string.IsNullOrWhiteSpace(group.Title) || !Enum.IsDefined(group.Default))
+            // The standard starts a group at Follow the setting or Every time, never at Don't ask.
+            if (string.IsNullOrWhiteSpace(group.Key) || string.IsNullOrWhiteSpace(group.Title) ||
+                group.Default is not (ConfirmChoice.Follow or ConfirmChoice.EveryTime))
             {
-                throw new ArgumentException($"The group \"{group.Key}\" needs a key, a title and a known default.", nameof(groups));
+                throw new ArgumentException($"The group \"{group.Key}\" needs a key, a title and a default of Follow the setting or Every time.", nameof(groups));
             }
         }
 
@@ -104,9 +106,24 @@ public sealed class ConfirmSetting
     {
         ArgumentNullException.ThrowIfNull(groups);
         var group = groups.Find(key);
-        return Groups?.GetValueOrDefault(group.Key) is { } name && Enum.TryParse<ConfirmChoice>(name, out var choice) && Enum.IsDefined(choice)
-            ? choice
-            : group.Default;
+        return Parse(Groups?.GetValueOrDefault(group.Key)) ?? group.Default;
+    }
+
+    /// <summary>
+    /// Only an exact, case-sensitive choice name counts. <see cref="Enum.TryParse{TEnum}(string, out TEnum)"/> also takes
+    /// numbers and comma lists, so "0" or "Never, Never" could turn off a group that asks every time.
+    /// </summary>
+    private static ConfirmChoice? Parse(string? name)
+    {
+        foreach (var choice in Enum.GetValues<ConfirmChoice>())
+        {
+            if (string.Equals(name, choice.ToString(), StringComparison.Ordinal))
+            {
+                return choice;
+            }
+        }
+
+        return null;
     }
 
     public void Choose(ConfirmGroups groups, string key, ConfirmChoice choice)
