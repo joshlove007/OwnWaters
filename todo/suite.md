@@ -16,6 +16,7 @@ From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M a
 - [ ] Public suffix list in the library (a pinned snapshot with its date, updated with releases, including the private section), for same-site checks in HomePort and SHIP
 - [ ] Library UI 0.1.2: a palette-to-CSS method, typography in tokens.md, `.ow-status` max-width, status colours for light and dark and for dialogs outside the themed element, a StatusChip "not known yet" state, a public DropZone test trigger, `*::before` in reduced motion
 - [ ] Library follow-ups in [#59](https://github.com/joshlove007/OwnWaters/issues/59)
+- [ ] Dock: undocking in one action. Today, after Undock in the host, the app keeps trusting the host until someone unpairs it in the app (Dock §10.7 has no back channel). First step: an optional manifest address for the app's list of paired hosts, so the host can link straight there. Then an optional unpair page in the app, where the host sends the admin after undocking and the app's own admin confirms with one click and returns. No new trust and no secret; apps without it keep working as today. Pairs with Disconnect SHIP (C29).
 
 ### Docked: SHIP and HomePort as one app, still open
 - [ ] (docked) Dock note: hosts set the frame's `color-scheme` to the theme they send (S, SH-47; HomePort fixes its side) [M2]
