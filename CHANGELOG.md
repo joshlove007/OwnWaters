@@ -14,10 +14,15 @@ what each release is for.
   `ConfirmWords` has the standard's words.
 - The gate: `ConfirmGate.Check` says Pass, Ask or SessionEnded for a group, a session and the clock. The window
   (`ConfirmWindow`) starts at a confirm, is bound to the account's stamp and level, and never outlives the session. At
-  sign-in only the app's own factor, or a provider with `mfa` in `amr` (from `auth_time`), starts it. `ConfirmFresh`
-  is the confirm just given for one action. The Dock 1.6 framed rules come in as `ConfirmFrame`.
+  sign-in only the app's own factor, or a provider with `mfa` in `amr` (from `auth_time`), starts it. What counts is
+  the app's `ConfirmTrust` (HomePort's rules, failing closed). `ConfirmFresh` is the confirm just given, bound to its
+  person, session, purpose and group (`ConfirmFor`), and `ConfirmChange` holds it for a retry after a refused change,
+  as HomePort does. The Dock 1.6 framed rules come in as `ConfirmFrame`. The stored value always fits its column: a
+  long provider id is stored as a short hash.
 - The ways to confirm: `IConfirmMethod`, which the app provides for its own factor, its password and its provider
-  sign-in, and `ConfirmMethods`, which offers them in the standard's order and checks only a way on offer. With
+  sign-in, and `ConfirmMethods`, which offers them in the standard's order, offers only ways that count for the
+  action's need, and checks only a way on offer. With their own factor, a person confirms at a provider only with a
+  second step the app trusts. With
   nothing else, a sign-in in the last 10 minutes counts at the top level only. `ProviderConfirm.Accepts` checks `sub`
   and `auth_time`. `RecoveryCodes` and `RecoveryCodeMethod`: ten codes, stored hashed, each used once.
 - Not in this release: the dialog (`OwnWaters.Identity.UI`). HomePort's `ConfirmBox` is built on its own

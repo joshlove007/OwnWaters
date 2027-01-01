@@ -36,8 +36,14 @@ public enum ConfirmAnswerResult
     Unavailable,
 }
 
-/// <summary>The person confirming, in their session, where the submit comes from and when.</summary>
-public sealed record ConfirmContext(User User, Session Session, ConfirmFrame Frame, DateTime Now);
+/// <summary>The person confirming, in their session, where the submit comes from and when, and what for.</summary>
+/// <param name="User">The signed-in account.</param>
+/// <param name="Session">Its session.</param>
+/// <param name="Frame">Where the submit comes from.</param>
+/// <param name="Now">The clock.</param>
+/// <param name="Asked">What the confirm is for: the fresh confirm counts for this only.</param>
+/// <param name="Trust">What counts for this action: only ways that count are offered, and only those pass.</param>
+public sealed record ConfirmContext(User User, Session Session, ConfirmFrame Frame, DateTime Now, ConfirmFor Asked, ConfirmTrust Trust);
 
 /// <param name="Result">What the check found.</param>
 /// <param name="How">For <see cref="ConfirmAnswerResult.Ok"/>: how it was confirmed (<see cref="ConfirmWindow.ByCode"/> and the rest).</param>
@@ -69,7 +75,10 @@ public interface IConfirmMethod
 /// (the person can always sign out and in again).
 /// </param>
 /// <param name="OpenAtTopLevel">Framed, and nothing can confirm here: refuse the submit and offer to open the app at the top level.</param>
-public sealed record ConfirmOffer(IReadOnlyList<ConfirmMethodKind> Ways, bool RecentSignInCounts, bool OpenAtTopLevel)
+/// <param name="ProviderNeedsSecondStep">
+/// A provider sign-in counts only with a second step the app trusts: the person has their own factor, or the action needs one.
+/// </param>
+public sealed record ConfirmOffer(IReadOnlyList<ConfirmMethodKind> Ways, bool RecentSignInCounts, bool OpenAtTopLevel, bool ProviderNeedsSecondStep = false)
 {
     /// <summary>Nothing confirms: the action is refused, never skipped. The person signs out and in again, then tries within 10 minutes.</summary>
     public bool Refused => Ways.Count == 0 && !RecentSignInCounts && !OpenAtTopLevel;
@@ -102,25 +111,43 @@ public static class ConfirmMethods
             }
         }
 
-        // An account with its own second factor confirms with it: its password alone doesn't do then.
-        if (available.Contains(ConfirmMethodKind.OwnFactor))
+        var trust = context.Trust ?? throw new ArgumentException("The context needs the action's trust.", nameof(context));
+        var ownFactor = available.Contains(ConfirmMethodKind.OwnFactor);
+        var strong = trust.Need == ConfirmNeed.SecondStep;
+
+        // Only ways that will count are offered, so the dialog can't loop and a weak way can't pass. An account with its
+        // own second factor confirms with it: its password alone doesn't do then, and a provider only with a second step
+        // the app trusts (HomePort's rule).
+        var providerNeedsSecondStep = ownFactor || strong;
+        if (ownFactor || strong || !trust.PasswordCounts)
         {
             available.Remove(ConfirmMethodKind.Password);
+        }
+
+        if (trust.Need == ConfirmNeed.NoRecoveryCode)
+        {
+            available.Remove(ConfirmMethodKind.RecoveryCode);
+        }
+
+        if (providerNeedsSecondStep ? trust.SecondStepProviders.Count == 0 : trust.SecondStepProviders.Count == 0 && trust.SignInProviders.Count == 0)
+        {
+            available.Remove(ConfirmMethodKind.Provider);
         }
 
         var ways = Order.Where(available.Contains).ToList();
         if (ways.Count > 0)
         {
-            return new ConfirmOffer(ways, false, false);
+            return new ConfirmOffer(ways, false, false, providerNeedsSecondStep);
         }
 
-        // With nothing to confirm with, a sign-in just now counts, at the top level only: framed, the person may do nothing new.
+        // With nothing to confirm with, a sign-in just now counts, at the top level only (framed, the person may do nothing
+        // new), and never where a second step is needed.
         if (context.Frame != ConfirmFrame.TopLevel)
         {
-            return new ConfirmOffer([], false, OpenAtTopLevel: true);
+            return new ConfirmOffer([], false, OpenAtTopLevel: true, providerNeedsSecondStep);
         }
 
-        return new ConfirmOffer([], SignedInRecently(context), false);
+        return new ConfirmOffer([], !strong && SignedInRecently(context), false, providerNeedsSecondStep);
     }
 
     /// <summary>
@@ -134,14 +161,14 @@ public static class ConfirmMethods
         ArgumentNullException.ThrowIfNull(offer);
         ArgumentNullException.ThrowIfNull(context);
         if (kind == ConfirmMethodKind.Provider || !offer.Ways.Contains(kind) || string.IsNullOrWhiteSpace(answer) ||
+            !ConfirmGate.IsLive(context.Session, context.User, context.Now) ||
             Distinct(methods).FirstOrDefault(m => m.Kind == kind) is not { } method)
         {
             return new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
         }
 
-        // Asked again: what changed since the offer (a reset factor, say) mustn't let a weaker way through.
-        if (!await method.IsAvailableAsync(context, cancellationToken) ||
-            (kind == ConfirmMethodKind.Password && await HasOwnFactorAsync(methods, context, cancellationToken)))
+        // Offered again now: what changed since the offer (a factor set up, say) mustn't let a weaker way through.
+        if (!(await OfferAsync(methods, context, cancellationToken)).Ways.Contains(kind))
         {
             return new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
         }
@@ -158,28 +185,35 @@ public static class ConfirmMethods
             ConfirmMethodKind.RecoveryCode => ConfirmWindow.ByRecoveryCode,
             _ => ConfirmWindow.ByPassword,
         };
-        return Confirmed(context, how, context.Now);
+
+        // A way that doesn't count for this action never passes, whatever the method said.
+        return context.Trust.Counts(how) ? Confirmed(context, how, context.Now) : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
     }
 
     /// <summary>
     /// A fresh provider sign-in for this confirm came back (<see cref="ProviderConfirm.Accepts"/> said yes): the window
-    /// starts at its <c>auth_time</c> on the session (the app saves it), with or without the provider's second step.
+    /// starts at its <c>auth_time</c> on the session (the app saves it). Only when a provider was on offer, and only when
+    /// the sign-in counts for the action: where the person has their own factor or the action needs a second step, only
+    /// with a second step of a provider the app trusts for it.
     /// </summary>
-    public static ConfirmAnswer CompleteProvider(ConfirmContext context, string providerId, bool secondStep, DateTime authTime)
+    public static ConfirmAnswer CompleteProvider(ConfirmContext context, ConfirmOffer offer, string providerId, bool secondStep, DateTime authTime)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(offer);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
-        return Confirmed(context, (secondStep ? ConfirmWindow.WithSecondStep : ConfirmWindow.WithSignIn) + providerId, authTime);
+        var how = ConfirmWindow.ForProvider(secondStep ? ConfirmWindow.WithSecondStep : ConfirmWindow.WithSignIn, providerId);
+        var secondStepCounts = secondStep && context.Trust.SecondStepProviders.Any(id => ConfirmWindow.IsProvider(how, ConfirmWindow.WithSecondStep, id));
+        return offer.Ways.Contains(ConfirmMethodKind.Provider) && (!offer.ProviderNeedsSecondStep || secondStepCounts) &&
+               ConfirmGate.IsLive(context.Session, context.User, context.Now) && context.Trust.Counts(how)
+            ? Confirmed(context, how, authTime)
+            : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
     }
 
     private static ConfirmAnswer Confirmed(ConfirmContext context, string how, DateTime at)
     {
         ConfirmWindow.Record(context.Session, context.User, how, context.Now, at);
-        return new ConfirmAnswer(ConfirmAnswerResult.Ok, how, ConfirmFresh.For(context.User, how, context.Now));
+        return new ConfirmAnswer(ConfirmAnswerResult.Ok, how, ConfirmFresh.For(context.User, context.Session, context.Asked, how, context.Now, context.Frame));
     }
-
-    private static async Task<bool> HasOwnFactorAsync(IEnumerable<IConfirmMethod> methods, ConfirmContext context, CancellationToken cancellationToken) =>
-        Distinct(methods).FirstOrDefault(m => m.Kind == ConfirmMethodKind.OwnFactor) is { } own && await own.IsAvailableAsync(context, cancellationToken);
 
     private static bool SignedInRecently(ConfirmContext context) =>
         ConfirmGate.IsLive(context.Session, context.User, context.Now) &&
