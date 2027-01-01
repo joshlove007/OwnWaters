@@ -4,10 +4,40 @@
 - [ ] Use example names in docs and tests, and add a check for private names (backlog agent)
 - [ ] Full UX review of every screen and flow (findings in progress, then fixes)
 
+### Docked: SHIP and HomePort as one app, in review
+From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. The most value for the least work comes first.
+
+- [ ] (docked) Pairing is one approval page, with the address first and the full list under Change ([SHIP #488](https://github.com/joshlove007/SHIP/pull/488), SHIP's half of SH-02) [M2]
+- [ ] (docked) Signing out covers both apps ([SHIP #486](https://github.com/joshlove007/SHIP/pull/486), SH-14; HomePort's half: [HomePort #373](https://github.com/joshlove007/HomePort/pull/373)) [M1]
+- [ ] (docked) Settings: Enter adds a typed group, and a failed save goes to the problem ([SHIP #490](https://github.com/joshlove007/SHIP/pull/490), SH-12) [M1]
+- [ ] (docked) Overview shows changes by people in plain sentences, and one warning about the second factor instead of one per person ([SHIP #491](https://github.com/joshlove007/SHIP/pull/491), SH-18, SHIP's half of SH-19) [M2]
+- [ ] (docked) SHIP takes its tab's address from HomePort instead of asking for it ([SHIP #492](https://github.com/joshlove007/SHIP/pull/492), first part of SH-10; the rest waits on [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M2]
+
 ## Next (before suite v1)
 - [ ] Back-channel logout, including when an account is disabled or paused [M1]
 - [ ] Events out to the Logbook: signed by the broker, one owner per alert, trust and tier-0 alerts always from SHIP [M4]
 - [ ] Move the sign-in profile and test vectors into the OwnWaters repos [M0]
+
+### Docked: SHIP and HomePort as one app, still open
+- [ ] (docked) "Confirm it's you" and other questions inside a card: ask HomePort for enough height, put the cursor in the field, and make the dangerous button red (S, SH-29, SH-31; HomePort hides its own buttons meanwhile) [M2]
+- [ ] (docked) A new Admin or Co-Admin without an authenticator can set one up during the sign-in from HomePort (M, SH-27; HomePort sends them there and back) [M1]
+- [ ] (docked) Cards open at the same speed every time: show remembered answers at once, and log the time of each step (M, the rest of SH-26; reading side by side is done: [SHIP #484](https://github.com/joshlove007/SHIP/pull/484)) [M2]
+- [ ] (docked) "Forgot your password?", a locked account and a new account lead back to HomePort afterwards (S, SH-44) [M1]
+- [ ] (docked) Every change in a card tells the host with Dock 1.5's `dock:changed`, so HomePort's list follows (S, SHIP's half of SH-32) [M2]
+- [ ] (docked) Docked sign-in puts the cursor in the user name box (S, SH-49) [M1]
+- [ ] (docked) "My family" is in the host's bar for parents (S, SH-46) [M2]
+- [ ] (docked) The question after changing a setting says what changes, such as "HomePort may now show password pages" (S, SH-40) [M2]
+- [ ] (docked) Finishing the authenticator setup in a docked sign-in takes one click (S, SH-48; with the Dock 1.6 click guard) [M1]
+- [ ] (docked) A page's title for the host is just the page's name (S, SHIP's half of SH-43) [M2]
+- [ ] (docked) Escape inside a card reaches HomePort (S, SHIP's half of SH-45) [M2]
+- [ ] (docked) Say while pairing that "Search the directory too" lets HomePort's search find people (S, SHIP's half of SH-37) [M2]
+- [ ] (docked) The security card says each thing once, in words that fit a family too (M, SH-36) [M2]
+- [ ] (docked) One confirm holds for a while, also from one card to the next, by the suite's "Confirm it's you" standard (M, SH-30; HomePort's half: the same) [M2]
+- [ ] (docked) Using HomePort keeps the SHIP sign-in alive, never past its 8 hours (M, SH-15; contract C30 in review: [OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64)) [M1]
+- [ ] (docked) Without a SHIP sign-in, a card shows one short line instead of the whole sign-in form (M, SHIP's half of SH-38) [M1]
+- [ ] (docked) Connect SHIP, SHIP's half: one approval for docking, sign-in and people together (L, SH-02, SH-04, SH-10, SH-11; contract C29 is agreed: [OwnWaters #60](https://github.com/joshlove007/OwnWaters/pull/60)) [M1] [M2]
+- [ ] (docked) One Admin, one Users list, one set of words, and "Add a person" that starts in the usual place instead of asking for an OU (L, design first, SH-20, SH-21, SH-34; with HomePort) [M2]
+- [ ] (docked) One Security page, SHIP's half: one card without boxes in boxes (M, design first, SH-23; with HomePort) [M2]
 
 ## Later (after suite v1)
 - [ ] Client authentication with private_key_jwt, so rigged apps need no shared secret
@@ -120,6 +150,9 @@ SHIP becomes the way AD reaches Microsoft 365, so Entra Connect Sync can be unin
 - [ ] Upload the social preview image in the repo settings
 
 ## Done recently
+- [x] (docked) The same site is recognized by the Public Suffix List, so pairing your own portal starts with everything working inside it ([SHIP #482](https://github.com/joshlove007/SHIP/pull/482), SH-01) [M2]
+- [x] (docked) No sideways scroll bar, Home goes on to a useful page, and "Signed in as" stands there once ([SHIP #487](https://github.com/joshlove007/SHIP/pull/487), SH-17, SH-22, SH-24) [M2]
+- [x] (docked) Cards read side by side and keep their height, and framed pages don't wait for the list of portals ([SHIP #484](https://github.com/joshlove007/SHIP/pull/484), [SHIP #483](https://github.com/joshlove007/SHIP/pull/483), SHIP's half of SH-16, part of SH-26) [M2]
 - [x] Opt-in silent Microsoft sign-in when opened from a portal [M1]
 - [x] Renewal with prompt=none as the suite sign-in profile 1.1 says [M1]
 - [x] Dock surface follow-ups: return to the surface after sign-in and refresh after an in-place password change ([#363](https://github.com/joshlove007/SHIP/issues/363)) [M2]
