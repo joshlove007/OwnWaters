@@ -11,6 +11,15 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
   - First run, invites and accounts: setup commands for any install, a Copy invite link button, and clear rules for user names
   - Pictures and wording: a switch for Gravatar pictures, correct menu paths, and plain words instead of codes
 
+### Docked: SHIP and HomePort as one app, in review
+From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. The most value for the least work comes first.
+
+- [ ] (docked) Docking SHIP doesn't lose your work: a failed Finish keeps the pairing, "Docked" always shows, Cancel brings back what was filled in, and "Needs setup" instead of "Problem" ([HomePort #372](https://github.com/joshlove007/HomePort/pull/372), SH-03, SH-05, SH-06, SH-09) [M2]
+- [ ] (docked) A person, Profile and Security show at once from what HomePort knows, and SHIP's card follows without moving the page ([HomePort #375](https://github.com/joshlove007/HomePort/pull/375), SH-16, HomePort's half of SH-26) [M2]
+- [ ] (docked) Signing out covers both apps ([HomePort #373](https://github.com/joshlove007/HomePort/pull/373), SH-14; SHIP's half: [SHIP #486](https://github.com/joshlove007/SHIP/pull/486)) [M1]
+- [ ] (docked) HomePort and SHIP agree on what one site is, so pairing only asks when the two really differ ([HomePort #374](https://github.com/joshlove007/HomePort/pull/374), SH-07; SHIP's half is done: [SHIP #482](https://github.com/joshlove007/SHIP/pull/482), SH-01) [M2]
+- [ ] (docked) Users, Groups and Account read as one app, without "that's in SHIP" everywhere ([HomePort #370](https://github.com/joshlove007/HomePort/pull/370), first step for SH-20 and SH-34) [M2]
+
 ## Next (before suite v1)
 - [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential (while HomePort follows SHIP, people already sign in with SHIP only, [#308](https://github.com/joshlove007/HomePort/pull/308); still to decide: whether the directory's lookup account can go too) [M1]
 - [ ] Profile photos from SHIP for people who sign in through SHIP: end-to-end check with SHIP (HomePort's side is done: AvatarSync caches SHIP's `picture` at sign-in) [M1]
@@ -28,6 +37,26 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 - [ ] The rest of the UX review, one pull request per group:
   - Confirming it's you: clearer messages, and recovery codes you can copy, download, count and replace
   - Small helpers: add my current network, email presets, a widget's address from its tab, and a forward-auth snippet for nginx, Traefik or Caddy
+
+### Docked: SHIP and HomePort as one app, still open
+- [ ] (docked) Plain text for every standard sign-in error, never "Unknown error" (S, SH-28) [M1]
+- [ ] (docked) While SHIP asks something inside a card, HomePort hides its own buttons (S, HomePort's half of SH-29 and SH-31) [M2]
+- [ ] (docked) After a change in a card, the row in the list behind it is up to date (S, SH-32; by Dock 1.5's `dock:changed`) [M2]
+- [ ] (docked) SHIP's cards have the right background when HomePort's theme isn't the device's: the same `color-scheme` on card frames as on tab frames (S, SH-47) [M2]
+- [ ] (docked) No "No MFA" on the Users list when SHIP says nobody can set it up (S, HomePort's half of SH-19; contract C12 `mfaAvailable`, [OwnWaters #62](https://github.com/joshlove007/OwnWaters/pull/62); SHIP's half: [SHIP #494](https://github.com/joshlove007/SHIP/pull/494)) [M2]
+- [ ] (docked) Tidier lists and forms: hide fields a person from SHIP can't use, a SHIP column that fits at 1280 px, one date style, and a page title that isn't cut off (S, SH-33, SH-35, SH-41, SH-43) [M2]
+- [ ] (docked) "Users and groups from SHIP": a way back after making the Local account, each message once, and the changes for you first in the preview (S, SH-13) [M2]
+- [ ] (docked) Keyboard: open a row in Users with Enter, and Escape closes a card from inside SHIP's part too (S, SH-45; SHIP passes Escape on) [M2]
+- [ ] (docked) A new Admin or Co-Admin who has to set up an authenticator does that in SHIP during the sign-in and comes back to HomePort (S, HomePort's half of SH-27) [M1]
+- [ ] (docked) "Pair again" for Admins when SHIP no longer knows HomePort, and a question before undocking that says what stops working (M, SH-39, SH-42; telling SHIP needs the Dock spec) [M2]
+- [ ] (docked) Search finds people: HomePort's own, and SHIP's when that's allowed (M, SH-37; SHIP's half: offer it while pairing) [M2]
+- [ ] (docked) Using HomePort keeps the SHIP sign-in alive (M, SH-15; contract C30 is merged: [OwnWaters #64](https://github.com/joshlove007/OwnWaters/pull/64); SHIP builds the other half) [M1]
+- [ ] (docked) One short "Sign in to SHIP" for the whole page, never a sign-in form under somebody else's name (M, SH-38; SHIP's half: a card that only says it needs a sign-in) [M1]
+- [ ] (docked) One confirm holds for a while in both apps, by the suite's "Confirm it's you" standard, once the suite decides whether it may (M, HomePort's half of SH-30; HomePort's own setting is done: [HomePort #362](https://github.com/joshlove007/HomePort/pull/362)) [M2]
+- [ ] (docked) One SHIP frame for all the cards on a page (M, the rest of SH-16; needs an answer in the Dock spec that says who a card is showing) [M2]
+- [ ] (docked) Connect SHIP: one button and one approval in each app, for docking, sign-in and people together, with no addresses or secrets to copy, no Finish, and a place on HomePort's setup list (L, SH-02, SH-04, SH-08, SH-10, SH-11; contract C29 is agreed: [OwnWaters #60](https://github.com/joshlove007/OwnWaters/pull/60); the Dock part too, in Dock 1.7: [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M1] [M2]
+- [ ] (docked) One Admin, one Users list, one set of words, and a simple "Add a person" that opens in place (L, design first, SH-20, SH-21, SH-34; both apps) [M2]
+- [ ] (docked) One Security page without boxes in boxes, one way to change the password, and a clear answer to which two-factor code counts (M, design first, SH-23; both apps) [M2]
 
 ## Later (after suite v1)
 - [ ] The gate as a full reverse proxy, the rest ([#276](https://github.com/joshlove007/HomePort/issues/276)): several host names and redirects per app, path rewriting, several backends, rate limits, traffic per app, TCP and UDP, and updates without downtime
@@ -55,6 +84,8 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 - [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] (docked) Cards and tabs try again by themselves after SHIP restarts, and say so in plain words ([HomePort #364](https://github.com/joshlove007/HomePort/pull/364)) [M2]
+- [x] (docked) "Confirm it's you" is a small box on the page that carries on where you were, once every 8 hours or as set per kind of change ([HomePort #362](https://github.com/joshlove007/HomePort/pull/362), SH-25)
 - [x] Users and groups from SHIP, off until an Admin turns it on: a preview, a local copy kept up to date, account rules, a checklist to turn it on and off, SHIP's cards inside HomePort, and SHIP's second step for someone who lost their HomePort code ([#297](https://github.com/joshlove007/HomePort/pull/297), [#306](https://github.com/joshlove007/HomePort/pull/306), [#307](https://github.com/joshlove007/HomePort/pull/307), [#308](https://github.com/joshlove007/HomePort/pull/308), [#312](https://github.com/joshlove007/HomePort/pull/312), [#315](https://github.com/joshlove007/HomePort/pull/315), [#317](https://github.com/joshlove007/HomePort/pull/317), [#322](https://github.com/joshlove007/HomePort/pull/322), [#328](https://github.com/joshlove007/HomePort/pull/328)) [M1]
 - [x] Confirming it's you before sensitive changes: the second factor is optional, single sign-on with a second step counts, a half-filled form stays, and it now covers two-factor set-up, account sign-in details and the sign-in settings ([#260](https://github.com/joshlove007/HomePort/pull/260), [#263](https://github.com/joshlove007/HomePort/pull/263), [#267](https://github.com/joshlove007/HomePort/pull/267), [#299](https://github.com/joshlove007/HomePort/pull/299), [#318](https://github.com/joshlove007/HomePort/pull/318), [#321](https://github.com/joshlove007/HomePort/pull/321), [#327](https://github.com/joshlove007/HomePort/pull/327))
 - [x] Confirming it's you covers more admin settings, app sign-on, imports, exports and restores, tabs that lead to a new site and the gate's header rules, and Admins are told when a provider doesn't say when people signed in ([#329](https://github.com/joshlove007/HomePort/pull/329), [#334](https://github.com/joshlove007/HomePort/pull/334), [#335](https://github.com/joshlove007/HomePort/pull/335), [#336](https://github.com/joshlove007/HomePort/pull/336), [#331](https://github.com/joshlove007/HomePort/pull/331))
