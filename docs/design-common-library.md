@@ -321,6 +321,44 @@ change, and on a session ending. HomePort uses it for the gate cookie, Dock, new
 Rigging uses it for its own needs. Mail (recovery, invites, confirm registration) goes through `IAccountMail`, which
 each app sends with its own mail settings.
 
+### Confirm it's you
+
+The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the app supplies what only it knows.
+
+- **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
+  the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
+- **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
+  - the need: any way, a second step, or no recovery code. New recovery codes and linking a sign-in need no recovery
+    code;
+  - the providers whose second step counts in this session now;
+  - the providers a plain fresh sign-in counts for;
+  - whether the password counts at all.
+
+  A provider the app doesn't list, and any way the library doesn't know, never counts. These are HomePort's
+  `SignInProof.CountsAsync` rules.
+- **On means once every N hours, for admin changes.** Within the window, an admin change counts any confirm whose way
+  meets its need, whatever the confirm was given for.
+- **Own-account changes always confirm again, as in HomePort.** Linking a sign-in, new recovery codes and every other
+  own-account action (and any purpose the library doesn't know) ignore the setting, the window and a window started at
+  sign-in. Only a confirm just given for that purpose, or the one held for its retry, counts. It works one way only: a
+  fresh own-account confirm starts the window admin changes use, but an admin confirm never covers an own-account change.
+- **Anything an app leaves out falls to the strict side.** A missing or unknown purpose always confirms again, and a
+  provider's `auth_time` more than 60 seconds ahead of the clock counts as no time.
+- **A confirm just given is held for a retry, as in HomePort.** After a right answer in the dialog, the app keeps one
+  `ConfirmFresh` for the session. This single-use confirm (held for a retry, spent by an Every time action, or by one
+  framed submit without proven visibility) counts only for the same person, session and security stamp, for the same
+  purpose (admin changes, the person's own account, or the app's own) and group, and for 10 minutes from when it was
+  given, never renewed. A `ConfirmChange` holds it while the change runs. It's used up when the change succeeds, and
+  given back when the change is refused (a form with a mistake), so the retry doesn't ask again. With Every time, one
+  confirm makes one successful change, and a second change at the same moment asks. A confirm given in a frame
+  without proven visibility counts for that one submit only, with no retry.
+- **The stored value always fits its column** (`Session.ConfirmedProvider`, 50 characters). A provider id that would
+  make it too long, or that holds `:`, `#` or `~`, is stored as `~` and 16 hex characters of its SHA-256.
+  - HomePort's reader today still reads that value. `in:~…` and `mfa:~…` never count where a second step is needed.
+    Where none is, and HomePort doesn't follow SHIP, it counts any `sso:` or `mfa:` value as a plain sign-in whatever
+    the id, so the short form counts there exactly as any plain sign-in does, and nothing counts for more than before.
+  - Any other way that wouldn't fit is refused with an error, never cut short.
+
 ### Things found by scanning
 
 HomePort finds some things by scanning its own assemblies, and moved classes would drop out without an error:
