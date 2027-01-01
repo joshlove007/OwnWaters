@@ -42,7 +42,7 @@ A `user` item may carry `"kind"`:
    because an account's kind changed.
 6. **Show every affected account where access changes are previewed or confirmed.** Any list that previews or confirms a
    change of access shows every account it affects, whatever its kind, with no hidden count and no Show button standing in
-   for them. That includes C29's "who becomes Admin" on Allow, the "who joins when following starts" preview and the "who
+   for them. That includes C29's "who becomes Admin" question (which HomePort asks as its own step, not on the Allow page), the "who joins when following starts" preview and the "who
    loses access" preview. Otherwise a `servicePrincipalName` or a no-reply address could hide a person exactly where their
    admin rights are approved.
 
