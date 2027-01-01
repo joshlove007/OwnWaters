@@ -28,9 +28,12 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
   - **Another person:** SHIP sends back-channel logout for the earlier session as usual (C11), so the portal ends the
     earlier person's session there too.
   - **The same person** (the same `sub`): SHIP MUST NOT send a logout token for the earlier session. Signing in to SHIP
-    again, for example inside a docked card after SHIP's own idle limit, never signs that person out of the portal. The
-    portal's session simply has a `sid` that no longer moves anything, until the person next signs in to the portal
-    with SHIP.
+    again, for example inside a docked card after SHIP's own idle limit, never signs that person out of the portal.
+    Instead SHIP MUST keep the earlier `sid` **linked** to the new session, and the new one to the next, so several
+    sign-ins in a row make one chain. A linked `sid` counts as the newest session of its chain: this call moves that
+    session's idle timer, within its own limits. When that session really ends (signed out, ended by an admin, the account
+    blocked or removed), SHIP sends each client a logout token for every `sid` of the chain it gave that client. An idle or
+    absolute end stays as today, with no token. A link lasts only as long as the newest session does.
 
 ## 3. The call
 
@@ -103,7 +106,8 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | S6 | Without the scope: `403`. Turned off: `404`. Over 20 calls a minute: `429` |
 | S7 | No answer says which `sid` was live |
 | S8 | After another person signs in to SHIP in the same browser, the earlier `sid` moves nothing and a logout token is sent for it |
-| S9 | After the same person signs in again, the earlier `sid` moves nothing and no logout token is sent for it |
+| S9 | After the same person signs in again, no logout token is sent for the earlier `sid`, and it now moves the new session |
+| S10 | The same person signs in to SHIP three times in a row in one browser, then signs out, or an admin ends the session: every client gets a logout token for each `sid` of the chain it was given |
 
 **HomePort**
 
