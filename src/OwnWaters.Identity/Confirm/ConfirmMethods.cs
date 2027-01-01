@@ -113,7 +113,7 @@ public static class ConfirmMethods
 
         var trust = context.Trust ?? throw new ArgumentException("The context needs the action's trust.", nameof(context));
         var ownFactor = available.Contains(ConfirmMethodKind.OwnFactor);
-        var strong = trust.Need is ConfirmNeed.SecondStep or ConfirmNeed.OwnFactor;
+        var strong = trust.Need == ConfirmNeed.SecondStep;
 
         // Only ways that will count are offered, so the dialog can't loop and a weak way can't pass. An account with its
         // own second factor confirms with it: its password alone doesn't do then, and a provider only with a second step
@@ -124,15 +124,9 @@ public static class ConfirmMethods
             available.Remove(ConfirmMethodKind.Password);
         }
 
-        if (trust.Need is ConfirmNeed.NoRecoveryCode or ConfirmNeed.OwnFactor)
+        if (trust.Need == ConfirmNeed.NoRecoveryCode)
         {
             available.Remove(ConfirmMethodKind.RecoveryCode);
-        }
-
-        // The own factor only: nothing else is offered, and nothing stands in for it.
-        if (trust.Need == ConfirmNeed.OwnFactor)
-        {
-            available.IntersectWith([ConfirmMethodKind.OwnFactor]);
         }
 
         if (providerNeedsSecondStep ? trust.SecondStepProviders.Count == 0 : trust.SecondStepProviders.Count == 0 && trust.SignInProviders.Count == 0)

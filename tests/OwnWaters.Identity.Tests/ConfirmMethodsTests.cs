@@ -126,19 +126,23 @@ public sealed class ConfirmMethodsTests
     }
 
     [Fact]
-    public async Task ForNewRecoveryCodesOrALinkOnlyTheOwnFactorIsOffered()
+    public async Task NewRecoveryCodesAndLinkingOfferWhatHomePortOffers()
     {
-        var context = Context(signedInAgo: TimeSpan.FromMinutes(1), trust: Providers with { Need = ConfirmNeed.OwnFactor }) with { Asked = ConfirmFor.OwnAccount };
+        var own = Context(trust: Providers) with { Asked = ConfirmFor.OwnAccount };
         IConfirmMethod[] all =
         [
-            new Fake(ConfirmMethodKind.OwnFactor, true), new Fake(ConfirmMethodKind.RecoveryCode, true),
-            new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true),
+            new Fake(ConfirmMethodKind.OwnFactor, true), new Fake(ConfirmMethodKind.RecoveryCode, true), new Fake(ConfirmMethodKind.Provider, true),
         ];
-        Assert.Equal([ConfirmMethodKind.OwnFactor], (await Offer(context, all)).Ways);
-        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(all, context, "ship", secondStep: true, Now)).Result);
 
-        // Without an own factor: refused, and a sign-in just now doesn't do.
-        Assert.True((await Offer(context, new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true))).Refused);
+        // New recovery codes: no recovery code, and a trusted provider's second step still renews them.
+        var renew = own with { Trust = Providers with { Need = ConfirmNeed.NoRecoveryCode } };
+        Assert.Equal([ConfirmMethodKind.OwnFactor, ConfirmMethodKind.Provider], (await Offer(renew, all)).Ways);
+        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete(all, renew, "ship", secondStep: true, Now)).Result);
+
+        // Linking: any way. A local account without a second factor links with its password, a SHIP or Entra one at its provider.
+        Assert.Equal([ConfirmMethodKind.Password], (await Offer(own, new Fake(ConfirmMethodKind.OwnFactor, false), new Fake(ConfirmMethodKind.Password, true))).Ways);
+        Assert.Equal([ConfirmMethodKind.Provider], (await Offer(own, new Fake(ConfirmMethodKind.Provider, true))).Ways);
+        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete([new Fake(ConfirmMethodKind.Provider, true)], own, "entra", secondStep: false, Now)).Result);
     }
 
     [Fact]
