@@ -447,7 +447,7 @@ as it will be. To avoid copying a moving target:
 | --- | --- | --- |
 | `lib-v0.1.0` | `OwnWaters.UI`: theme, tokens, status chip, theme choice, sign-in layout, controls. `tokens.md` moves here in the same PR | Swap its copies for the library's, and leave a link page where `tokens.md` was. Screenshots before and after must match |
 | `lib-v0.2.0` | Entities, mapping, ending access at once, `IIdentityDb`, settings, secrets, purpose strings, cookie names and audit seams | Implement the seams and register the library's assemblies. The schema checks below must show no change, so no new migration |
-| `lib-v0.3.0` | Local sign-in, passwords, two-factor, sessions, remember-me, lockout, Confirm it's you, recovery | Delete its copies, reference the library |
+| `lib-v0.3.0` | Confirm it's you: the setting, the gate, the ways to confirm (a seam) and recovery codes. Local sign-in, passwords, two-factor, sessions, remember-me, lockout and recovery follow in a later release. The dialog comes with the `OwnWaters.Identity.UI` pages | Keep its gate behind one small interface and switch it to the library's, with no change in what it asks |
 | `lib-v0.4.0` | Single sign-on (SHIP, Entra, others, linking, back-channel logout) and LDAP, directory groups and photos, the C24 feed client | Same |
 | `lib-v0.5.0` | `OwnWaters.Identity.UI` pages | Same, with screenshot checks |
 | `lib-v1.0.0` | API frozen | Rigging starts |
