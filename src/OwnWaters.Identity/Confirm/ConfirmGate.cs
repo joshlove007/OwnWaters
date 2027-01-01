@@ -50,13 +50,52 @@ public static class ConfirmWindow
     /// <summary>What <see cref="Session.SecondFactor"/> holds when the identity provider said a second step was done.</summary>
     public const string ByProvider = "provider";
 
-    /// <summary>The value to store in <see cref="Session.ConfirmedProvider"/> for <paramref name="how"/>.</summary>
+    /// <summary>The longest value <see cref="Session.ConfirmedProvider"/> holds (its column).</summary>
+    public const int MaxStoredLength = 50;
+
+    // "#" and 16 hex characters after the way it was confirmed.
+    private const int StampLength = 17;
+
+    /// <summary>
+    /// The value to store in <see cref="Session.ConfirmedProvider"/> for <paramref name="how"/>. One that wouldn't fit the
+    /// column, or that holds a <c>#</c>, is refused rather than cut short: build provider ways with <see cref="ForProvider"/>.
+    /// </summary>
     public static string Stamp(string how, User user)
     {
         ArgumentException.ThrowIfNullOrEmpty(how);
         ArgumentNullException.ThrowIfNull(user);
+        if (how.Length + StampLength > MaxStoredLength || how.Contains('#', StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                $"\"{how}\" can't be stored as a confirm: it must be at most {MaxStoredLength - StampLength} characters, without \"#\".", nameof(how));
+        }
+
         return how + "#" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{user.SecurityStamp}|{user.GroupId}")))[..16];
     }
+
+    /// <summary>
+    /// The way a provider confirmed: <paramref name="kind"/> (<see cref="WithSecondStep"/>, <see cref="WithSignIn"/> or
+    /// <see cref="AtSignIn"/>) and the provider's id, as HomePort stores it (<c>mfa:ship</c>). An id too long for the column,
+    /// or holding <c>:</c>, <c>#</c> or <c>~</c>, is stored as <c>~</c> and 16 hex characters of its SHA-256 instead, so the
+    /// value always fits and is never cut short. HomePort's reader today matches the id as it is, so it counts such a
+    /// confirm for no provider and asks again; <see cref="IsProvider"/> matches both forms.
+    /// </summary>
+    public static string ForProvider(string kind, string providerId)
+    {
+        if (kind is not (WithSecondStep or WithSignIn or AtSignIn))
+        {
+            throw new ArgumentException("A provider confirms with a second step, without one, or at the sign-in.", nameof(kind));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        return kind.Length + providerId.Length + StampLength <= MaxStoredLength && providerId.IndexOfAny([':', '#', '~']) < 0
+            ? kind + providerId
+            : kind + "~" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(providerId)))[..16];
+    }
+
+    /// <summary>Whether <paramref name="how"/> is a provider confirm of <paramref name="kind"/> for <paramref name="providerId"/>, in either form.</summary>
+    public static bool IsProvider(string how, string kind, string providerId) =>
+        how is not null && string.Equals(how, ForProvider(kind, providerId), StringComparison.Ordinal);
 
     /// <summary>The confirm <paramref name="session"/> carries for <paramref name="user"/>, or null when it has none or it no longer holds for the account.</summary>
     public static ConfirmWindowState? Read(Session session, User user)
@@ -105,7 +144,7 @@ public static class ConfirmWindow
         if (session is { SecondFactor: ByProvider, AuthTime: { } authTime } && ProviderOf(session.Method) is { } provider &&
             SaysSecondFactor(session.Amr?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [], session.Acr, mfaAcr))
         {
-            Record(session, user, AtSignIn + provider, now, authTime);
+            Record(session, user, ForProvider(AtSignIn, provider), now, authTime);
             return true;
         }
 
@@ -130,36 +169,85 @@ public static class ConfirmWindow
 }
 
 /// <summary>
-/// A confirm given just now in the dialog, for the one action it was asked for (HomePort's remembered sign-in proof). It
-/// counts once, within <see cref="JustNow"/>, under the account's security stamp; the app keeps it with the session.
+/// A confirm given just now in the dialog (HomePort's remembered sign-in proof, <c>SignInProof.Keep</c>). It belongs to
+/// one person, one session and what it was asked for (<see cref="ConfirmFor"/>: the purpose and the group), under the
+/// account's security stamp, and lasts <see cref="JustNow"/> from when it was given, never renewed. The app keeps it with
+/// the session. One confirm makes at most one successful change: a <see cref="ConfirmChange"/> holds it while the change
+/// runs, uses it up when the change succeeds, and gives it back for a retry when the change is refused. One given in a
+/// frame the browser couldn't prove visible counts for that one submit only, with no retry.
 /// </summary>
-public sealed class ConfirmFresh(string stamp, string how, DateTime at)
+public sealed class ConfirmFresh
 {
+    /// <summary>As HomePort's <c>SignInProof.JustNow</c>.</summary>
     public static readonly TimeSpan JustNow = TimeSpan.FromMinutes(10);
 
-    private int _used;
+    private const int Free = 0;
+    private const int Held = 1;
+    private const int Used = 2;
 
-    public string Stamp { get; } = stamp;
+    private int _state;
 
-    public string How { get; } = how;
+    private ConfirmFresh(int userId, string sessionId, string stamp, ConfirmFor asked, string how, DateTime at, bool singleSubmit) =>
+        (UserId, SessionId, Stamp, Asked, How, At, SingleSubmit) = (userId, sessionId, stamp, asked, how, at, singleSubmit);
 
-    public DateTime At { get; } = at;
+    public int UserId { get; }
 
-    public static ConfirmFresh For(User user, string how, DateTime now)
+    public string SessionId { get; }
+
+    public string Stamp { get; }
+
+    /// <summary>What it was asked for: it counts for nothing else.</summary>
+    public ConfirmFor Asked { get; }
+
+    public string How { get; }
+
+    public DateTime At { get; }
+
+    /// <summary>Given in a frame without proven visibility: it counts for the one submit it was asked for, and isn't held for a retry.</summary>
+    public bool SingleSubmit { get; }
+
+    /// <summary>Used up by a change that succeeded, or by a single submit.</summary>
+    public bool IsUsed => Volatile.Read(ref _state) == Used;
+
+    /// <summary>A confirm <paramref name="user"/> just gave in <paramref name="session"/> for <paramref name="asked"/>, in <paramref name="frame"/>.</summary>
+    public static ConfirmFresh For(User user, Session session, ConfirmFor asked, string how, DateTime now, ConfirmFrame frame)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return new(user.SecurityStamp, how, now);
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(asked);
+        ArgumentException.ThrowIfNullOrEmpty(how);
+        return new(user.Id, session.Id, user.SecurityStamp, asked, how, now, frame == ConfirmFrame.FramedUnproven);
     }
 
-    /// <summary>Whether it still counts for <paramref name="user"/>; it doesn't use it up.</summary>
-    public bool HoldsFor(User user, DateTime now)
+    /// <summary>
+    /// Whether it still belongs to <paramref name="user"/> in <paramref name="session"/>, for exactly <paramref name="asked"/>,
+    /// and may be used in <paramref name="frame"/>; it doesn't use it up. In a frame without proven visibility only one
+    /// given there counts.
+    /// </summary>
+    public bool HoldsFor(User user, Session session, ConfirmFor asked, DateTime now, ConfirmFrame frame)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return Volatile.Read(ref _used) == 0 && string.Equals(Stamp, user.SecurityStamp, StringComparison.Ordinal) && !ConfirmGate.HasPassed(JustNow, At, now);
+        ArgumentNullException.ThrowIfNull(session);
+        return !IsUsed && UserId == user.Id && session.UserId == user.Id && string.Equals(SessionId, session.Id, StringComparison.Ordinal) &&
+               string.Equals(Stamp, user.SecurityStamp, StringComparison.Ordinal) && Asked == asked &&
+               (frame != ConfirmFrame.FramedUnproven || SingleSubmit) && !ConfirmGate.HasPassed(JustNow, At, now);
     }
 
-    /// <summary>Uses it up. False when another request already did: two at the same moment can't both use it.</summary>
-    public bool TryUse() => Interlocked.Exchange(ref _used, 1) == 0;
+    /// <summary>Uses it up at once. False when a change holds it or it was used: two requests can't both use it.</summary>
+    public bool TryUse() => Interlocked.CompareExchange(ref _state, Used, Free) == Free;
+
+    internal bool TryHold() => Interlocked.CompareExchange(ref _state, Held, Free) == Free;
+
+    internal void GiveBack() => Interlocked.CompareExchange(ref _state, Free, Held);
+
+    // Held by the change or still free: a change that asked uses it up either way (HomePort's UsedUp).
+    internal void UseUp()
+    {
+        if (Interlocked.CompareExchange(ref _state, Used, Held) != Held)
+        {
+            Interlocked.CompareExchange(ref _state, Used, Free);
+        }
+    }
 }
 
 /// <summary>What the gate says.</summary>
@@ -178,7 +266,7 @@ public enum ConfirmGateVerdict
 /// <param name="Verdict">What to do.</param>
 /// <param name="Covers">
 /// For <see cref="ConfirmGateVerdict.Pass"/>, why: <see cref="ConfirmChoice.Never"/> (the group doesn't ask),
-/// <see cref="ConfirmChoice.Follow"/> (the window stands) or <see cref="ConfirmChoice.EveryTime"/> (a fresh confirm, now used up).
+/// <see cref="ConfirmChoice.Follow"/> (the window stands) or <see cref="ConfirmChoice.EveryTime"/> (a fresh confirm).
 /// </param>
 public sealed record ConfirmGateResult(ConfirmGateVerdict Verdict, ConfirmChoice? Covers = null)
 {
@@ -187,8 +275,9 @@ public sealed record ConfirmGateResult(ConfirmGateVerdict Verdict, ConfirmChoice
 
 /// <summary>
 /// Whether a sensitive action needs a confirm now, for a group, a session and the clock (docs/suite/confirm-its-you.md).
-/// It decides only; the app shows the dialog and checks the answer. Only people's
-/// signed-in sessions come here: API and service tokens never confirm, their scopes decide.
+/// It decides only; the app shows the dialog and checks the answer. Only people's signed-in sessions come here: API and
+/// service tokens never confirm, their scopes decide. What counts is the app's <see cref="ConfirmTrust"/>, which fails
+/// closed. A change that may be refused and retried, or that checks several groups, goes through a <see cref="ConfirmChange"/>.
 /// </summary>
 public static class ConfirmGate
 {
@@ -203,30 +292,47 @@ public static class ConfirmGate
         session is { Revoked: false, ScreenLocked: false } && user is { Locked: false, Disabled: false } && session.UserId == user.Id && session.Expires > now;
 
     /// <summary>
-    /// The gate for an action in <paramref name="group"/>, by the setting. <paramref name="counts"/> is the app's own say on
-    /// whether a recorded confirm is enough for this action (every one is, if null). <paramref name="fresh"/> is a confirm
-    /// just given in the dialog for this action, used up when the gate relies on it.
+    /// The gate for one admin action in <paramref name="group"/>, by the setting. <paramref name="fresh"/> is a confirm
+    /// just given in the dialog for this group, used up at once when the gate relies on it.
     /// </summary>
     public static ConfirmGateResult Check(
         ConfirmSetting setting, ConfirmGroups groups, string group, Session? session, User? user, DateTime now, ConfirmFrame frame,
-        Func<ConfirmWindowState, bool>? counts = null, ConfirmFresh? fresh = null)
+        ConfirmTrust trust, ConfirmFresh? fresh = null)
     {
         ArgumentNullException.ThrowIfNull(setting);
-        return CheckChoice(setting.ChoiceFor(groups, group), setting.Window(), session, user, now, frame, counts, fresh);
+        return CheckChoice(ConfirmFor.Admin(group), setting.ChoiceFor(groups, group), setting.Window(), session, user, now, frame, trust, fresh);
     }
 
     /// <summary>
     /// The gate for weakening the setting: it asks once at that moment, even while the setting is off or the group says
-    /// Don't ask.
+    /// Don't ask. Only a confirm asked for the setting itself (<see cref="ConfirmFor.Setting"/>) counts.
     /// </summary>
-    public static ConfirmGateResult CheckWeakening(Session? session, User? user, DateTime now, ConfirmFrame frame, ConfirmFresh? fresh = null) =>
-        CheckChoice(ConfirmChoice.EveryTime, TimeSpan.Zero, session, user, now, frame, null, fresh);
+    public static ConfirmGateResult CheckWeakening(Session? session, User? user, DateTime now, ConfirmFrame frame, ConfirmTrust trust, ConfirmFresh? fresh = null) =>
+        CheckChoice(ConfirmFor.Setting, ConfirmChoice.EveryTime, TimeSpan.Zero, session, user, now, frame, trust, fresh);
 
-    /// <summary>The gate for a choice the app worked out itself (<see cref="ConfirmSetting.ChoiceFor"/>, or the strictest of several).</summary>
+    /// <summary>
+    /// The gate for a choice the app worked out itself: the strictest of several groups, or <see cref="ConfirmChoice.EveryTime"/>
+    /// for the person's own account (<see cref="ConfirmFor.OwnAccount"/>), which always asks.
+    /// </summary>
     public static ConfirmGateResult CheckChoice(
-        ConfirmChoice choice, TimeSpan window, Session? session, User? user, DateTime now, ConfirmFrame frame,
-        Func<ConfirmWindowState, bool>? counts = null, ConfirmFresh? fresh = null)
+        ConfirmFor asked, ConfirmChoice choice, TimeSpan window, Session? session, User? user, DateTime now, ConfirmFrame frame,
+        ConfirmTrust trust, ConfirmFresh? fresh = null)
     {
+        ArgumentNullException.ThrowIfNull(asked);
+        var result = Decide(choice, window, session, user, now, frame, trust);
+        return result.Verdict == ConfirmGateVerdict.Ask && fresh is not null && Counts(fresh, asked, session!, user!, now, frame, trust) && fresh.TryUse()
+            ? new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime)
+            : result;
+    }
+
+    internal static bool Counts(ConfirmFresh fresh, ConfirmFor asked, Session session, User user, DateTime now, ConfirmFrame frame, ConfirmTrust trust) =>
+        fresh.HoldsFor(user, session, asked, now, frame) && trust.Counts(fresh.How);
+
+    // The setting and the window alone; a fresh confirm is the caller's.
+    internal static ConfirmGateResult Decide(
+        ConfirmChoice choice, TimeSpan window, Session? session, User? user, DateTime now, ConfirmFrame frame, ConfirmTrust trust)
+    {
+        ArgumentNullException.ThrowIfNull(trust);
         if (!Enum.IsDefined(choice))
         {
             throw new ArgumentOutOfRangeException(nameof(choice));
@@ -251,17 +357,119 @@ public static class ConfirmGate
         }
 
         if (choice == ConfirmChoice.Follow && !unproven && ConfirmWindow.Read(session!, user!) is { } state &&
-            !HasPassed(window, state.At, now) && (counts?.Invoke(state) ?? true))
+            !HasPassed(window, state.At, now) && trust.Counts(state.How))
         {
             return new(ConfirmGateVerdict.Pass, ConfirmChoice.Follow);
         }
 
-        if (fresh is not null && fresh.HoldsFor(user!, now) &&
-            (counts?.Invoke(new ConfirmWindowState(fresh.How, fresh.At)) ?? true) && fresh.TryUse())
+        return new(ConfirmGateVerdict.Ask);
+    }
+}
+
+/// <summary>
+/// One change, such as a page's save, that may check several groups and may be refused after the gate let it through
+/// (HomePort's <c>Confirmation</c> with <c>SignInProof.GuardAsync</c> and <c>UsedUp</c>). The rules, as HomePort's:
+/// <list type="bullet">
+/// <item>A fresh confirm counts only for its own purpose, and for the group it was asked for or a later group once the
+/// change checked that one: the page runs the same change again after the dialog, so a save of two groups asks once at most.</item>
+/// <item>Once a fresh confirm let the change through, it covers the rest of the change. A pass by the window alone
+/// doesn't cover a later Every time group.</item>
+/// <item>The change holds the fresh confirm while it runs, so a second change at the same moment asks. <see cref="Complete"/>
+/// uses it up when the change succeeded and anything asked; a change where every group said Don't ask leaves it.
+/// Disposing without <see cref="Complete"/> (the change was refused) gives it back for a retry within its 10 minutes,
+/// except one given in a frame without proven visibility, which is used up by its one submit.</item>
+/// </list>
+/// </summary>
+public sealed class ConfirmChange : IDisposable
+{
+    private readonly ConfirmSetting _setting;
+    private readonly ConfirmGroups _groups;
+    private readonly Session? _session;
+    private readonly User? _user;
+    private readonly DateTime _now;
+    private readonly ConfirmFrame _frame;
+    private readonly ConfirmTrust _trust;
+    private readonly ConfirmFresh? _fresh;
+    private readonly string _purpose;
+    private readonly HashSet<string?> _checked = [];
+    private bool _covered;
+    private bool _asked;
+    private bool _held;
+    private bool _done;
+
+    public ConfirmChange(
+        ConfirmSetting setting, ConfirmGroups groups, Session? session, User? user, DateTime now, ConfirmFrame frame, ConfirmTrust trust,
+        ConfirmFresh? fresh = null, string purpose = ConfirmFor.AdminPurpose)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        ArgumentNullException.ThrowIfNull(groups);
+        ArgumentNullException.ThrowIfNull(trust);
+        ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
+        (_setting, _groups, _session, _user, _now, _frame, _trust, _fresh, _purpose) = (setting, groups, session, user, now, frame, trust, fresh, purpose);
+    }
+
+    /// <summary>The gate for the part of the change in <paramref name="group"/>.</summary>
+    public ConfirmGateResult Check(string group) => Check(group, _setting.ChoiceFor(_groups, group), _setting.Window());
+
+    /// <summary>The gate for weakening the setting within this change: it asks even while the setting is off.</summary>
+    public ConfirmGateResult CheckWeakening() => Check(null, ConfirmChoice.EveryTime, TimeSpan.Zero);
+
+    /// <summary>The change succeeded: a fresh confirm it relied on, or any confirm it asked for, is used up.</summary>
+    public void Complete()
+    {
+        ObjectDisposedException.ThrowIf(_done, this);
+        _done = true;
+        if (_asked)
+        {
+            _fresh?.UseUp();
+        }
+    }
+
+    /// <summary>Without <see cref="Complete"/>: the change was refused, so a fresh confirm it held is there for the retry.</summary>
+    public void Dispose()
+    {
+        if (!_done && _held)
+        {
+            _fresh!.GiveBack();
+        }
+
+        _done = true;
+    }
+
+    private ConfirmGateResult Check(string? group, ConfirmChoice choice, TimeSpan window)
+    {
+        ObjectDisposedException.ThrowIf(_done, this);
+        var result = ConfirmGate.Decide(choice, window, _session, _user, _now, _frame, _trust);
+        _checked.Add(group);
+        if (result.Verdict == ConfirmGateVerdict.SessionEnded)
+        {
+            return result;
+        }
+
+        if (result.Covers != ConfirmChoice.Never)
+        {
+            _asked = true;
+        }
+
+        if (result.Verdict == ConfirmGateVerdict.Pass)
+        {
+            return result;
+        }
+
+        if (_covered)
         {
             return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
         }
 
-        return new(ConfirmGateVerdict.Ask);
+        if (_fresh is not null && string.Equals(_fresh.Asked.Purpose, _purpose, StringComparison.Ordinal) && _checked.Contains(_fresh.Asked.Group) &&
+            ConfirmGate.Counts(_fresh, _fresh.Asked, _session!, _user!, _now, _frame, _trust) &&
+            (_held || (_fresh.SingleSubmit ? _fresh.TryUse() : _fresh.TryHold())))
+        {
+            _held = !_fresh.SingleSubmit;
+            _covered = true;
+            return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
+        }
+
+        return result;
     }
 }

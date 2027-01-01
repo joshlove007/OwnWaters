@@ -9,6 +9,8 @@ public sealed class ConfirmGateTests
 
     private static readonly DateTime SignedIn = new(2026, 12, 31, 8, 0, 0, DateTimeKind.Utc);
 
+    private static readonly ConfirmTrust Trust = new();
+
     private static User NewUser() => new() { Id = 7, Username = "admin", GroupId = GroupLevels.Admin };
 
     private static Session NewSession(User user) => new() { Id = "s1", UserId = user.Id, Created = SignedIn, Expires = SignedIn.AddDays(7), LastSeen = SignedIn };
@@ -22,7 +24,7 @@ public sealed class ConfirmGateTests
     }
 
     private static ConfirmGateVerdict Gate(ConfirmSetting setting, string group, User user, Session session, DateTime now, ConfirmFrame frame = ConfirmFrame.TopLevel) =>
-        ConfirmGate.Check(setting, Groups, group, session, user, now, frame).Verdict;
+        ConfirmGate.Check(setting, Groups, group, session, user, now, frame, Trust).Verdict;
 
     [Fact]
     public void AConfirmLastsTheSettingsHoursFromWhenItWasGiven()
@@ -73,9 +75,9 @@ public sealed class ConfirmGateTests
     public void WeakeningAsksEvenWhileOff()
     {
         var (user, session) = Confirmed(SignedIn);
-        Assert.Equal(ConfirmGateVerdict.Ask, ConfirmGate.CheckWeakening(session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel).Verdict);
-        var fresh = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn.AddMinutes(1));
-        Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.CheckWeakening(session, user, SignedIn.AddMinutes(2), ConfirmFrame.TopLevel, fresh).Verdict);
+        Assert.Equal(ConfirmGateVerdict.Ask, ConfirmGate.CheckWeakening(session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust).Verdict);
+        var fresh = ConfirmFresh.For(user, session, ConfirmFor.Setting, ConfirmWindow.ByCode, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel);
+        Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.CheckWeakening(session, user, SignedIn.AddMinutes(2), ConfirmFrame.TopLevel, Trust, fresh).Verdict);
     }
 
     [Fact]
@@ -96,7 +98,7 @@ public sealed class ConfirmGateTests
         Assert.Equal(ConfirmGateVerdict.SessionEnded, Gate(setting, "People", user, session, SignedIn.AddHours(1)));
         // Even a group that never asks: nothing goes on in an ended session.
         Assert.Equal(ConfirmGateVerdict.SessionEnded, Gate(new ConfirmSetting { Ask = false }, "People", user, session, SignedIn.AddHours(1)));
-        Assert.Equal(ConfirmGateVerdict.SessionEnded, ConfirmGate.Check(ConfirmSetting.Default(), Groups, "People", null, user, SignedIn, ConfirmFrame.TopLevel).Verdict);
+        Assert.Equal(ConfirmGateVerdict.SessionEnded, ConfirmGate.Check(ConfirmSetting.Default(), Groups, "People", null, user, SignedIn, ConfirmFrame.TopLevel, Trust).Verdict);
     }
 
     [Fact]
@@ -222,9 +224,9 @@ public sealed class ConfirmGateTests
         Assert.Equal(ConfirmGateVerdict.Ask, Gate(new ConfirmSetting { Ask = false }, "People", user, session, SignedIn.AddMinutes(1), ConfirmFrame.FramedUnproven));
 
         // The confirm just given in the framed dialog counts for that one submit.
-        var fresh = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn.AddMinutes(1));
-        Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.Check(setting, Groups, "People", session, user, SignedIn.AddMinutes(2), ConfirmFrame.FramedUnproven, fresh: fresh).Verdict);
-        Assert.Equal(ConfirmGateVerdict.Ask, ConfirmGate.Check(setting, Groups, "People", session, user, SignedIn.AddMinutes(2), ConfirmFrame.FramedUnproven, fresh: fresh).Verdict);
+        var fresh = ConfirmFresh.For(user, session, ConfirmFor.Admin("People"), ConfirmWindow.ByCode, SignedIn.AddMinutes(1), ConfirmFrame.FramedUnproven);
+        Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.Check(setting, Groups, "People", session, user, SignedIn.AddMinutes(2), ConfirmFrame.FramedUnproven, Trust, fresh).Verdict);
+        Assert.Equal(ConfirmGateVerdict.Ask, ConfirmGate.Check(setting, Groups, "People", session, user, SignedIn.AddMinutes(2), ConfirmFrame.FramedUnproven, Trust, fresh).Verdict);
     }
 
     [Fact]
@@ -234,17 +236,17 @@ public sealed class ConfirmGateTests
         var session = NewSession(user);
         var setting = ConfirmSetting.Default();
         ConfirmGateVerdict Check(ConfirmFresh fresh, DateTime now) =>
-            ConfirmGate.Check(setting, Groups, "StrongTokens", session, user, now, ConfirmFrame.TopLevel, fresh: fresh).Verdict;
+            ConfirmGate.Check(setting, Groups, "StrongTokens", session, user, now, ConfirmFrame.TopLevel, Trust, fresh).Verdict;
 
-        var late = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn);
+        var late = ConfirmFresh.For(user, session, ConfirmFor.Admin("StrongTokens"), ConfirmWindow.ByCode, SignedIn, ConfirmFrame.TopLevel);
         Assert.Equal(ConfirmGateVerdict.Ask, Check(late, SignedIn.AddMinutes(10)));
 
-        var stale = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn);
+        var stale = ConfirmFresh.For(user, session, ConfirmFor.Admin("StrongTokens"), ConfirmWindow.ByCode, SignedIn, ConfirmFrame.TopLevel);
         user.RotateSecurityStamp();
         Assert.Equal(ConfirmGateVerdict.Ask, Check(stale, SignedIn.AddMinutes(1)));
 
-        var once = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn);
-        var result = ConfirmGate.Check(setting, Groups, "StrongTokens", session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, fresh: once);
+        var once = ConfirmFresh.For(user, session, ConfirmFor.Admin("StrongTokens"), ConfirmWindow.ByCode, SignedIn, ConfirmFrame.TopLevel);
+        var result = ConfirmGate.Check(setting, Groups, "StrongTokens", session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust, once);
         Assert.Equal(new ConfirmGateResult(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime), result);
         Assert.Equal(ConfirmGateVerdict.Ask, Check(once, SignedIn.AddMinutes(1)));
     }
@@ -253,8 +255,8 @@ public sealed class ConfirmGateTests
     public void AnUnusedFreshConfirmIsLeftWhenTheWindowAlreadyCovers()
     {
         var (user, session) = Confirmed(SignedIn);
-        var fresh = ConfirmFresh.For(user, ConfirmWindow.ByCode, SignedIn);
-        Assert.Equal(ConfirmChoice.Follow, ConfirmGate.Check(ConfirmSetting.Default(), Groups, "People", session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, fresh: fresh).Covers);
+        var fresh = ConfirmFresh.For(user, session, ConfirmFor.Admin("People"), ConfirmWindow.ByCode, SignedIn, ConfirmFrame.TopLevel);
+        Assert.Equal(ConfirmChoice.Follow, ConfirmGate.Check(ConfirmSetting.Default(), Groups, "People", session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust, fresh).Covers);
         Assert.True(fresh.TryUse());
     }
 
@@ -263,7 +265,7 @@ public sealed class ConfirmGateTests
     {
         var (user, session) = Confirmed(SignedIn, ConfirmWindow.ByRecoveryCode);
         var result = ConfirmGate.Check(ConfirmSetting.Default(), Groups, "People", session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel,
-            counts: state => state.How != ConfirmWindow.ByRecoveryCode);
+            Trust with { Need = ConfirmNeed.NoRecoveryCode });
         Assert.Equal(ConfirmGateVerdict.Ask, result.Verdict);
     }
 

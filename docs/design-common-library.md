@@ -321,6 +321,33 @@ change, and on a session ending. HomePort uses it for the gate cookie, Dock, new
 Rigging uses it for its own needs. Mail (recovery, invites, confirm registration) goes through `IAccountMail`, which
 each app sends with its own mail settings.
 
+### Confirm it's you
+
+The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the app supplies what only it knows.
+
+- **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
+  the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
+- **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
+  - the need (any way, a second step, or no recovery code);
+  - the providers whose second step counts in this session now;
+  - the providers a plain fresh sign-in counts for;
+  - whether the password counts at all.
+
+  A provider the app doesn't list, and any way the library doesn't know, never counts. These are HomePort's
+  `SignInProof.CountsAsync` rules.
+- **A confirm just given is held for a retry, as in HomePort.** After a right answer in the dialog, the app keeps one
+  `ConfirmFresh` for the session. It counts only for the same person, session and security stamp, for the same
+  purpose (admin changes, the person's own account, or the app's own) and group, and for 10 minutes from when it was
+  given, never renewed. A `ConfirmChange` holds it while the change runs. It's used up when the change succeeds, and
+  given back when the change is refused (a form with a mistake), so the retry doesn't ask again. With Every time, one
+  confirm makes one successful change, and a second change at the same moment asks. A confirm given in a frame
+  without proven visibility counts for that one submit only, with no retry.
+- **The stored value always fits its column** (`Session.ConfirmedProvider`, 50 characters). A provider id that would
+  make it too long, or that holds `:`, `#` or `~`, is stored as `~` and 16 hex characters of its SHA-256.
+  - HomePort's reader today still reads that value. It then counts it for no provider that needs a second step, and
+    treats a plain sign-in with it as it treats any plain sign-in, so nothing counts for more than before.
+  - Any other way that wouldn't fit is refused with an error, never cut short.
+
 ### Things found by scanning
 
 HomePort finds some things by scanning its own assemblies, and moved classes would drop out without an error:
