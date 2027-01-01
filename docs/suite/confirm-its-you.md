@@ -71,8 +71,9 @@ setting**, then **Don't ask**.
 - Recovery codes work in the dialog for people who have no other factor at hand.
 - A local account with no second factor confirms with its current password. Apps that require a second factor for the
   action keep requiring it.
-- Every account signed in to the app through SHIP confirms with a small SHIP window, described next, whether or not it
-  has a second factor. It has no local password to use.
+- An account with its own second factor in the app confirms with that factor, wherever it signs in from.
+- Every other account signed in to the app through SHIP confirms with a small SHIP window, described next. It has no
+  local password to use.
 - An account signed in through another provider (for example Microsoft Entra) confirms with a fresh sign-in at that
   provider, the same way: a code flow from the app's server with `prompt=login` or `max_age=0`, checked on `sub` and
   `auth_time`. If the provider can't do that, and the account has no password or second factor in the app, a sign-in to the app in the last 10 minutes counts, so signing out and in again always works. Otherwise the action is refused, never skipped.
@@ -103,6 +104,10 @@ another site, so the result never travels through the browser:
 - When the browser can't prove the frame is visible (no IntersectionObserver v2 `isVisible`, as in Firefox and Safari
   today), every framed sensitive submit asks anew, whatever the setting says. That's a clickjacking protection, not a
   time limit.
+- In that case the 10-minute recent sign-in fallback doesn't count, because the person does nothing new. The app
+  refuses the framed submit and offers to open the app at the top level, where the usual rules apply. An app may also
+  refuse a fresh provider sign-in there and send the person to the top level; a confirm with the app's own second
+  factor works framed as usual.
 
 ## What stays, whatever the setting
 

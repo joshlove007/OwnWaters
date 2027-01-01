@@ -9,6 +9,9 @@ The shared docs and contracts in this repo.
 - [ ] Move SHIP's suite sign-in profile and its test vectors here, with history (moved; HomePort and Rigging still to pin this copy) [M0]
 - [ ] Draw the remaining lockups as outlined SVGs: logo light and dark, the family line, the social preview
 - [ ] Trademark search for OwnWaters, Rigging and Dock before 1.0
+- [ ] Public suffix list in the library (a pinned snapshot with its date, updated with releases, including the private section), for same-site checks in HomePort and SHIP
+- [ ] Library UI 0.1.2: a palette-to-CSS method, typography in tokens.md, `.ow-status` max-width, status colours for light and dark and for dialogs outside the themed element, a StatusChip "not known yet" state, a public DropZone test trigger, `*::before` in reduced motion
+- [ ] Library follow-ups in [#59](https://github.com/joshlove007/OwnWaters/issues/59)
 
 ## Later (after suite v1)
 - [ ] A one-file install that brings up HomePort, SHIP and Rigging paired (or Rigging's bootstrap, whichever lands first)
