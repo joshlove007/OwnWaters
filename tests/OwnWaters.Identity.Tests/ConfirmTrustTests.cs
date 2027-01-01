@@ -36,14 +36,17 @@ public sealed class ConfirmTrustTests
     }
 
     [Theory]
-    [InlineData(ConfirmWindow.ByCode, true)]
-    [InlineData(ConfirmWindow.ByRecoveryCode, false)]
-    [InlineData(ConfirmWindow.ByPassword, false)]
-    [InlineData("in:ship", false)]
-    [InlineData("mfa:ship", false)]
-    [InlineData("sso:ship", false)]
-    public void TheOwnFactorNeedTakesTheAppsOwnFactorOnly(string how, bool counts) =>
-        Assert.Equal(counts, (Ship with { Need = ConfirmNeed.OwnFactor }).Counts(how));
+    [InlineData(ConfirmWindow.ByCode, true, true)]
+    [InlineData(ConfirmWindow.ByRecoveryCode, false, true)]
+    [InlineData(ConfirmWindow.ByPassword, true, true)]
+    [InlineData("in:ship", true, true)]
+    [InlineData("mfa:ship", true, true)]
+    [InlineData("sso:entra", true, true)]
+    public void NewRecoveryCodesTakeAnythingButARecoveryCodeAndLinkingTakesAnyWay(string how, bool renew, bool link)
+    {
+        Assert.Equal(renew, (Ship with { Need = ConfirmNeed.NoRecoveryCode }).Counts(how));
+        Assert.Equal(link, Ship.Counts(how));
+    }
 
     [Theory]
     [InlineData("in:ship", true)]

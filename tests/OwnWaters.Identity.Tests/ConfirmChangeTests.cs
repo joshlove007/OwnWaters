@@ -167,9 +167,9 @@ public sealed class ConfirmChangeTests
             Assert.True(change.Check("StrongTokens").NeedsConfirm);
         }
 
-        // And for the own-factor-only need, such as new recovery codes, in the window too.
+        // And for new recovery codes (no recovery code allowed), in the window too.
         Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
-            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.OwnFactor }).NeedsConfirm);
+            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.NoRecoveryCode }).NeedsConfirm);
     }
 
     [Fact]
@@ -189,8 +189,26 @@ public sealed class ConfirmChangeTests
 
         Assert.False(Admin(ConfirmNeed.Any).NeedsConfirm);
         Assert.True(Admin(ConfirmNeed.SecondStep).NeedsConfirm);
-        Assert.True(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
-            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.OwnFactor }).NeedsConfirm);
+        // Linking a sign-in takes any way: a local account without a second factor can still link.
+        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
+            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust()).NeedsConfirm);
+    }
+
+    [Fact]
+    public void ARecoveryCodeWindowDoesntOpenNewRecoveryCodes()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+        ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByRecoveryCode, Start);
+        ConfirmGateResult Own(ConfirmNeed need) => ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(),
+            person.Session, person.User, Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = need });
+        Assert.True(Own(ConfirmNeed.NoRecoveryCode).NeedsConfirm);
+        Assert.False(Own(ConfirmNeed.Any).NeedsConfirm);
+
+        // A trusted provider's second step still renews them, as in HomePort today.
+        ConfirmWindow.Record(person.Session, person.User, "mfa:ship", Start);
+        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User, Start.AddHours(1),
+            ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.NoRecoveryCode, SecondStepProviders = ["ship"] }).NeedsConfirm);
     }
 
     [Fact]

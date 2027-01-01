@@ -328,8 +328,10 @@ The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the 
 - **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
   the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
 - **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
-  - the need: any way, a second step, no recovery code, or the app's own factor only (HomePort's `ForOwn` need, for
-    new recovery codes and linking a sign-in);
+  - the need: any way, a second step, or no recovery code. As in HomePort, new recovery codes need no recovery code and
+    linking a sign-in takes any way, both for the person's own account (`ConfirmFor.OwnAccount`). So a local account
+    without a second factor and a SHIP or Entra account can still link, and a trusted provider's second step still
+    renews the codes;
   - the providers whose second step counts in this session now;
   - the providers a plain fresh sign-in counts for;
   - whether the password counts at all.

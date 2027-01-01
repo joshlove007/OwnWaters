@@ -9,14 +9,8 @@ public enum ConfirmNeed
     /// <summary>A second step: not a password, and not a plain provider sign-in. The app passes it only while it requires one.</summary>
     SecondStep,
 
-    /// <summary>Not a recovery code: one that was found would be worth ten new ones.</summary>
+    /// <summary>Not a recovery code: one that was found would be worth ten new ones. New recovery codes use it.</summary>
     NoRecoveryCode,
-
-    /// <summary>
-    /// The app's own second factor only (HomePort's <c>ForOwn</c> need): for new recovery codes and linking a sign-in, which
-    /// prove the account is the person's. No recovery code, password or provider sign-in counts.
-    /// </summary>
-    OwnFactor,
 }
 
 /// <summary>
@@ -26,7 +20,9 @@ public enum ConfirmNeed
 /// </summary>
 /// <param name="Purpose">
 /// <see cref="AdminPurpose"/> for the app's sensitive admin changes, <see cref="OwnAccountPurpose"/> for the person's own
-/// account (two-factor setup, new recovery codes, linking a sign-in), or the app's own. A single-use confirm for one
+/// account, or the app's own. As in HomePort: new recovery codes are <see cref="OwnAccountPurpose"/> with
+/// <see cref="ConfirmNeed.NoRecoveryCode"/>, and linking a sign-in is <see cref="OwnAccountPurpose"/> with
+/// <see cref="ConfirmNeed.Any"/>, so a local account without a second factor and a SHIP or Entra account can still link. A single-use confirm for one
 /// purpose is never spent by another.
 /// </param>
 /// <param name="Group">The group of actions, or null for the setting itself and for the person's own account.</param>
@@ -82,8 +78,6 @@ public sealed record ConfirmTrust
             case ConfirmWindow.ByCode:
                 return true;
             case null:
-                return false;
-            case var _ when Need == ConfirmNeed.OwnFactor:
                 return false;
             case ConfirmWindow.ByRecoveryCode:
                 return Need != ConfirmNeed.NoRecoveryCode;
