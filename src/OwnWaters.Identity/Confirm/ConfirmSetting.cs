@@ -99,7 +99,9 @@ public sealed class ConfirmSetting
     /// <summary>
     /// The fields of the stored section the library doesn't know, such as HomePort's <c>Required</c> and <c>AcceptSso</c>:
     /// kept as they are when the section is read and written again, so saving this class never drops an app's own field
-    /// (and a dropped <c>AcceptSso</c> would come back on).
+    /// (and a dropped <c>AcceptSso</c> would come back on). The library never reads the section itself: the app's
+    /// serializer must match names case-insensitively (ASP.NET Core's web defaults and configuration binding do), or a
+    /// known field stored as <c>hours</c> lands here and the default is read instead.
     /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

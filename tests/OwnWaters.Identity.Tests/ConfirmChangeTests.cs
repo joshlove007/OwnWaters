@@ -354,6 +354,61 @@ public sealed class ConfirmChangeTests
     }
 
     [Fact]
+    public void InAFrameWithoutProvenVisibilityAnExactCheckCountsForTheRestOfItsChangeOnly()
+    {
+        var setting = ConfirmSetting.Default();
+        var framed = ConfirmFrame.FramedUnproven;
+
+        // A Setting confirm: a repeat passes and it covers later admin groups, in this change only.
+        var admin = new Person(7, "s1");
+        admin.Answer(ConfirmFor.Setting, Start, framed);
+        using (var change = admin.Change(setting, Start.AddMinutes(1), framed))
+        {
+            Assert.False(change.CheckWeakening().NeedsConfirm);
+            Assert.True(admin.Fresh!.IsUsed);
+            Assert.False(change.CheckWeakening().NeedsConfirm);
+            Assert.False(change.Check("StrongTokens").NeedsConfirm);
+            Assert.True(change.CheckOwnAccount().NeedsConfirm);
+        }
+
+        using (var next = admin.Change(setting, Start.AddMinutes(1), framed))
+        {
+            Assert.True(next.CheckWeakening().NeedsConfirm);
+        }
+
+        // An own-account confirm covers later admin groups in the same change.
+        var own = new Person(8, "s2");
+        own.Answer(ConfirmFor.OwnAccount, Start, framed);
+        using (var change = own.Change(setting, Start.AddMinutes(1), framed))
+        {
+            Assert.False(change.CheckOwnAccount().NeedsConfirm);
+            Assert.False(change.CheckOwnAccount().NeedsConfirm);
+            Assert.False(change.Check("StrongTokens").NeedsConfirm);
+            Assert.True(change.CheckWeakening().NeedsConfirm);
+        }
+
+        // A Setting confirm never covers an own-account change's groups.
+        var mixed = new Person(9, "s3");
+        mixed.Answer(ConfirmFor.Setting, Start, framed);
+        using (var change = mixed.Change(setting, Start.AddMinutes(1), framed, ConfirmFor.OwnAccountPurpose))
+        {
+            Assert.True(change.CheckOwnAccount().NeedsConfirm);
+            Assert.True(change.Check("Apps").NeedsConfirm);
+        }
+
+        // A group confirm never covers an exact check.
+        var group = new Person(10, "s4");
+        group.Answer(ConfirmFor.Admin("StrongTokens"), Start, framed);
+        using (var change = group.Change(setting, Start.AddMinutes(1), framed))
+        {
+            Assert.False(change.Check("StrongTokens").NeedsConfirm);
+            Assert.False(change.Check("StrongTokens").NeedsConfirm);
+            Assert.True(change.CheckWeakening().NeedsConfirm);
+            Assert.True(change.CheckOwnAccount().NeedsConfirm);
+        }
+    }
+
+    [Fact]
     public void WhateverChangesTheAccountEndsAHeldConfirm()
     {
         var setting = ConfirmSetting.Default();

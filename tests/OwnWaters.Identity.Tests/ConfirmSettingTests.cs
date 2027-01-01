@@ -241,6 +241,16 @@ public sealed class ConfirmSettingTests
     }
 
     [Fact]
+    public void KnownFieldsStoredInOtherCasingAreReadWithTheWebDefaults()
+    {
+        const string stored = """{"ask":true,"hours":3,"groups":{"People":"EveryTime"},"acceptSso":false}""";
+        var setting = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>(stored, System.Text.Json.JsonSerializerOptions.Web)!;
+        Assert.Equal(3, setting.Hours);
+        Assert.Equal(ConfirmChoice.EveryTime, setting.Chosen(Groups, "People"));
+        Assert.Equal(["acceptSso"], setting.Extra!.Keys);
+    }
+
+    [Fact]
     public void ACopyIsIndependent()
     {
         var setting = ConfirmSetting.Default();

@@ -403,6 +403,7 @@ public sealed class ConfirmChange : IDisposable
     private readonly ConfirmFresh? _fresh;
     private readonly string _purpose;
     private readonly HashSet<string?> _checked = [];
+    private readonly HashSet<ConfirmFor> _passedExactly = [];
     private bool _covered;
     private bool _asked;
     private bool _held;
@@ -520,9 +521,25 @@ public sealed class ConfirmChange : IDisposable
             _checked.Add(asked.Group);
         }
 
-        return _fresh is { } fresh && fresh.Asked == asked && ConfirmGate.Counts(fresh, asked, _session!, _user!, _now, _frame, _trust) && Take(fresh)
-            ? new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime)
-            : result;
+        // Passed before in this change: a confirm used by a single framed submit is gone, but this change still has it.
+        if (_passedExactly.Contains(asked))
+        {
+            return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
+        }
+
+        if (_fresh is { } fresh && fresh.Asked == asked && ConfirmGate.Counts(fresh, asked, _session!, _user!, _now, _frame, _trust) && Take(fresh))
+        {
+            _passedExactly.Add(asked);
+            // One way only: it covers the rest of this change's groups, but an admin confirm never an own-account change.
+            if (!ConfirmGate.IsAdmin(asked) || ConfirmGate.IsAdmin(new ConfirmFor(_purpose, null)))
+            {
+                _covered = true;
+            }
+
+            return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
+        }
+
+        return result;
     }
 
     private bool Matches(ConfirmFresh fresh) =>
