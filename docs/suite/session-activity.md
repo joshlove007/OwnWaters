@@ -23,8 +23,9 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
 - SHIP MUST move a session only when that `sid` is a live SHIP session **and** SHIP issued an ID token with that `sid` to
   the **same client** that makes the call. A `sid` SHIP gave another app, or none, is ignored. One app can never keep
   another app's sessions alive.
-- Every SHIP sign-in makes a new session with a new `sid`. When another person signs in to SHIP in the same browser, or
-  the same person signs in again, SHIP MUST treat the earlier session as ended: its `sid` moves nothing from then on.
+- Every SHIP sign-in makes a new session with a new `sid`. When another person signs in to SHIP in the same browser, SHIP
+  MUST treat the earlier session as ended: its `sid` moves nothing from then on. When the same person signs in again, the
+  earlier `sid` is linked, as below.
   - **Another person:** SHIP sends back-channel logout for the earlier session as usual (C11), so the portal ends the
     earlier person's session there too.
   - **The same person** (the same `sub`): SHIP MUST NOT send a logout token for the earlier session. Signing in to SHIP
@@ -33,7 +34,9 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
     sign-ins in a row make one chain. A linked `sid` counts as the newest session of its chain: this call moves that
     session's idle timer, within its own limits. When that session really ends (signed out, ended by an admin, the account
     blocked or removed), SHIP sends each client a logout token for every `sid` of the chain it gave that client. An idle or
-    absolute end stays as today, with no token. A link lasts only as long as the newest session does.
+    absolute end stays as today, with no token, and doesn't break the chain: when the same person signs in again in that
+    browser, the new session takes over every earlier `sid`. The chain is dropped when a session really ends or another
+    person signs in, and SHIP may drop it 24 hours after its last sign-in.
 
 ## 3. The call
 
@@ -107,7 +110,7 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | S7 | No answer says which `sid` was live |
 | S8 | After another person signs in to SHIP in the same browser, the earlier `sid` moves nothing and a logout token is sent for it |
 | S9 | After the same person signs in again, no logout token is sent for the earlier `sid`, and it now moves the new session |
-| S10 | The same person signs in to SHIP three times in a row in one browser, then signs out, or an admin ends the session: every client gets a logout token for each `sid` of the chain it was given |
+| S10 | The same person signs in to SHIP (A), again (B), B reaches the idle limit, they sign in again (C), then sign out or an admin ends the session: every client gets a logout token for each of A, B and C it was given |
 
 **HomePort**
 
