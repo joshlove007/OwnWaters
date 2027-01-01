@@ -328,15 +328,21 @@ The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the 
 - **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
   the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
 - **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
-  - the need (any way, a second step, or no recovery code);
+  - the need: any way, a second step, no recovery code, or the app's own factor only (HomePort's `ForOwn` need, for
+    new recovery codes and linking a sign-in);
   - the providers whose second step counts in this session now;
   - the providers a plain fresh sign-in counts for;
   - whether the password counts at all.
 
   A provider the app doesn't list, and any way the library doesn't know, never counts. These are HomePort's
   `SignInProof.CountsAsync` rules.
+- **On means once every N hours.** Within the window, a confirm counts for any action whose need its way meets, the
+  person's own account and admin changes alike, as HomePort does today. An own-account confirm with the app's own
+  factor counts for an admin change in the window; one made with a weaker way counts only where that way meets the
+  need. The purpose a confirm was given for doesn't matter to the window.
 - **A confirm just given is held for a retry, as in HomePort.** After a right answer in the dialog, the app keeps one
-  `ConfirmFresh` for the session. It counts only for the same person, session and security stamp, for the same
+  `ConfirmFresh` for the session. This single-use confirm (held for a retry, spent by an Every time action, or by one
+  framed submit without proven visibility) counts only for the same person, session and security stamp, for the same
   purpose (admin changes, the person's own account, or the app's own) and group, and for 10 minutes from when it was
   given, never renewed. A `ConfirmChange` holds it while the change runs. It's used up when the change succeeds, and
   given back when the change is refused (a form with a mistake), so the retry doesn't ask again. With Every time, one

@@ -101,6 +101,7 @@ OwnWaters.Identity.Confirm.ConfirmGroups.this[int index].get -> OwnWaters.Identi
 OwnWaters.Identity.Confirm.ConfirmNeed
 OwnWaters.Identity.Confirm.ConfirmNeed.Any = 0 -> OwnWaters.Identity.Confirm.ConfirmNeed
 OwnWaters.Identity.Confirm.ConfirmNeed.NoRecoveryCode = 2 -> OwnWaters.Identity.Confirm.ConfirmNeed
+OwnWaters.Identity.Confirm.ConfirmNeed.OwnFactor = 3 -> OwnWaters.Identity.Confirm.ConfirmNeed
 OwnWaters.Identity.Confirm.ConfirmNeed.SecondStep = 1 -> OwnWaters.Identity.Confirm.ConfirmNeed
 OwnWaters.Identity.Confirm.ConfirmSetting
 OwnWaters.Identity.Confirm.ConfirmSetting.Ask.get -> bool

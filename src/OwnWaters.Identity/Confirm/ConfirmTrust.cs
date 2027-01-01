@@ -11,13 +11,23 @@ public enum ConfirmNeed
 
     /// <summary>Not a recovery code: one that was found would be worth ten new ones.</summary>
     NoRecoveryCode,
+
+    /// <summary>
+    /// The app's own second factor only (HomePort's <c>ForOwn</c> need): for new recovery codes and linking a sign-in, which
+    /// prove the account is the person's. No recovery code, password or provider sign-in counts.
+    /// </summary>
+    OwnFactor,
 }
 
-/// <summary>Who a confirm is for: the purpose it was asked for and the group, if any (HomePort's <c>ForOwn</c>, made strict).</summary>
+/// <summary>
+/// What a single-use confirm was asked for: the purpose and the group, if any. It binds only the confirm just given (held
+/// for a retry, for Every time, or for one framed submit without proven visibility). The window doesn't look at it: within
+/// the window a confirm counts for any action whose need its way meets, as in HomePort (<see cref="ConfirmTrust"/>).
+/// </summary>
 /// <param name="Purpose">
 /// <see cref="AdminPurpose"/> for the app's sensitive admin changes, <see cref="OwnAccountPurpose"/> for the person's own
-/// account (two-factor setup, new recovery codes, linking a sign-in), or the app's own. A confirm for one purpose never
-/// counts for another.
+/// account (two-factor setup, new recovery codes, linking a sign-in), or the app's own. A single-use confirm for one
+/// purpose is never spent by another.
 /// </param>
 /// <param name="Group">The group of actions, or null for the setting itself and for the person's own account.</param>
 public sealed record ConfirmFor(string Purpose, string? Group)
@@ -71,12 +81,14 @@ public sealed record ConfirmTrust
         {
             case ConfirmWindow.ByCode:
                 return true;
+            case null:
+                return false;
+            case var _ when Need == ConfirmNeed.OwnFactor:
+                return false;
             case ConfirmWindow.ByRecoveryCode:
                 return Need != ConfirmNeed.NoRecoveryCode;
             case ConfirmWindow.ByPassword:
                 return !Strong && PasswordCounts;
-            case null:
-                return false;
         }
 
         foreach (var kind in new[] { ConfirmWindow.AtSignIn, ConfirmWindow.WithSecondStep, ConfirmWindow.WithSignIn })

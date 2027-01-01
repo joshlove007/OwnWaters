@@ -151,6 +151,49 @@ public sealed class ConfirmChangeTests
     }
 
     [Fact]
+    public void InsideTheWindowAnOwnAccountConfirmWithTheOwnFactorCountsForAnAdminChange()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+        // Given on their own account page with the app's own factor: the window starts, whatever it was asked for.
+        ConfirmWindow.Record(person.Session, person.User, ConfirmWindow.ByCode, Start);
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByCode, Start, ConfirmFrame.TopLevel);
+
+        var strong = new ConfirmTrust { Need = ConfirmNeed.SecondStep };
+        using (var change = new ConfirmChange(setting, Groups, person.Session, person.User, Start.AddHours(7), ConfirmFrame.TopLevel, strong, person.Fresh))
+        {
+            Assert.Equal(new ConfirmGateResult(ConfirmGateVerdict.Pass, ConfirmChoice.Follow), change.Check("Apps"));
+            // The single-use part stays bound: an Every time admin group still asks.
+            Assert.True(change.Check("StrongTokens").NeedsConfirm);
+        }
+
+        // And for the own-factor-only need, such as new recovery codes, in the window too.
+        Assert.False(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
+            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.OwnFactor }).NeedsConfirm);
+    }
+
+    [Fact]
+    public void InsideTheWindowAWeakerOwnAccountConfirmCountsOnlyWhereItsWayMeetsTheNeed()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+        person.Answer(ConfirmFor.OwnAccount, Start);
+        Assert.Equal(ConfirmWindow.ByPassword, ConfirmWindow.Read(person.Session, person.User)!.How);
+
+        ConfirmGateResult Admin(ConfirmNeed need)
+        {
+            using var change = new ConfirmChange(setting, Groups, person.Session, person.User, Start.AddHours(1), ConfirmFrame.TopLevel,
+                new ConfirmTrust { Need = need }, person.Fresh);
+            return change.Check("Apps");
+        }
+
+        Assert.False(Admin(ConfirmNeed.Any).NeedsConfirm);
+        Assert.True(Admin(ConfirmNeed.SecondStep).NeedsConfirm);
+        Assert.True(ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.Follow, setting.Window(), person.Session, person.User,
+            Start.AddHours(1), ConfirmFrame.TopLevel, new ConfirmTrust { Need = ConfirmNeed.OwnFactor }).NeedsConfirm);
+    }
+
+    [Fact]
     public void WhateverChangesTheAccountEndsAHeldConfirm()
     {
         var setting = ConfirmSetting.Default();
