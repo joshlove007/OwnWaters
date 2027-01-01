@@ -21,6 +21,8 @@ From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M a
 - [ ] (docked) Users, Groups and Account read as one app, without "that's in SHIP" everywhere ([HomePort #370](https://github.com/joshlove007/HomePort/pull/370), first step for SH-20 and SH-34) [M2]
 
 ## Next (before suite v1)
+- [ ] Logbook: write a warning, "Rigging disconnected itself", when a Rigging token revokes itself, whether or not its last event arrived [S]
+- [ ] Logbook: add `io.rigging.*` test vectors to `docs/vectors/`, from one real example per type that Rigging sends, with example names [S]
 - [ ] Turn off LDAP password sign-in once SHIP is linked, so HomePort holds no directory credential (while HomePort follows SHIP, people already sign in with SHIP only, [#308](https://github.com/joshlove007/HomePort/pull/308); still to decide: whether the directory's lookup account can go too) [M1]
 - [ ] Profile photos from SHIP for people who sign in through SHIP: end-to-end check with SHIP (HomePort's side is done: AvatarSync caches SHIP's `picture` at sign-in) [M1]
 - [ ] Read "recovery set up" and "MFA enrolled" from SHIP's claims for the user badges (the password expiry reminder is done, [#224](https://github.com/joshlove007/HomePort/pull/224)) [M1]
