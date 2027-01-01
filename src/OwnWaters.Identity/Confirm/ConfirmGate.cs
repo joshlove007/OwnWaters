@@ -105,7 +105,8 @@ public static class ConfirmWindow
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(user);
         return session is { ConfirmedProvider: { } value, ConfirmedAt: { } at } && session.UserId == user.Id &&
-               value.Split('#')[0] is { Length: > 0 } how && string.Equals(value, Stamp(how, user), StringComparison.Ordinal)
+               value.Split('#')[0] is { Length: > 0 } how && how.Length + StampLength <= MaxStoredLength &&
+               string.Equals(value, Stamp(how, user), StringComparison.Ordinal)
             ? new ConfirmWindowState(how, at)
             : null;
     }
@@ -244,14 +245,8 @@ public sealed class ConfirmFresh
 
     internal void GiveBack() => Interlocked.CompareExchange(ref _state, Free, Held);
 
-    // Held by the change or still free: a change that asked uses it up either way (HomePort's UsedUp).
-    internal void UseUp()
-    {
-        if (Interlocked.CompareExchange(ref _state, Used, Held) != Held)
-        {
-            Interlocked.CompareExchange(ref _state, Used, Free);
-        }
-    }
+    // Only the change holding it calls this: a hold is used up by the change that took it, never by another.
+    internal void UseHeld() => Interlocked.CompareExchange(ref _state, Used, Held);
 }
 
 /// <summary>What the gate says.</summary>
@@ -389,7 +384,9 @@ public static class ConfirmGate
 /// <item>Once a fresh confirm let the change through, it covers the rest of the change. A pass by the window alone
 /// doesn't cover a later Every time group.</item>
 /// <item>The change holds the fresh confirm while it runs, so a second change at the same moment asks. <see cref="Complete"/>
-/// uses it up when the change succeeded and anything asked; a change where every group said Don't ask leaves it.
+/// uses the one it holds when the change succeeded, and a free one for its purpose and groups when anything asked; a
+/// confirm for something else, one another change holds, or a change where every group said Don't ask leaves it.
+/// Weakening the setting and the person's own account take only a confirm given for exactly that.
 /// Disposing without <see cref="Complete"/> (the change was refused) gives it back for a retry within its 10 minutes,
 /// except one given in a frame without proven visibility, which is used up by its one submit.</item>
 /// </list>
@@ -409,6 +406,7 @@ public sealed class ConfirmChange : IDisposable
     private bool _covered;
     private bool _asked;
     private bool _held;
+    private bool _took;
     private bool _done;
 
     public ConfirmChange(
@@ -430,20 +428,34 @@ public sealed class ConfirmChange : IDisposable
         return Check(group, ConfirmGate.IsAdmin(new ConfirmFor(_purpose, group)) ? choice : ConfirmChoice.EveryTime, _setting.Window());
     }
 
-    /// <summary>The gate for weakening the setting within this change: it asks even while the setting is off.</summary>
-    public ConfirmGateResult CheckWeakening() => Check(null, ConfirmChoice.EveryTime, TimeSpan.Zero);
+    /// <summary>
+    /// The gate for weakening the setting within this change: it asks even while the setting is off, and only a confirm
+    /// given for <see cref="ConfirmFor.Setting"/> passes it, whatever else this change was confirmed for.
+    /// </summary>
+    public ConfirmGateResult CheckWeakening() => CheckExactly(ConfirmFor.Setting);
 
-    /// <summary>The gate for a change to the person's own account in this change (its purpose): it always confirms again.</summary>
-    public ConfirmGateResult CheckOwnAccount() => Check(null, ConfirmChoice.EveryTime, TimeSpan.Zero);
+    /// <summary>
+    /// The gate for a change to the person's own account in this change: it always confirms again, and only a confirm
+    /// given for the own account passes it, whatever else this change was confirmed for.
+    /// </summary>
+    public ConfirmGateResult CheckOwnAccount() =>
+        CheckExactly(ConfirmGate.IsAdmin(new ConfirmFor(_purpose, null)) ? ConfirmFor.OwnAccount : new ConfirmFor(_purpose, null));
 
-    /// <summary>The change succeeded: a fresh confirm it relied on, or any confirm it asked for, is used up.</summary>
+    /// <summary>
+    /// The change succeeded. The confirm this change holds is used up, and so is a free one given for this change's
+    /// purpose and one of its groups when it asked. A confirm for something else, or one another change holds, stays.
+    /// </summary>
     public void Complete()
     {
         ObjectDisposedException.ThrowIf(_done, this);
         _done = true;
-        if (_asked)
+        if (_held)
         {
-            _fresh?.UseUp();
+            _fresh!.UseHeld();
+        }
+        else if (_asked && _fresh is not null && Matches(_fresh))
+        {
+            _fresh.TryUse();
         }
     }
 
@@ -483,15 +495,54 @@ public sealed class ConfirmChange : IDisposable
             return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
         }
 
-        if (_fresh is not null && string.Equals(_fresh.Asked.Purpose, _purpose, StringComparison.Ordinal) && _checked.Contains(_fresh.Asked.Group) &&
-            ConfirmGate.Counts(_fresh, _fresh.Asked, _session!, _user!, _now, _frame, _trust) &&
-            (_held || (_fresh.SingleSubmit ? _fresh.TryUse() : _fresh.TryHold())))
+        if (_fresh is not null && Matches(_fresh) && Take(_fresh))
         {
-            _held = !_fresh.SingleSubmit;
             _covered = true;
             return new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime);
         }
 
         return result;
+    }
+
+    // A check only a confirm given for exactly this passes: what else the change was covered by doesn't count.
+    private ConfirmGateResult CheckExactly(ConfirmFor asked)
+    {
+        ObjectDisposedException.ThrowIf(_done, this);
+        var result = ConfirmGate.Decide(ConfirmChoice.EveryTime, TimeSpan.Zero, _session, _user, _now, _frame, _trust);
+        if (result.Verdict == ConfirmGateVerdict.SessionEnded)
+        {
+            return result;
+        }
+
+        _asked = true;
+        if (asked.Purpose == _purpose)
+        {
+            _checked.Add(asked.Group);
+        }
+
+        return _fresh is { } fresh && fresh.Asked == asked && ConfirmGate.Counts(fresh, asked, _session!, _user!, _now, _frame, _trust) && Take(fresh)
+            ? new(ConfirmGateVerdict.Pass, ConfirmChoice.EveryTime)
+            : result;
+    }
+
+    private bool Matches(ConfirmFresh fresh) =>
+        string.Equals(fresh.Asked.Purpose, _purpose, StringComparison.Ordinal) && _checked.Contains(fresh.Asked.Group) &&
+        ConfirmGate.Counts(fresh, fresh.Asked, _session!, _user!, _now, _frame, _trust);
+
+    // Takes the confirm for this change: held for a retry, or used at once for a single framed submit. Once is enough.
+    private bool Take(ConfirmFresh fresh)
+    {
+        if (_held || _took)
+        {
+            return true;
+        }
+
+        if (fresh.SingleSubmit ? fresh.TryUse() : fresh.TryHold())
+        {
+            (_held, _took) = (!fresh.SingleSubmit, true);
+            return true;
+        }
+
+        return false;
     }
 }

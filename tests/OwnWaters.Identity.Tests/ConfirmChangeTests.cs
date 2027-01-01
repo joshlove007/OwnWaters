@@ -265,6 +265,95 @@ public sealed class ConfirmChangeTests
     }
 
     [Fact]
+    public void WeakeningTheSettingTakesOnlyAConfirmGivenForTheSetting()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+
+        // A group confirm covers the group in the same change, but not weakening the setting.
+        person.Answer("StrongTokens", Start);
+        using (var change = person.Change(setting, Start.AddMinutes(1)))
+        {
+            Assert.False(change.Check("StrongTokens").NeedsConfirm);
+            Assert.True(change.CheckWeakening().NeedsConfirm);
+        }
+
+        // Nor does an own-account confirm.
+        person.Fresh = ConfirmFresh.For(person.User, person.Session, ConfirmFor.OwnAccount, ConfirmWindow.ByPassword, Start.AddMinutes(2), ConfirmFrame.TopLevel);
+        using (var change = person.Change(setting, Start.AddMinutes(3)))
+        {
+            Assert.True(change.CheckWeakening().NeedsConfirm);
+        }
+
+        // One for the setting does, and is held for the retry of a refused save.
+        person.Answer(ConfirmFor.Setting, Start.AddMinutes(4));
+        using (var refused = person.Change(setting, Start.AddMinutes(5)))
+        {
+            Assert.False(refused.CheckWeakening().NeedsConfirm);
+        }
+
+        using (var retry = person.Change(setting, Start.AddMinutes(6)))
+        {
+            Assert.False(retry.CheckWeakening().NeedsConfirm);
+            retry.Complete();
+        }
+
+        Assert.True(person.Fresh!.IsUsed);
+    }
+
+    [Fact]
+    public void AnAdminChangeDoesntPassAnOwnAccountCheckWithAnAdminConfirm()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+        person.Answer(ConfirmFor.Setting, Start);
+        using var change = person.Change(setting, Start.AddMinutes(1));
+        Assert.False(change.CheckWeakening().NeedsConfirm);
+        Assert.True(change.CheckOwnAccount().NeedsConfirm);
+    }
+
+    [Fact]
+    public void AWindowCoveredSaveUsesUpOnlyItsOwnConfirm()
+    {
+        var setting = ConfirmSetting.Default();
+        var person = new Person(7, "s1");
+
+        // A confirm for another group stays when a window-covered save completes.
+        person.Answer("StrongTokens", Start);
+        using (var change = person.Change(setting, Start.AddMinutes(1)))
+        {
+            Assert.False(change.Check("Apps").NeedsConfirm);
+            change.Complete();
+        }
+
+        Assert.False(person.Fresh!.IsUsed);
+
+        // One another change holds stays held for that change's retry.
+        var held = person.Fresh;
+        using (var other = person.Change(setting, Start.AddMinutes(2)))
+        {
+            Assert.False(other.Check("StrongTokens").NeedsConfirm);
+            using (var covered = person.Change(setting, Start.AddMinutes(2)))
+            {
+                Assert.False(covered.Check("Apps").NeedsConfirm);
+                covered.Complete();
+            }
+
+            Assert.False(held.IsUsed);
+        }
+
+        // A free one for this change's own group is used up, as in HomePort.
+        person.Answer("Apps", Start.AddMinutes(3));
+        using (var change = person.Change(setting, Start.AddMinutes(4)))
+        {
+            Assert.False(change.Check("Apps").NeedsConfirm);
+            change.Complete();
+        }
+
+        Assert.True(person.Fresh!.IsUsed);
+    }
+
+    [Fact]
     public void WhateverChangesTheAccountEndsAHeldConfirm()
     {
         var setting = ConfirmSetting.Default();

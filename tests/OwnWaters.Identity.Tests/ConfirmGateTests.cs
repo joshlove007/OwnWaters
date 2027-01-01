@@ -131,6 +131,21 @@ public sealed class ConfirmGateTests
         Assert.Null(ConfirmWindow.Read(session, user));
     }
 
+    [Theory]
+    [InlineData(34)]
+    [InlineData(50)]
+    [InlineData(200)]
+    public void AnOverlongStoredMethodIsNoWindowAndAsks(int length)
+    {
+        var (user, session) = Confirmed(SignedIn);
+        // A method stored before stamps, or imported, too long to stamp: read as no confirm, not an error.
+        session.ConfirmedProvider = "sso:" + new string('a', length - 4);
+        Assert.Null(ConfirmWindow.Read(session, user));
+        session.ConfirmedProvider += "#0123456789abcdef";
+        Assert.Null(ConfirmWindow.Read(session, user));
+        Assert.Equal(ConfirmGateVerdict.Ask, Gate(ConfirmSetting.Default(), "People", user, session, SignedIn.AddMinutes(1)));
+    }
+
     [Fact]
     public void AConfirmTimeFarAheadDoesntCount()
     {
