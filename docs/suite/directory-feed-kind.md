@@ -48,6 +48,9 @@ SHIP decides `kind` from the directory, first match wins:
    set that attribute, the account's RID is one of the well-known 500 to 504.
 2. `"service"` from SHIP's own knowledge: the account SHIP sends mail with, and any account an admin marked "Not a person"
    in SHIP.
+   "The account SHIP sends mail with" is the account SHIP signs in to SMTP with, matched exactly: a `user@domain` sign-in
+   name against the account's mail address or UPN, and a `DOMAIN\name` or bare name against its account name. It is never
+   the From address, so an admin who sends as their own address stays a person.
 3. `"service"`: Entra Connect's connector account (a name like `MSOL_` and 12 hexadecimal digits, or the description Entra
    Connect writes on it), or the legacy `AAD_` account the same way.
 4. `"service"`: an account with a `servicePrincipalName`.
