@@ -36,7 +36,8 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
     blocked or removed), SHIP sends each client a logout token for every `sid` of the chain it gave that client. An idle or
     absolute end stays as today, with no token, and doesn't break the chain: when the same person signs in again in that
     browser, the new session takes over every earlier `sid`. The chain is dropped when a session really ends or another
-    person signs in, and SHIP may drop it 24 hours after its last sign-in.
+    person signs in. Otherwise SHIP may drop the chain only once every session in it has reached its absolute end,
+    and no sooner than 24 hours after its last sign-in.
 
 ## 3. The call
 
