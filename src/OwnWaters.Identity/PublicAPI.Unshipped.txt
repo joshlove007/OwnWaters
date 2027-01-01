@@ -36,6 +36,32 @@ OwnWaters.Identity.Confirm.ConfirmChoice
 OwnWaters.Identity.Confirm.ConfirmChoice.EveryTime = 2 -> OwnWaters.Identity.Confirm.ConfirmChoice
 OwnWaters.Identity.Confirm.ConfirmChoice.Follow = 1 -> OwnWaters.Identity.Confirm.ConfirmChoice
 OwnWaters.Identity.Confirm.ConfirmChoice.Never = 0 -> OwnWaters.Identity.Confirm.ConfirmChoice
+OwnWaters.Identity.Confirm.ConfirmFrame
+OwnWaters.Identity.Confirm.ConfirmFrame.FramedUnproven = 2 -> OwnWaters.Identity.Confirm.ConfirmFrame
+OwnWaters.Identity.Confirm.ConfirmFrame.FramedVisible = 1 -> OwnWaters.Identity.Confirm.ConfirmFrame
+OwnWaters.Identity.Confirm.ConfirmFrame.TopLevel = 0 -> OwnWaters.Identity.Confirm.ConfirmFrame
+OwnWaters.Identity.Confirm.ConfirmFresh
+OwnWaters.Identity.Confirm.ConfirmFresh.At.get -> System.DateTime
+OwnWaters.Identity.Confirm.ConfirmFresh.ConfirmFresh(string! stamp, string! how, System.DateTime at) -> void
+OwnWaters.Identity.Confirm.ConfirmFresh.HoldsFor(OwnWaters.Identity.User! user, System.DateTime now) -> bool
+OwnWaters.Identity.Confirm.ConfirmFresh.How.get -> string!
+OwnWaters.Identity.Confirm.ConfirmFresh.Stamp.get -> string!
+OwnWaters.Identity.Confirm.ConfirmFresh.TryUse() -> bool
+OwnWaters.Identity.Confirm.ConfirmGate
+OwnWaters.Identity.Confirm.ConfirmGateResult
+OwnWaters.Identity.Confirm.ConfirmGateResult.<Clone>$() -> OwnWaters.Identity.Confirm.ConfirmGateResult!
+OwnWaters.Identity.Confirm.ConfirmGateResult.ConfirmGateResult(OwnWaters.Identity.Confirm.ConfirmGateVerdict Verdict, OwnWaters.Identity.Confirm.ConfirmChoice? Covers = null) -> void
+OwnWaters.Identity.Confirm.ConfirmGateResult.Covers.get -> OwnWaters.Identity.Confirm.ConfirmChoice?
+OwnWaters.Identity.Confirm.ConfirmGateResult.Covers.init -> void
+OwnWaters.Identity.Confirm.ConfirmGateResult.Deconstruct(out OwnWaters.Identity.Confirm.ConfirmGateVerdict Verdict, out OwnWaters.Identity.Confirm.ConfirmChoice? Covers) -> void
+OwnWaters.Identity.Confirm.ConfirmGateResult.Equals(OwnWaters.Identity.Confirm.ConfirmGateResult? other) -> bool
+OwnWaters.Identity.Confirm.ConfirmGateResult.NeedsConfirm.get -> bool
+OwnWaters.Identity.Confirm.ConfirmGateResult.Verdict.get -> OwnWaters.Identity.Confirm.ConfirmGateVerdict
+OwnWaters.Identity.Confirm.ConfirmGateResult.Verdict.init -> void
+OwnWaters.Identity.Confirm.ConfirmGateVerdict
+OwnWaters.Identity.Confirm.ConfirmGateVerdict.Ask = 1 -> OwnWaters.Identity.Confirm.ConfirmGateVerdict
+OwnWaters.Identity.Confirm.ConfirmGateVerdict.Pass = 0 -> OwnWaters.Identity.Confirm.ConfirmGateVerdict
+OwnWaters.Identity.Confirm.ConfirmGateVerdict.SessionEnded = 2 -> OwnWaters.Identity.Confirm.ConfirmGateVerdict
 OwnWaters.Identity.Confirm.ConfirmGroup
 OwnWaters.Identity.Confirm.ConfirmGroup.<Clone>$() -> OwnWaters.Identity.Confirm.ConfirmGroup!
 OwnWaters.Identity.Confirm.ConfirmGroup.ConfirmGroup(string! Key, string! Title, OwnWaters.Identity.Confirm.ConfirmChoice Default) -> void
@@ -97,6 +123,16 @@ OwnWaters.Identity.Confirm.ConfirmSettingVerdict.Forbidden = 3 -> OwnWaters.Iden
 OwnWaters.Identity.Confirm.ConfirmSettingVerdict.Invalid = 4 -> OwnWaters.Identity.Confirm.ConfirmSettingVerdict
 OwnWaters.Identity.Confirm.ConfirmSettingVerdict.Save = 1 -> OwnWaters.Identity.Confirm.ConfirmSettingVerdict
 OwnWaters.Identity.Confirm.ConfirmSettingVerdict.Unchanged = 0 -> OwnWaters.Identity.Confirm.ConfirmSettingVerdict
+OwnWaters.Identity.Confirm.ConfirmWindow
+OwnWaters.Identity.Confirm.ConfirmWindowState
+OwnWaters.Identity.Confirm.ConfirmWindowState.<Clone>$() -> OwnWaters.Identity.Confirm.ConfirmWindowState!
+OwnWaters.Identity.Confirm.ConfirmWindowState.At.get -> System.DateTime
+OwnWaters.Identity.Confirm.ConfirmWindowState.At.init -> void
+OwnWaters.Identity.Confirm.ConfirmWindowState.ConfirmWindowState(string! How, System.DateTime At) -> void
+OwnWaters.Identity.Confirm.ConfirmWindowState.Deconstruct(out string! How, out System.DateTime At) -> void
+OwnWaters.Identity.Confirm.ConfirmWindowState.Equals(OwnWaters.Identity.Confirm.ConfirmWindowState? other) -> bool
+OwnWaters.Identity.Confirm.ConfirmWindowState.How.get -> string!
+OwnWaters.Identity.Confirm.ConfirmWindowState.How.init -> void
 OwnWaters.Identity.Confirm.ConfirmWords
 OwnWaters.Identity.DirectoryIdentity
 OwnWaters.Identity.ExternalLogin
@@ -425,6 +461,13 @@ const OwnWaters.Identity.Confirm.ConfirmSetting.MaxHours = 24 -> int
 const OwnWaters.Identity.Confirm.ConfirmSetting.MinHours = 1 -> int
 const OwnWaters.Identity.Confirm.ConfirmSettingChanges.UpdateAction = "stepup.update" -> string!
 const OwnWaters.Identity.Confirm.ConfirmSettingChanges.WeakenAction = "stepup.weaken" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.AtSignIn = "in:" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.ByCode = "code" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.ByPassword = "password" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.ByProvider = "provider" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.ByRecoveryCode = "recovery" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.WithSecondStep = "mfa:" -> string!
+const OwnWaters.Identity.Confirm.ConfirmWindow.WithSignIn = "sso:" -> string!
 const OwnWaters.Identity.Confirm.ConfirmWords.CancelButton = "Cancel" -> string!
 const OwnWaters.Identity.Confirm.ConfirmWords.CodeText = "Enter the code from your authenticator app, or use your passkey." -> string!
 const OwnWaters.Identity.Confirm.ConfirmWords.ConfirmButton = "Confirm" -> string!
@@ -453,6 +496,9 @@ const OwnWaters.Identity.UserIdentifier.EmailKind = "email" -> string!
 const OwnWaters.Identity.UserIdentifier.OtherEmailKind = "other" -> string!
 const OwnWaters.Identity.UserIdentifier.PrincipalKind = "principal" -> string!
 const OwnWaters.Identity.UserIdentifier.UsernameKind = "username" -> string!
+override OwnWaters.Identity.Confirm.ConfirmGateResult.Equals(object? obj) -> bool
+override OwnWaters.Identity.Confirm.ConfirmGateResult.GetHashCode() -> int
+override OwnWaters.Identity.Confirm.ConfirmGateResult.ToString() -> string!
 override OwnWaters.Identity.Confirm.ConfirmGroup.Equals(object? obj) -> bool
 override OwnWaters.Identity.Confirm.ConfirmGroup.GetHashCode() -> int
 override OwnWaters.Identity.Confirm.ConfirmGroup.ToString() -> string!
@@ -462,6 +508,9 @@ override OwnWaters.Identity.Confirm.ConfirmSettingDecision.ToString() -> string!
 override OwnWaters.Identity.Confirm.ConfirmSettingRestore.Equals(object? obj) -> bool
 override OwnWaters.Identity.Confirm.ConfirmSettingRestore.GetHashCode() -> int
 override OwnWaters.Identity.Confirm.ConfirmSettingRestore.ToString() -> string!
+override OwnWaters.Identity.Confirm.ConfirmWindowState.Equals(object? obj) -> bool
+override OwnWaters.Identity.Confirm.ConfirmWindowState.GetHashCode() -> int
+override OwnWaters.Identity.Confirm.ConfirmWindowState.ToString() -> string!
 override OwnWaters.Identity.IdentityAuditEntry.Equals(object? obj) -> bool
 override OwnWaters.Identity.IdentityAuditEntry.GetHashCode() -> int
 override OwnWaters.Identity.IdentityAuditEntry.ToString() -> string!
@@ -490,6 +539,14 @@ static OwnWaters.Identity.AccountLookup.Key(string! value) -> string!
 static OwnWaters.Identity.AccountLookup.ListingAsync(OwnWaters.Identity.IIdentityDb! db, string! value, System.Collections.Generic.IReadOnlyCollection<int>! except, int max, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<int>!>!
 static OwnWaters.Identity.AccountLookup.TakenByAsync(OwnWaters.Identity.IIdentityDb! db, string! value, int exceptUserId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int?>!
 static OwnWaters.Identity.AccountLookup.WrittenDifferentlyAsync(OwnWaters.Identity.IIdentityDb! db, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.List<System.Collections.Generic.List<(int Id, string! Username)>!>!>!
+static OwnWaters.Identity.Confirm.ConfirmFresh.For(OwnWaters.Identity.User! user, string! how, System.DateTime now) -> OwnWaters.Identity.Confirm.ConfirmFresh!
+static OwnWaters.Identity.Confirm.ConfirmGate.Check(OwnWaters.Identity.Confirm.ConfirmSetting! setting, OwnWaters.Identity.Confirm.ConfirmGroups! groups, string! group, OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, System.Func<OwnWaters.Identity.Confirm.ConfirmWindowState!, bool>? counts = null, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
+static OwnWaters.Identity.Confirm.ConfirmGate.CheckChoice(OwnWaters.Identity.Confirm.ConfirmChoice choice, System.TimeSpan window, OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, System.Func<OwnWaters.Identity.Confirm.ConfirmWindowState!, bool>? counts = null, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
+static OwnWaters.Identity.Confirm.ConfirmGate.CheckWeakening(OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now, OwnWaters.Identity.Confirm.ConfirmFrame frame, OwnWaters.Identity.Confirm.ConfirmFresh? fresh = null) -> OwnWaters.Identity.Confirm.ConfirmGateResult!
+static OwnWaters.Identity.Confirm.ConfirmGate.HasPassed(System.TimeSpan interval, System.DateTime last, System.DateTime now) -> bool
+static OwnWaters.Identity.Confirm.ConfirmGate.IsLive(OwnWaters.Identity.Session? session, OwnWaters.Identity.User? user, System.DateTime now) -> bool
+static OwnWaters.Identity.Confirm.ConfirmGateResult.operator !=(OwnWaters.Identity.Confirm.ConfirmGateResult? left, OwnWaters.Identity.Confirm.ConfirmGateResult? right) -> bool
+static OwnWaters.Identity.Confirm.ConfirmGateResult.operator ==(OwnWaters.Identity.Confirm.ConfirmGateResult? left, OwnWaters.Identity.Confirm.ConfirmGateResult? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmGroup.operator !=(OwnWaters.Identity.Confirm.ConfirmGroup? left, OwnWaters.Identity.Confirm.ConfirmGroup? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmGroup.operator ==(OwnWaters.Identity.Confirm.ConfirmGroup? left, OwnWaters.Identity.Confirm.ConfirmGroup? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmSetting.Default() -> OwnWaters.Identity.Confirm.ConfirmSetting!
@@ -502,6 +559,13 @@ static OwnWaters.Identity.Confirm.ConfirmSettingDecision.operator !=(OwnWaters.I
 static OwnWaters.Identity.Confirm.ConfirmSettingDecision.operator ==(OwnWaters.Identity.Confirm.ConfirmSettingDecision? left, OwnWaters.Identity.Confirm.ConfirmSettingDecision? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmSettingRestore.operator !=(OwnWaters.Identity.Confirm.ConfirmSettingRestore? left, OwnWaters.Identity.Confirm.ConfirmSettingRestore? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmSettingRestore.operator ==(OwnWaters.Identity.Confirm.ConfirmSettingRestore? left, OwnWaters.Identity.Confirm.ConfirmSettingRestore? right) -> bool
+static OwnWaters.Identity.Confirm.ConfirmWindow.BeginAtSignIn(OwnWaters.Identity.Session! session, OwnWaters.Identity.User! user, System.DateTime now, string? ownFactorHow, string? mfaAcr = null) -> bool
+static OwnWaters.Identity.Confirm.ConfirmWindow.Read(OwnWaters.Identity.Session! session, OwnWaters.Identity.User! user) -> OwnWaters.Identity.Confirm.ConfirmWindowState?
+static OwnWaters.Identity.Confirm.ConfirmWindow.Record(OwnWaters.Identity.Session! session, OwnWaters.Identity.User! user, string! how, System.DateTime now, System.DateTime? at = null) -> void
+static OwnWaters.Identity.Confirm.ConfirmWindow.SaysSecondFactor(System.Collections.Generic.IReadOnlyCollection<string!>! amr, string? acr, string? mfaAcr) -> bool
+static OwnWaters.Identity.Confirm.ConfirmWindow.Stamp(string! how, OwnWaters.Identity.User! user) -> string!
+static OwnWaters.Identity.Confirm.ConfirmWindowState.operator !=(OwnWaters.Identity.Confirm.ConfirmWindowState? left, OwnWaters.Identity.Confirm.ConfirmWindowState? right) -> bool
+static OwnWaters.Identity.Confirm.ConfirmWindowState.operator ==(OwnWaters.Identity.Confirm.ConfirmWindowState? left, OwnWaters.Identity.Confirm.ConfirmWindowState? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmWords.Choice(OwnWaters.Identity.Confirm.ConfirmChoice choice) -> string!
 static OwnWaters.Identity.DirectoryIdentity.Endpoints(System.Collections.Generic.IEnumerable<string!>! hostEntries, bool useSsl) -> (string![]! Hosts, int Port, bool UseSsl)
 static OwnWaters.Identity.DirectoryIdentity.Issuer(System.Collections.Generic.IEnumerable<string!>! hostEntries, bool useSsl, string? baseDn) -> string!
@@ -547,4 +611,6 @@ static OwnWaters.Identity.UserIdentifier.KeyOf(string! value) -> string!
 static OwnWaters.Identity.UserIdentifier.Of(OwnWaters.Identity.User! user) -> System.Collections.Generic.HashSet<(string! Kind, string! Key)>!
 static OwnWaters.Identity.VersionedSettings<T>.operator !=(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
 static OwnWaters.Identity.VersionedSettings<T>.operator ==(OwnWaters.Identity.VersionedSettings<T>? left, OwnWaters.Identity.VersionedSettings<T>? right) -> bool
+static readonly OwnWaters.Identity.Confirm.ConfirmFresh.JustNow -> System.TimeSpan
+static readonly OwnWaters.Identity.Confirm.ConfirmGate.ClockSlack -> System.TimeSpan
 static readonly OwnWaters.Identity.SecretFileRules.DefaultRoots -> System.Collections.Generic.IReadOnlyList<string!>!
