@@ -23,6 +23,8 @@ MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in ei
 - SHIP MUST move a session only when that `sid` is a live SHIP session **and** SHIP issued an ID token with that `sid` to
   the **same client** that makes the call. A `sid` SHIP gave another app, or none, is ignored. One app can never keep
   another app's sessions alive.
+- Every SHIP sign-in makes a new session with a new `sid`. When another person signs in to SHIP in the same browser, or
+  the same person signs in again, SHIP MUST treat the earlier session as ended: its `sid` moves nothing from then on.
 
 ## 3. The call
 
@@ -38,7 +40,7 @@ Content-Type: application/json
   **off by default** and turned on per client in SHIP's UI. C29's Connect may turn it on, shown on SHIP's approval page.
 - `at` is when the person last made a request (§4), in UTC. SHIP uses the later of the session's current last activity and
   `at`, but never a time after its own clock or more than 5 minutes before it. An `at` older than that moves nothing.
-- At most 100 sessions per call. A `sid` that comes twice counts once, with its latest `at`.
+- At most 100 sessions per call. With more, HomePort splits one round into several calls (§4). A `sid` that comes twice counts once, with its latest `at`.
 
 | Case | Answer |
 |---|---|
@@ -47,7 +49,7 @@ Content-Type: application/json
 | `version` isn't `1` | `400` `{ "error": "unsupported_version" }` |
 | No token, a bad one, or one without the scope | `401` or `403`, as for the directory feed (C24) |
 | Turned off in SHIP, or SHIP in direct LDAP mode | `404` |
-| More than 6 calls a minute from that client | `429` with `Retry-After` in seconds |
+| More than 20 calls a minute from that client | `429` with `Retry-After` in seconds |
 | SHIP can't read its sessions now | `503` with `Retry-After` |
 
 - SHIP never says which `sid` was live, moved or unknown. Every answer is `application/json` or empty, with
@@ -55,15 +57,18 @@ Content-Type: application/json
 
 ## 4. What HomePort MUST do
 
-- **Count only requests a person made:** a page load or navigation, a click, a form, a search they typed. Never a
+- **Count only requests a person made in HomePort itself:** a page load or navigation, a click, a form, a search they typed. Never a
   background read: badges, status, a poll, a read prompted by `dock:changes`, a heartbeat, a keep-alive, a prefetch, or
   anything a page does on a timer, also in a tab nobody is looking at. An open HomePort page MUST NOT keep SHIP signed in by
-  itself.
+  itself. Clicks inside a docked app's frame don't count here: SHIP sees those in its own frames.
+- A session behind HomePort's lock screen sends nothing, and nothing done on the lock screen counts.
 - Send only for people signed in to HomePort with SHIP, and only the `sid` of that HomePort session.
-- Batch: at most one call a minute, and only for sessions with a person's request since the last call.
+- Batch: at most one round a minute, and only for sessions with a person's request since the last round. A round with
+  more than 100 sessions is split into calls of at most 100, sent one after another.
 - Stop sending for a `sid` as soon as its HomePort session ends, or SHIP's back-channel logout names it.
-- On `429` or `503`, wait for `Retry-After`; drop activity older than 5 minutes rather than send it late. On `404`, stop
-  until an admin turns it on again. Never retry a `400`.
+- On `429` or `503`, wait for `Retry-After`; drop activity older than 5 minutes rather than send it late. On `403` or `404`, stop
+  sending and try again only after an admin changes the connection in HomePort, HomePort restarts, or at most once an
+  hour. Never every minute. Never retry a `400`.
 - Never log a `sid` together with the token.
 
 ## 5. Why this is safe enough
@@ -88,8 +93,9 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | S3 | The session never lasts past its absolute end, whatever the calls say |
 | S4 | A moved session still asks "Confirm it's you" exactly as before, and its sign-in time is unchanged |
 | S5 | An `at` in the future counts as now; one more than 5 minutes old moves nothing |
-| S6 | Without the scope: `403`. Turned off: `404`. Over 6 calls a minute: `429` |
+| S6 | Without the scope: `403`. Turned off: `404`. Over 20 calls a minute: `429` |
 | S7 | No answer says which `sid` was live |
+| S8 | After another person signs in to SHIP in the same browser, the earlier `sid` moves nothing |
 
 **HomePort**
 
@@ -100,6 +106,9 @@ own limit. A person who signs out of SHIP, or whose session SHIP ends, isn't aff
 | P3 | A person signed in another way sends nothing |
 | P4 | After sign-out or back-channel logout, that `sid` is never sent again |
 | P5 | `429` and `503` wait for `Retry-After`; activity older than 5 minutes is dropped |
+| P6 | `403` or `404` stops the calls; the next try is at most once an hour |
+| P7 | A session behind the lock screen, and clicks inside a docked app's frame, send nothing |
+| P8 | 250 active sessions go out as three calls in one round |
 
 ## 8. Versions
 

@@ -16,7 +16,8 @@ The rule, suite-wide: **one product when docked, separate products when undocked
 Docked needs connected for the full feel (one sign-in), but they're separate switches. Everything an app does
 standalone keeps working when it's docked; the docked version just shows up inside HomePort instead. Suite apps
 MUST offer the full-app option for paired hosts. Its app admin opts in per host; new and unapproved pairings stay
-at the legacy framing rules. Pairing approval stays top-level, and a third-party sign-in stays top-level only when
+at the legacy framing rules. From Dock 1.7.0 the option may start ticked on the app's approval page for a new pairing,
+only for an https host on the same site, and the app's admin can untick it. Pairing approval stays top-level, and a third-party sign-in stays top-level only when
 the provider refuses framing. An app may also offer an explicit preference for top-level visits to its own address
 to open inside a paired host, using the host's tab hint without a manually typed address. No secret belongs in a
 host deep link.

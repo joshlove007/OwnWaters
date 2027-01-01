@@ -1,0 +1,77 @@
+{
+  "profile": "c24-user-kind",
+  "version": "1.1",
+  "notes": "See directory-feed-kind.md. Each case is a user item as the feed sends it and what a consumer must take from it. 'show' is how a consumer that hides non-persons by default shows the account: 'list' (shown), 'hidden' (counted in the hidden total, shown after Show) or 'label' (shown with its kind as a label, because it has access). 'access' is whether the consumer gives the account its access level; kind never changes it. 'preview' is how the account appears in a list that previews or confirms an access change: always 'shown', whatever its kind. 'resync' is whether the change may start a full resync: never.",
+  "cases": [
+    {
+      "name": "kind missing means person",
+      "item": { "type": "user", "id": "0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9", "username": "ann.example", "displayName": "Ann Example", "email": "ann@example.com", "enabled": true, "locked": false },
+      "expect": { "kind": "person", "show": "list" }
+    },
+    {
+      "name": "explicit person",
+      "item": { "type": "user", "id": "1c2d3e4f-5061-4728-93a4-b5c6d7e8f90a", "username": "ben.example", "displayName": "Ben Example", "enabled": true, "locked": false, "kind": "person" },
+      "expect": { "kind": "person", "show": "list" }
+    },
+    {
+      "name": "service without access is hidden by default",
+      "item": { "type": "user", "id": "2d3e4f50-6172-4839-a4b5-c6d7e8f90a1b", "username": "MSOL_0123456789ab", "displayName": "MSOL_0123456789ab", "enabled": true, "locked": false, "kind": "service" },
+      "expect": { "kind": "service", "show": "hidden" }
+    },
+    {
+      "name": "system without access is hidden by default",
+      "item": { "type": "user", "id": "3e4f5061-7283-494a-b5c6-d7e8f90a1b2c", "username": "krbtgt_12345", "displayName": "krbtgt_12345", "enabled": false, "locked": false, "kind": "system" },
+      "expect": { "kind": "system", "show": "hidden" }
+    },
+    {
+      "name": "unknown value is not a person",
+      "item": { "type": "user", "id": "4f506172-8394-4a5b-86d7-e8f90a1b2c3d", "username": "robot.example", "displayName": "Robot Example", "enabled": true, "locked": false, "kind": "robot" },
+      "expect": { "kind": "service", "show": "hidden" }
+    },
+    {
+      "name": "service with an access level stays visible with a label",
+      "item": { "type": "user", "id": "50617283-94a5-4b6c-97e8-f90a1b2c3d4e", "username": "noreply", "displayName": "No reply", "email": "noreply@example.com", "enabled": true, "locked": false, "kind": "service" },
+      "consumer": { "accessLevel": "User" },
+      "expect": { "kind": "service", "show": "label", "access": true }
+    },
+    {
+      "name": "admin marked service stays visible with a label and keeps admin",
+      "item": { "type": "user", "id": "6172839a-a5b6-4c7d-a8f9-0a1b2c3d4e5f", "username": "cara.example", "displayName": "Cara Example", "enabled": true, "locked": false, "kind": "service" },
+      "consumer": { "accessLevel": "Admin" },
+      "expect": { "kind": "service", "show": "label", "access": true }
+    },
+    {
+      "name": "an access-change preview shows every affected account, whatever its kind",
+      "item": { "type": "user", "id": "9aabbccd-d8e9-4fa0-9b2c-3d4e5f607182", "username": "eve.example", "displayName": "Eve Example", "email": "noreply@example.com", "enabled": true, "locked": false, "kind": "service" },
+      "consumer": { "preview": "becomesAdmin" },
+      "expect": { "kind": "service", "preview": "shown" }
+    }
+  ],
+  "changes": [
+    {
+      "name": "a kind change comes as an upsert in changes",
+      "before": { "type": "user", "id": "72839aab-b6c7-4d8e-b90a-1b2c3d4e5f60", "username": "svc.example", "displayName": "Service Example", "enabled": true, "locked": false },
+      "change": { "type": "user", "id": "72839aab-b6c7-4d8e-b90a-1b2c3d4e5f60", "username": "svc.example", "displayName": "Service Example", "enabled": true, "locked": false, "kind": "service", "changedAt": "2027-01-01T12:00:00Z" },
+      "expect": { "kind": "service", "show": "hidden", "notifyAdmins": false }
+    },
+    {
+      "name": "back to person: the upsert leaves kind out",
+      "before": { "type": "user", "id": "72839aab-b6c7-4d8e-b90a-1b2c3d4e5f60", "username": "svc.example", "displayName": "Service Example", "enabled": true, "locked": false, "kind": "service" },
+      "change": { "type": "user", "id": "72839aab-b6c7-4d8e-b90a-1b2c3d4e5f60", "username": "svc.example", "displayName": "Service Example", "enabled": true, "locked": false, "changedAt": "2027-01-01T12:05:00Z" },
+      "expect": { "kind": "person", "show": "list", "notifyAdmins": false }
+    },
+    {
+      "name": "a kind change on an account with access is told to admins",
+      "before": { "type": "user", "id": "839aabbc-c7d8-4e9f-8a1b-2c3d4e5f6071", "username": "dan.example", "displayName": "Dan Example", "enabled": true, "locked": false },
+      "change": { "type": "user", "id": "839aabbc-c7d8-4e9f-8a1b-2c3d4e5f6071", "username": "dan.example", "displayName": "Dan Example", "enabled": true, "locked": false, "kind": "service", "changedAt": "2027-01-01T12:10:00Z" },
+      "consumer": { "accessLevel": "Co-Admin" },
+      "expect": { "kind": "service", "show": "label", "access": true, "notifyAdmins": true }
+    },
+    {
+      "name": "a kind change never raises the full-resync signal",
+      "before": { "type": "user", "id": "aabbccde-e9fa-40b1-8c3d-4e5f60718293", "username": "fay.example", "displayName": "Fay Example", "enabled": true, "locked": false },
+      "change": { "type": "user", "id": "aabbccde-e9fa-40b1-8c3d-4e5f60718293", "username": "fay.example", "displayName": "Fay Example", "enabled": true, "locked": false, "kind": "service", "changedAt": "2027-01-01T12:15:00Z" },
+      "expect": { "kind": "service", "show": "hidden", "notifyAdmins": false, "resync": false }
+    }
+  ]
+}
