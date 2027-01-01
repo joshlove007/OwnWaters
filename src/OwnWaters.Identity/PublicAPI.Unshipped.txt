@@ -111,6 +111,8 @@ OwnWaters.Identity.Confirm.ConfirmSetting.Choose(OwnWaters.Identity.Confirm.Conf
 OwnWaters.Identity.Confirm.ConfirmSetting.Chosen(OwnWaters.Identity.Confirm.ConfirmGroups! groups, string! key) -> OwnWaters.Identity.Confirm.ConfirmChoice
 OwnWaters.Identity.Confirm.ConfirmSetting.ConfirmSetting() -> void
 OwnWaters.Identity.Confirm.ConfirmSetting.Copy() -> OwnWaters.Identity.Confirm.ConfirmSetting!
+OwnWaters.Identity.Confirm.ConfirmSetting.Extra.get -> System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>?
+OwnWaters.Identity.Confirm.ConfirmSetting.Extra.set -> void
 OwnWaters.Identity.Confirm.ConfirmSetting.Groups.get -> System.Collections.Generic.Dictionary<string!, string!>!
 OwnWaters.Identity.Confirm.ConfirmSetting.Groups.set -> void
 OwnWaters.Identity.Confirm.ConfirmSetting.Hours.get -> int

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace OwnWaters.Identity.Confirm;
 
 /// <summary>
@@ -93,6 +96,14 @@ public sealed class ConfirmSetting
     /// <summary>The groups whose choice isn't their default, by <see cref="ConfirmGroup.Key"/> and <see cref="ConfirmChoice"/> name.</summary>
     public Dictionary<string, string> Groups { get; set; } = [];
 
+    /// <summary>
+    /// The fields of the stored section the library doesn't know, such as HomePort's <c>Required</c> and <c>AcceptSso</c>:
+    /// kept as they are when the section is read and written again, so saving this class never drops an app's own field
+    /// (and a dropped <c>AcceptSso</c> would come back on).
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+
     /// <summary>On, every 8 hours, with every group at its default: new installs and upgrades alike.</summary>
     public static ConfirmSetting Default() => new();
 
@@ -187,6 +198,8 @@ public sealed class ConfirmSetting
         {
             Ask = Ask || other.Ask,
             Hours = (int)(Ask == other.Ask ? TimeSpan.FromHours(Math.Min(Window().TotalHours, other.Window().TotalHours)) : (Ask ? this : other).Window()).TotalHours,
+            // This install's own fields stay; the app decides the stronger of its own.
+            Extra = Extra is null ? null : new(Extra, StringComparer.Ordinal),
         };
         foreach (var group in groups)
         {
@@ -196,7 +209,11 @@ public sealed class ConfirmSetting
         return both;
     }
 
-    public ConfirmSetting Copy() => new() { Ask = Ask, Hours = (int)Window().TotalHours, Groups = new(Groups ?? [], StringComparer.Ordinal) };
+    public ConfirmSetting Copy() => new()
+    {
+        Ask = Ask, Hours = (int)Window().TotalHours, Groups = new(Groups ?? [], StringComparer.Ordinal),
+        Extra = Extra is null ? null : new(Extra, StringComparer.Ordinal),
+    };
 
     /// <summary>Whether both ask the same everywhere.</summary>
     public bool Same(ConfirmGroups groups, ConfirmSetting other)

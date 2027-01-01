@@ -218,6 +218,29 @@ public sealed class ConfirmSettingTests
     }
 
     [Fact]
+    public void FieldsTheLibraryDoesntKnowAreKeptWhenTheSectionIsReadAndWrittenAgain()
+    {
+        const string stored = """{"Ask":true,"Hours":4,"Groups":{"People":"EveryTime"},"Required":false,"AcceptSso":false}""";
+        var setting = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>(stored)!;
+        Assert.Equal(4, setting.Hours);
+        Assert.Equal(ConfirmChoice.EveryTime, setting.Chosen(Groups, "People"));
+
+        setting.Hours = 2;
+        var saved = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(setting))!;
+        Assert.Equal(2, (int)saved["Hours"]!);
+        Assert.False((bool)saved["Required"]!);
+        Assert.False((bool)saved["AcceptSso"]!);
+
+        // A copy and the stronger of a restore keep this install's own fields too.
+        foreach (var kept in new[] { setting.Copy(), setting.StrongerOf(Groups, ConfirmSetting.Default()) })
+        {
+            var json = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(kept))!;
+            Assert.False((bool)json["AcceptSso"]!);
+            Assert.False((bool)json["Required"]!);
+        }
+    }
+
+    [Fact]
     public void ACopyIsIndependent()
     {
         var setting = ConfirmSetting.Default();
