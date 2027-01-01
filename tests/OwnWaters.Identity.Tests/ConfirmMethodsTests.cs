@@ -40,6 +40,9 @@ public sealed class ConfirmMethodsTests
 
     private static Task<ConfirmOffer> Offer(ConfirmContext context, params IConfirmMethod[] methods) => ConfirmMethods.OfferAsync(methods, context, Cancel);
 
+    private static Task<ConfirmAnswer> Complete(IConfirmMethod[] methods, ConfirmContext context, string provider, bool secondStep, DateTime authTime) =>
+        ConfirmMethods.CompleteProviderAsync(methods, context, provider, secondStep, authTime, Cancel);
+
     [Fact]
     public async Task TheAppsOwnFactorComesFirstAndThePasswordIsntOfferedBesideIt()
     {
@@ -63,19 +66,33 @@ public sealed class ConfirmMethodsTests
     public async Task WithTheirOwnFactorAProviderConfirmCountsOnlyWithItsTrustedSecondStep()
     {
         var context = Context(trust: Providers);
-        var offer = await Offer(context, new Fake(ConfirmMethodKind.OwnFactor, true), new Fake(ConfirmMethodKind.Provider, true));
-        Assert.Equal(ConfirmAnswerResult.Unavailable, ConfirmMethods.CompleteProvider(context, offer, "entra", secondStep: true, Now).Result);
-        Assert.Equal(ConfirmAnswerResult.Unavailable, ConfirmMethods.CompleteProvider(context, offer, "ship", secondStep: false, Now).Result);
+        IConfirmMethod[] methods = [new Fake(ConfirmMethodKind.OwnFactor, true), new Fake(ConfirmMethodKind.Provider, true)];
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(methods, context, "entra", secondStep: true, Now)).Result);
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(methods, context, "ship", secondStep: false, Now)).Result);
         Assert.Null(context.Session.ConfirmedAt);
-        Assert.Equal(ConfirmAnswerResult.Ok, ConfirmMethods.CompleteProvider(context, offer, "ship", secondStep: true, Now).Result);
+        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete(methods, context, "ship", secondStep: true, Now)).Result);
+    }
+
+    [Fact]
+    public async Task AnOwnFactorSetUpWhileTheProviderWindowWasOpenIsLookedAtWhenItCompletes()
+    {
+        var context = Context(trust: Providers);
+        var own = new Fake(ConfirmMethodKind.OwnFactor, false);
+        IConfirmMethod[] methods = [own, new Fake(ConfirmMethodKind.Provider, true)];
+        Assert.False((await Offer(context, methods)).ProviderNeedsSecondStep);
+
+        // Meanwhile, in another tab, they set up two-factor sign-in: a plain sign-in no longer does.
+        own.Available = true;
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(methods, context, "entra", secondStep: false, Now)).Result);
+        Assert.Null(context.Session.ConfirmedAt);
+        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete(methods, context, "ship", secondStep: true, Now)).Result);
     }
 
     [Fact]
     public async Task AProviderConfirmNeedsAProviderOnOffer()
     {
         var context = Context(trust: Providers);
-        var offer = await Offer(context, new Fake(ConfirmMethodKind.Password, true));
-        Assert.Equal(ConfirmAnswerResult.Unavailable, ConfirmMethods.CompleteProvider(context, offer, "ship", secondStep: true, Now).Result);
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete([new Fake(ConfirmMethodKind.Password, true)], context, "ship", secondStep: true, Now)).Result);
     }
 
     [Fact]
@@ -85,7 +102,8 @@ public sealed class ConfirmMethodsTests
         var offer = await Offer(strong, new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true));
         Assert.Equal([ConfirmMethodKind.Provider], offer.Ways);
         Assert.True(offer.ProviderNeedsSecondStep);
-        Assert.Equal(ConfirmAnswerResult.Unavailable, ConfirmMethods.CompleteProvider(strong, offer, "entra", secondStep: false, Now).Result);
+        Assert.Equal(ConfirmAnswerResult.Unavailable,
+            (await Complete([new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true)], strong, "entra", secondStep: false, Now)).Result);
 
         // Nothing that counts: refused, and a sign-in just now doesn't do either.
         var nothing = await Offer(strong with { Trust = new ConfirmTrust { Need = ConfirmNeed.SecondStep } },
@@ -105,6 +123,22 @@ public sealed class ConfirmMethodsTests
         var forged = new ConfirmOffer([ConfirmMethodKind.RecoveryCode], false, false);
         Assert.Equal(ConfirmAnswerResult.Unavailable, (await ConfirmMethods.AnswerAsync([recovery], forged, ConfirmMethodKind.RecoveryCode, context, "abcde-fghjk", Cancel)).Result);
         Assert.Equal(0, recovery.Checks);
+    }
+
+    [Fact]
+    public async Task ForNewRecoveryCodesOrALinkOnlyTheOwnFactorIsOffered()
+    {
+        var context = Context(signedInAgo: TimeSpan.FromMinutes(1), trust: Providers with { Need = ConfirmNeed.OwnFactor }) with { Asked = ConfirmFor.OwnAccount };
+        IConfirmMethod[] all =
+        [
+            new Fake(ConfirmMethodKind.OwnFactor, true), new Fake(ConfirmMethodKind.RecoveryCode, true),
+            new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true),
+        ];
+        Assert.Equal([ConfirmMethodKind.OwnFactor], (await Offer(context, all)).Ways);
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(all, context, "ship", secondStep: true, Now)).Result);
+
+        // Without an own factor: refused, and a sign-in just now doesn't do.
+        Assert.True((await Offer(context, new Fake(ConfirmMethodKind.Password, true), new Fake(ConfirmMethodKind.Provider, true))).Refused);
     }
 
     [Fact]
@@ -240,17 +274,17 @@ public sealed class ConfirmMethodsTests
     }
 
     [Fact]
-    public void AProviderConfirmStartsTheWindowAtItsAuthTime()
+    public async Task AProviderConfirmStartsTheWindowAtItsAuthTime()
     {
         var context = Context(trust: Providers);
-        var offer = new ConfirmOffer([ConfirmMethodKind.Provider], false, false);
-        var answer = ConfirmMethods.CompleteProvider(context, offer, "ship", secondStep: true, Now.AddSeconds(-20));
+        IConfirmMethod[] offer = [new Fake(ConfirmMethodKind.Provider, true)];
+        var answer = await Complete(offer, context, "ship", secondStep: true, Now.AddSeconds(-20));
         Assert.Equal("mfa:ship", answer.How);
         Assert.Equal(Now.AddSeconds(-20), context.Session.ConfirmedAt);
         Assert.Equal(ConfirmFor.Admin("People"), answer.Fresh!.Asked);
-        Assert.Equal("sso:entra", ConfirmMethods.CompleteProvider(Context(trust: Providers), offer, "entra", secondStep: false, Now).How);
+        Assert.Equal("sso:entra", (await Complete(offer, Context(trust: Providers), "entra", secondStep: false, Now)).How);
         // A provider the app doesn't list counts for nothing.
-        Assert.Equal(ConfirmAnswerResult.Unavailable, ConfirmMethods.CompleteProvider(Context(trust: Providers), offer, "google", secondStep: true, Now).Result);
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(offer, Context(trust: Providers), "google", secondStep: true, Now)).Result);
     }
 
     [Fact]

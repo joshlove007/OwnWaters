@@ -14,7 +14,7 @@ public enum ConfirmMethodKind
 
     /// <summary>
     /// A fresh sign-in at a provider (the SHIP window, or Entra and others with <c>prompt=login</c> or <c>max_age=0</c>).
-    /// The app runs the flow; <see cref="ConfirmMethods.CompleteProvider"/> records it.
+    /// The app runs the flow; <see cref="ConfirmMethods.CompleteProviderAsync"/> records it.
     /// </summary>
     Provider,
 }
@@ -63,7 +63,7 @@ public interface IConfirmMethod
 
     /// <summary>
     /// Checks what the person typed, and uses a one-time code up. <see cref="ConfirmAnswer.How"/> says how it was confirmed.
-    /// A <see cref="ConfirmMethodKind.Provider"/> method isn't asked: its flow completes through <see cref="ConfirmMethods.CompleteProvider"/>.
+    /// A <see cref="ConfirmMethodKind.Provider"/> method isn't asked: its flow completes through <see cref="ConfirmMethods.CompleteProviderAsync"/>.
     /// </summary>
     Task<ConfirmAnswer> CheckAsync(ConfirmContext context, string answer, CancellationToken cancellationToken);
 }
@@ -113,7 +113,7 @@ public static class ConfirmMethods
 
         var trust = context.Trust ?? throw new ArgumentException("The context needs the action's trust.", nameof(context));
         var ownFactor = available.Contains(ConfirmMethodKind.OwnFactor);
-        var strong = trust.Need == ConfirmNeed.SecondStep;
+        var strong = trust.Need is ConfirmNeed.SecondStep or ConfirmNeed.OwnFactor;
 
         // Only ways that will count are offered, so the dialog can't loop and a weak way can't pass. An account with its
         // own second factor confirms with it: its password alone doesn't do then, and a provider only with a second step
@@ -124,9 +124,15 @@ public static class ConfirmMethods
             available.Remove(ConfirmMethodKind.Password);
         }
 
-        if (trust.Need == ConfirmNeed.NoRecoveryCode)
+        if (trust.Need is ConfirmNeed.NoRecoveryCode or ConfirmNeed.OwnFactor)
         {
             available.Remove(ConfirmMethodKind.RecoveryCode);
+        }
+
+        // The own factor only: nothing else is offered, and nothing stands in for it.
+        if (trust.Need == ConfirmNeed.OwnFactor)
+        {
+            available.IntersectWith([ConfirmMethodKind.OwnFactor]);
         }
 
         if (providerNeedsSecondStep ? trust.SecondStepProviders.Count == 0 : trust.SecondStepProviders.Count == 0 && trust.SignInProviders.Count == 0)
@@ -192,15 +198,18 @@ public static class ConfirmMethods
 
     /// <summary>
     /// A fresh provider sign-in for this confirm came back (<see cref="ProviderConfirm.Accepts"/> said yes): the window
-    /// starts at its <c>auth_time</c> on the session (the app saves it). Only when a provider was on offer, and only when
-    /// the sign-in counts for the action: where the person has their own factor or the action needs a second step, only
-    /// with a second step of a provider the app trusts for it.
+    /// starts at its <c>auth_time</c> on the session (the app saves it). The offer is worked out again now, not taken from
+    /// when the window opened: someone who set up their own factor meanwhile isn't let in by a plain sign-in. It counts
+    /// only when a provider is on offer now and the sign-in counts for the action: where the person has their own factor
+    /// or the action needs a second step, only with a second step of a provider the app trusts for it.
     /// </summary>
-    public static ConfirmAnswer CompleteProvider(ConfirmContext context, ConfirmOffer offer, string providerId, bool secondStep, DateTime authTime)
+    public static async Task<ConfirmAnswer> CompleteProviderAsync(
+        IEnumerable<IConfirmMethod> methods, ConfirmContext context, string providerId, bool secondStep, DateTime authTime, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(methods);
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(offer);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        var offer = await OfferAsync(methods, context, cancellationToken);
         var how = ConfirmWindow.ForProvider(secondStep ? ConfirmWindow.WithSecondStep : ConfirmWindow.WithSignIn, providerId);
         var secondStepCounts = secondStep && context.Trust.SecondStepProviders.Any(id => ConfirmWindow.IsProvider(how, ConfirmWindow.WithSecondStep, id));
         return offer.Ways.Contains(ConfirmMethodKind.Provider) && (!offer.ProviderNeedsSecondStep || secondStepCounts) &&
