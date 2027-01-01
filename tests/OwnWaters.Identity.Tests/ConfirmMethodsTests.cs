@@ -139,10 +139,13 @@ public sealed class ConfirmMethodsTests
         Assert.Equal([ConfirmMethodKind.OwnFactor, ConfirmMethodKind.Provider], (await Offer(renew, all)).Ways);
         Assert.Equal(ConfirmAnswerResult.Ok, (await Complete(all, renew, "ship", secondStep: true, Now)).Result);
 
-        // Linking: any way. A local account without a second factor links with its password, a SHIP or Entra one at its provider.
-        Assert.Equal([ConfirmMethodKind.Password], (await Offer(own, new Fake(ConfirmMethodKind.OwnFactor, false), new Fake(ConfirmMethodKind.Password, true))).Ways);
-        Assert.Equal([ConfirmMethodKind.Provider], (await Offer(own, new Fake(ConfirmMethodKind.Provider, true))).Ways);
-        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete([new Fake(ConfirmMethodKind.Provider, true)], own, "entra", secondStep: false, Now)).Result);
+        // Linking needs no recovery code too. A local account without a second factor links with its password, a SHIP or
+        // Entra one at its provider.
+        var link = renew;
+        Assert.Equal([ConfirmMethodKind.Password], (await Offer(link, new Fake(ConfirmMethodKind.OwnFactor, false), new Fake(ConfirmMethodKind.Password, true),
+            new Fake(ConfirmMethodKind.RecoveryCode, true))).Ways);
+        Assert.Equal([ConfirmMethodKind.Provider], (await Offer(link, new Fake(ConfirmMethodKind.Provider, true))).Ways);
+        Assert.Equal(ConfirmAnswerResult.Ok, (await Complete([new Fake(ConfirmMethodKind.Provider, true)], link, "entra", secondStep: false, Now)).Result);
     }
 
     [Fact]
@@ -269,12 +272,33 @@ public sealed class ConfirmMethodsTests
     public void AProviderSignInCountsOnlyForTheAccountsOwnIdentityAndAfterTheConfirmStarted()
     {
         var started = Now.AddMinutes(-1);
-        Assert.True(ProviderConfirm.Accepts("sub-1", "sub-1", Now, started));
-        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-2", Now, started));
-        Assert.False(ProviderConfirm.Accepts("sub-1", "SUB-1", Now, started));
-        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", started, started));
-        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", null, started));
-        Assert.False(ProviderConfirm.Accepts("", "", Now, started));
+        Assert.True(ProviderConfirm.Accepts("sub-1", "sub-1", Now, started, Now));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-2", Now, started, Now));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "SUB-1", Now, started, Now));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", started, started, Now));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", null, started, Now));
+        Assert.False(ProviderConfirm.Accepts("", "", Now, started, Now));
+    }
+
+    [Theory]
+    [InlineData(30, true)]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    [InlineData(3600, false)]
+    public void AnAuthTimeMoreThan60SecondsAheadCountsAsNoTime(int secondsAhead, bool accepted)
+    {
+        var started = Now.AddMinutes(-1);
+        Assert.Equal(accepted, ProviderConfirm.Accepts("sub-1", "sub-1", Now.AddSeconds(secondsAhead), started, Now));
+    }
+
+    [Fact]
+    public void TheSkewNeverGoesPast60Seconds()
+    {
+        var started = Now.AddMinutes(-1);
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", Now.AddSeconds(61), started, Now, TimeSpan.FromHours(1)));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", Now.AddSeconds(61), started, Now, TimeSpan.FromSeconds(-5)));
+        Assert.False(ProviderConfirm.Accepts("sub-1", "sub-1", Now.AddSeconds(11), started, Now, TimeSpan.FromSeconds(10)));
+        Assert.True(ProviderConfirm.Accepts("sub-1", "sub-1", Now.AddSeconds(10), started, Now, TimeSpan.FromSeconds(10)));
     }
 
     [Fact]
@@ -287,6 +311,8 @@ public sealed class ConfirmMethodsTests
         Assert.Equal(Now.AddSeconds(-20), context.Session.ConfirmedAt);
         Assert.Equal(ConfirmFor.Admin("People"), answer.Fresh!.Asked);
         Assert.Equal("sso:entra", (await Complete(offer, Context(trust: Providers), "entra", secondStep: false, Now)).How);
+        // An auth_time far ahead is no time.
+        Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(offer, Context(trust: Providers), "ship", secondStep: true, Now.AddSeconds(61))).Result);
         // A provider the app doesn't list counts for nothing.
         Assert.Equal(ConfirmAnswerResult.Unavailable, (await Complete(offer, Context(trust: Providers), "google", secondStep: true, Now)).Result);
     }

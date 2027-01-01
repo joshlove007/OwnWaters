@@ -207,7 +207,8 @@ public static class ConfirmMethods
         var how = ConfirmWindow.ForProvider(secondStep ? ConfirmWindow.WithSecondStep : ConfirmWindow.WithSignIn, providerId);
         var secondStepCounts = secondStep && context.Trust.SecondStepProviders.Any(id => ConfirmWindow.IsProvider(how, ConfirmWindow.WithSecondStep, id));
         return offer.Ways.Contains(ConfirmMethodKind.Provider) && (!offer.ProviderNeedsSecondStep || secondStepCounts) &&
-               ConfirmGate.IsLive(context.Session, context.User, context.Now) && context.Trust.Counts(how)
+               ConfirmGate.IsLive(context.Session, context.User, context.Now) && context.Trust.Counts(how) &&
+               authTime <= context.Now + ConfirmGate.MaxAuthTimeSkew
             ? Confirmed(context, how, authTime)
             : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
     }
@@ -232,11 +233,17 @@ public static class ProviderConfirm
     /// <summary>
     /// Whether the code the app's server redeemed completes this confirm: <paramref name="sub"/> is the signed-in account's
     /// own identity at that provider, and <paramref name="authTime"/> is later than <paramref name="confirmStarted"/>. A
-    /// remembered provider session without a new sign-in has an older <c>auth_time</c> and doesn't count. The app also
-    /// checks its own <c>state</c>, <c>nonce</c> and PKCE, which belong to this one confirm.
+    /// remembered provider session without a new sign-in has an older <c>auth_time</c> and doesn't count. One more than
+    /// <paramref name="maxSkew"/> ahead of <paramref name="now"/> counts as no time, as in HomePort:
+    /// <see cref="ConfirmGate.MaxAuthTimeSkew"/> (60 seconds) when the app sets none, and never more. The app also checks
+    /// its own <c>state</c>, <c>nonce</c> and PKCE, which belong to this one confirm.
     /// </summary>
-    public static bool Accepts(string expectedSub, string? sub, DateTime? authTime, DateTime confirmStarted) =>
-        !string.IsNullOrEmpty(expectedSub) && string.Equals(expectedSub, sub, StringComparison.Ordinal) && authTime is { } at && at > confirmStarted;
+    public static bool Accepts(string expectedSub, string? sub, DateTime? authTime, DateTime confirmStarted, DateTime now, TimeSpan? maxSkew = null)
+    {
+        var skew = maxSkew is { } set && set >= TimeSpan.Zero && set < ConfirmGate.MaxAuthTimeSkew ? set : ConfirmGate.MaxAuthTimeSkew;
+        return !string.IsNullOrEmpty(expectedSub) && string.Equals(expectedSub, sub, StringComparison.Ordinal) &&
+               authTime is { } at && at > confirmStarted && at <= now + skew;
+    }
 }
 
 /// <summary>Recovery codes as a way to confirm, with the account's stored codes.</summary>
