@@ -1,7 +1,7 @@
 {
   "profile": "c24-user-kind",
   "version": "1.1",
-  "notes": "See directory-feed-kind.md. Each case is a user item as the feed sends it and what a consumer must take from it. 'show' is how a consumer that hides non-persons by default shows the account: 'list' (shown), 'hidden' (counted in the hidden total, shown after Show) or 'label' (shown with its kind as a label, because it has access). 'access' is whether the consumer gives the account its access level; kind never changes it.",
+  "notes": "See directory-feed-kind.md. Each case is a user item as the feed sends it and what a consumer must take from it. 'show' is how a consumer that hides non-persons by default shows the account: 'list' (shown), 'hidden' (counted in the hidden total, shown after Show) or 'label' (shown with its kind as a label, because it has access). 'access' is whether the consumer gives the account its access level; kind never changes it. 'preview' is how the account appears in a list that previews or confirms an access change: always 'shown', whatever its kind. 'resync' is whether the change may start a full resync: never.",
   "cases": [
     {
       "name": "kind missing means person",
@@ -39,6 +39,12 @@
       "item": { "type": "user", "id": "6172839a-a5b6-4c7d-a8f9-0a1b2c3d4e5f", "username": "cara.example", "displayName": "Cara Example", "enabled": true, "locked": false, "kind": "service" },
       "consumer": { "accessLevel": "Admin" },
       "expect": { "kind": "service", "show": "label", "access": true }
+    },
+    {
+      "name": "an access-change preview shows every affected account, whatever its kind",
+      "item": { "type": "user", "id": "9aabbccd-d8e9-4fa0-9b2c-3d4e5f607182", "username": "eve.example", "displayName": "Eve Example", "email": "noreply@example.com", "enabled": true, "locked": false, "kind": "service" },
+      "consumer": { "preview": "becomesAdmin" },
+      "expect": { "kind": "service", "preview": "shown" }
     }
   ],
   "changes": [
@@ -60,6 +66,12 @@
       "change": { "type": "user", "id": "839aabbc-c7d8-4e9f-8a1b-2c3d4e5f6071", "username": "dan.example", "displayName": "Dan Example", "enabled": true, "locked": false, "kind": "service", "changedAt": "2027-01-01T12:10:00Z" },
       "consumer": { "accessLevel": "Co-Admin" },
       "expect": { "kind": "service", "show": "label", "access": true, "notifyAdmins": true }
+    },
+    {
+      "name": "a kind change never raises the full-resync signal",
+      "before": { "type": "user", "id": "aabbccde-e9fa-40b1-8c3d-4e5f60718293", "username": "fay.example", "displayName": "Fay Example", "enabled": true, "locked": false },
+      "change": { "type": "user", "id": "aabbccde-e9fa-40b1-8c3d-4e5f60718293", "username": "fay.example", "displayName": "Fay Example", "enabled": true, "locked": false, "kind": "service", "changedAt": "2027-01-01T12:15:00Z" },
+      "expect": { "kind": "service", "show": "hidden", "notifyAdmins": false, "resync": false }
     }
   ]
 }
