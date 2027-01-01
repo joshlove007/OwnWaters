@@ -52,7 +52,7 @@ Every gap from a review against LAM, phpLDAPadmin, ADManager/ADSelfService Plus,
 Okta and others, sorted by how badly it's needed, its value and its size. Details and evidence are in the review notes.
 
 ### Tier 1: do now (needed, mostly S-M)
-- [ ] Passkeys, the rest: sign-in with a passkey alone, recovery, and no credential ID used twice (L). Released in SHIP 1.5.17: adding and removing them, and a passkey as the second step at sign-in ([SHIP #471](https://github.com/joshlove007/SHIP/pull/471), [SHIP #477](https://github.com/joshlove007/SHIP/pull/477), [SHIP #481](https://github.com/joshlove007/SHIP/pull/481))
+- [ ] Passkeys, the rest: sign-in with a passkey alone and recovery, with the checks that go with them (L). Released in SHIP 1.5.17: adding and removing them, and a passkey as the second step at sign-in ([SHIP #471](https://github.com/joshlove007/SHIP/pull/471), [SHIP #477](https://github.com/joshlove007/SHIP/pull/477), [SHIP #481](https://github.com/joshlove007/SHIP/pull/481))
 - [ ] Unlock-only self-service, chosen per recovery profile (S-M)
 - [ ] Pending registrations page with approve, deny and emails (S)
 - [ ] Offboard and Lock down account actions with preview: disable, new password, end sessions, clear MFA, strip groups (recorded), move (M)
