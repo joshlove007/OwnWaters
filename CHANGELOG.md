@@ -3,6 +3,27 @@
 The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
 what each release is for.
 
+## 0.3.0
+
+"Confirm it's you" (docs/suite/confirm-its-you.md) in `OwnWaters.Identity.Confirm`, copied from HomePort at 03d3d4bf
+(#362 and #355), in the formats HomePort stores today. No schema change.
+
+- The setting: `ConfirmSetting` (On every N hours, 1 to 24, default 8, or Off), the app's `ConfirmGroups` with a
+  `ConfirmChoice` each (Follow the setting, Every time, Don't ask), and `ConfirmSettingChanges` (tokens can't change
+  it, a weaker change asks once and is audited as `stepup.weaken`, an import keeps the stronger choice and says so).
+  `ConfirmWords` has the standard's words.
+- The gate: `ConfirmGate.Check` says Pass, Ask or SessionEnded for a group, a session and the clock. The window
+  (`ConfirmWindow`) starts at a confirm, is bound to the account's stamp and level, and never outlives the session. At
+  sign-in only the app's own factor, or a provider with `mfa` in `amr` (from `auth_time`), starts it. `ConfirmFresh`
+  is the confirm just given for one action. The Dock 1.6 framed rules come in as `ConfirmFrame`.
+- The ways to confirm: `IConfirmMethod`, which the app provides for its own factor, its password and its provider
+  sign-in, and `ConfirmMethods`, which offers them in the standard's order and checks only a way on offer. With
+  nothing else, a sign-in in the last 10 minutes counts at the top level only. `ProviderConfirm.Accepts` checks `sub`
+  and `auth_time`. `RecoveryCodes` and `RecoveryCodeMethod`: ten codes, stored hashed, each used once.
+- Not in this release: the dialog (`OwnWaters.Identity.UI`). HomePort's `ConfirmBox` is built on its own
+  `SignInProof`, admin errors and provider-window script, so it isn't cleanly separable yet. It comes with the pages
+  in a later release, and HomePort keeps its own until then.
+
 ## 0.2.0
 
 - `OwnWaters.Identity`, part 1: the account entities (`User`, `Group`, `GroupLevels`, `Session`, `ExternalLogin`,
