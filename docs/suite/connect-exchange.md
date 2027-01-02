@@ -301,7 +301,9 @@ API answer or message to the browser.
   and what Dock's check allows. It never turns framing on or widens it by itself, and it only decides whether the option
   shows as on. What `dock:hello` may say and do stays as in Dock.
 - Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button. The exceptions
-  are an answer from another SHIP (§4) and `already_used` (§7): they end the whole attempt.
+  are an answer from another SHIP (§4) and `already_used` (§7): they end the whole attempt. So HomePort saves the docked
+  tab from an attempt only once the exchange has its final answer, or once the attempt has no exchange at all (docking
+  alone). Dock's check may run before that; only the saving waits.
 
 ## 7. Trying again
 
@@ -313,14 +315,14 @@ What's done stays done, and **Try again** repeats only what's missing.
 | `429` `rate_limited` or `503` `temporarily_unavailable`, with that exact body | May send the same code again after `Retry-After`, until its 2 minutes are over |
 | **No complete answer after the request was sent**, `500`, any other `5xx`, a `429` or `503` without that body (a proxy in between may have sent it), or a redirect | **MUST NOT send that code again.** It may have worked, and a second use revokes. Offers a new Allow |
 | `invalid_grant`, `changed` | Offers a new Allow |
-| `already_used` | Ends the whole attempt as in §4: nothing more from it is saved or finished, the docking included, and a tab docked before it stays. Audits it, raises its security alert, shows SHIP sign-in as **Problem**, and offers a new Allow |
+| `already_used` | Ends the whole attempt as in §4: nothing from it is saved, the docking included, and a tab docked before this attempt stays. Audits it, raises its security alert, shows SHIP sign-in as **Problem**, and offers a new Allow |
 | `invalid_request`, `unsupported_version`, any other `4xx` | Says the two versions don't fit. No automatic retry |
 | Dock's check got no usable answer | Repeats only that check, within the 10 minutes. The repeats are read-only and bound to the same browser session (Dock §10.4) |
 | Reading the people failed | Repeats only that. The secret is saved, so nothing is asked in SHIP |
 
 - **A new Allow** is a whole new attempt: a new `state`, verifier, challenge and code, and SHIP's page once more, filled
   in with what's approved now. HomePort asks only for the parts still missing. Parts that work are never undone by a failed
-  attempt, with one exception: after a lost answer, or one that didn't match, an older secret may already have stopped working. HomePort then says that SHIP
+  attempt, with one exception: after a lost answer, one that didn't match, or `already_used`, an older secret may already have stopped working. HomePort then says that SHIP
   sign-in needs a new Allow, and the Local account still works.
 - **Several attempts at once** stay apart: each has its own `state`, verifier and SHIP address, and a code is only ever
   sent with the verifier and to the address of the attempt its `state` names. Two attempts with the same SHIP: the newer Allow ends the
@@ -461,7 +463,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P7 | A timeout after the request was sent: the code isn't sent again, also not by the HTTP client, and a new Allow is offered |
 | P8 | `503` and `429` with SHIP's own body: sent again only after `Retry-After` and within the 2 minutes |
 | P9 | A double click, or the return opened in two tabs, sends the code once |
-| P10 | Every `connect_result` in §4, a missing one and an unknown one leave a working docked tab and say why |
+| P10 | Every `connect_result` in §4, a missing one and an unknown one leave a working docked tab and say why, except the two answers that end the whole attempt (§4's other SHIP, P20, and `already_used`, P27) |
 | P11 | An existing install doesn't start following before the click, and a new one doesn't without its Local account |
 | P12 | Nobody becomes Admin without the separate tick, also when a SHIP group is called `Admins` |
 | P13 | Working docking or sign-in is still there after a failed attempt for the missing part, except as §7 says, which it explains |
@@ -478,6 +480,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P24 | A return edited to `fullApp=1` while SHIP has it off never shows "Everything in HomePort" as on |
 | P25 | SHIP answers the exchange with `fullApp: true` while Dock's check found that framing is refused: "Everything in HomePort" stays off, and no grant, capability or framed page is added |
 | P26 | Connect is offered only when SHIP's discovery document, read from the typed address under §5's rules, lists `1`. A redirect, a missing member or no answer offers docking alone, the exchange path is never called to find out, and nothing from that read is saved or used as the issuer |
+| P27 | An exchange answered `already_used` after a `503` retry: no tab, grant or secret from that attempt is saved, a tab docked before the attempt still works, the security alert is raised once, SHIP sign-in shows **Problem**, and a new Allow is offered |
 
 ## 13. Older versions, and what's next
 
