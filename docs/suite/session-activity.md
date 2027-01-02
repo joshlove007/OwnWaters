@@ -81,7 +81,8 @@ Content-Type: application/json
 - On `401`, get one new token and try once more; if that is refused too, wait as for `503`.
 - On `429` or `503`, wait for `Retry-After`; drop activity older than 5 minutes rather than send it late. On `403` or `404`, stop
   sending and try again only after an admin changes the connection in HomePort, HomePort restarts, or at most once an
-  hour. Never every minute. Never retry a `400`.
+  hour. Never every minute. Never retry a `400`: drop that one request; new activity may be sent again, at most once an
+  hour.
 - Never log a `sid` together with the token.
 
 ## 5. Why this is safe enough
