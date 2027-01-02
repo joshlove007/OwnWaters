@@ -30,8 +30,12 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 
 ## What a consumer does
 
-- Match a claim string to a group only by exact, ordinal comparison with a member of `claimValues`, as the claim sends
-  it. Never case-insensitively, never by the group's name, never by guessing.
+- Judge a mapping the way sign-in does. A mapping key (the group an app's role table names) applies to a feed group
+  when it matches one of that group's `claimValues` by the sign-in profile's comparison (C10 §2.5: ASCII-only
+  case-insensitive, nothing else), exactly as it would match that string in a `groups` claim. So the people shown for a
+  mapping are the people sign-in would give its role to.
+- `claimValues` themselves are kept as sent. Never compare them by Unicode case folding, a culture-aware comparer or
+  trimming, never by the group's directory name, never by guessing.
 - A group whose `claimValues` is missing (unknown) or empty matches no claim string, and its members are never shown as getting a
   role through one.
 - A string that no group's `claimValues` holds matches no group. HomePort keeps a held mapping for it waiting and says why
