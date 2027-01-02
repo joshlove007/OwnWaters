@@ -4,14 +4,12 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 
 ## Now (in progress)
 - [ ] (docked) Connect SHIP: one button and one approval in each app, for docking, sign-in and people together, with no addresses or secrets to copy, no Finish, and a place on HomePort's setup list ([HomePort #405](https://github.com/joshlove007/HomePort/pull/405), SH-02, SH-04, SH-08, SH-10, SH-11; contract C29: [OwnWaters #60](https://github.com/joshlove007/OwnWaters/pull/60); Dock 1.7: [OwnWaters-Dock #10](https://github.com/joshlove007/OwnWaters-Dock/pull/10)) [M1] [M2]
-- [ ] (docked) Open a person in Users with the keyboard, and small fixes on the people and SHIP pages: cards that fit a phone, numbered setup steps, a font that loads sooner ([HomePort #403](https://github.com/joshlove007/HomePort/pull/403), HomePort's half of SH-45) [M2]
-- [ ] (docked) While SHIP asks something inside a card, HomePort dims its own buttons, by Dock 1.8's `dock:dialog` ([HomePort #406](https://github.com/joshlove007/HomePort/pull/406), HomePort's half of SH-31; then waits for SHIP to send it) [M2]
-- [ ] (docked) A new link from a docked app waits until the card it belongs to is allowed, also when an Admin leaves that card unticked (Dock 1.8.1, §11.5) [S]
-- [ ] Fewer database reads on Account > Security, and on other pages that do many
+- [ ] (docked) Long page titles and names stay readable, and the certificates and speed test pages write dates like the rest ([HomePort #418](https://github.com/joshlove007/HomePort/pull/418), the rest of SH-41 and SH-43) [M2]
+- [ ] Fewer database reads on Account, Users and other pages that do many (built, waits for [#396](https://github.com/joshlove007/HomePort/pull/396))
 - [ ] One way in while stored settings can't be read ([#396](https://github.com/joshlove007/HomePort/pull/396))
-- [ ] Logbook: write a warning, "Rigging disconnected itself", when a Rigging token revokes itself, whether or not its last event arrived ([#404](https://github.com/joshlove007/HomePort/pull/404)) [S]
-- [ ] Logbook: check the "security weakened" event exactly, with test vectors ([#400](https://github.com/joshlove007/HomePort/pull/400); contract 1.1 is merged, [#399](https://github.com/joshlove007/HomePort/pull/399)) [S]
-- [ ] Gate: every spelling of a path is tested against the rules ([#402](https://github.com/joshlove007/HomePort/pull/402))
+- [ ] Drag to first place with a finger, no empty pane after Try again, and long addresses on the Gate page ([#410](https://github.com/joshlove007/HomePort/pull/410))
+- [ ] One alert when SHIP refuses the secret from Connect SHIP ([#414](https://github.com/joshlove007/HomePort/pull/414))
+- [ ] Gate apps: the "Confirm it's you" question says what opens ([#415](https://github.com/joshlove007/HomePort/pull/415))
 
 ## Next (before suite v1)
 - [ ] Logbook: add `io.rigging.*` test vectors to `docs/vectors/`, from one real example per type that Rigging sends, with example names [S]
@@ -29,10 +27,10 @@ Links go to [joshlove007/HomePort](https://github.com/joshlove007/HomePort). A t
 - [ ] Try "Confirm with your provider" against a real Entra tenant ([#258](https://github.com/joshlove007/HomePort/issues/258))
 
 ### Docked: SHIP and HomePort as one app, still open
-From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. What HomePort could do alone is done or under "Now", so apart from two small leftovers each of these waits for something.
+From a UX review of SHIP docked in HomePort. SH numbers are its findings; S, M and L are the size. What HomePort could do alone is done or under "Now", so each of these waits for something.
 
 Waits for SHIP:
-- [ ] (docked) Cards say when they ask something (`dock:dialog`), so HomePort can dim its buttons (S, SHIP's half of SH-31) [M2]
+- [ ] (docked) Cards say when they ask something (`dock:dialog`), so HomePort can dim its buttons (S, SHIP's half of SH-31; HomePort's half: [HomePort #406](https://github.com/joshlove007/HomePort/pull/406)) [M2]
 - [ ] (docked) Search finds SHIP's people too, when that's allowed: SHIP offers it while pairing (M, SH-37; HomePort's own people: [HomePort #382](https://github.com/joshlove007/HomePort/pull/382)) [M2]
 - [ ] (docked) One short "Sign in to SHIP" for the whole page, never a sign-in form under somebody else's name: a card that only says it needs a sign-in (M, SH-38) [M1]
 - [ ] (docked) Setting up an authenticator in SHIP during the sign-in and coming back: end-to-end check with SHIP (S, SH-27; HomePort's half: [HomePort #378](https://github.com/joshlove007/HomePort/pull/378)) [M1]
@@ -47,10 +45,6 @@ Waits for a decision or a design:
 - [ ] (docked) One confirm holds for a while in both apps, by the suite's "Confirm it's you" standard, once the suite decides whether it may (M, HomePort's half of SH-30; HomePort's own setting: [HomePort #362](https://github.com/joshlove007/HomePort/pull/362)) [M2]
 - [ ] (docked) One Admin, one Users list, one set of words, and a simple "Add a person" that opens in place (L, waits for Josh, SH-20, SH-21, SH-34; first step: [HomePort #370](https://github.com/joshlove007/HomePort/pull/370); both apps) [M2]
 - [ ] (docked) One Security page without boxes in boxes, one way to change the password, and a clear answer to which two-factor code counts (M, design first, SH-23; both apps) [M2]
-
-Small leftovers, waiting for nothing:
-- [ ] (docked) The certificates and speed test pages write dates in their own style (S, the rest of SH-41)
-- [ ] (docked) A very long page title is still cut off at 1280 px (S, the rest of SH-43)
 
 ## Later (after suite v1)
 - [ ] The gate as a full reverse proxy, the rest ([#276](https://github.com/joshlove007/HomePort/issues/276)): several host names and redirects per app, path rewriting, several backends, rate limits, traffic per app, TCP and UDP, and updates without downtime
@@ -77,6 +71,14 @@ Small leftovers, waiting for nothing:
 - [ ] Should the Organizr-compatible forward-auth routes also take `app=`, so an app's rules replace the group check there? `/auth/check?app=` already does this, so it may not be worth it (from [#192](https://github.com/joshlove007/HomePort/pull/192))
 
 ## Done recently
+- [x] (docked) Open a person in Users with the keyboard, and small fixes on the people and SHIP pages: cards that fit a phone, numbered setup steps, a font that loads sooner ([HomePort #403](https://github.com/joshlove007/HomePort/pull/403), HomePort's half of SH-45) [M2]
+- [x] (docked) While SHIP asks something inside a card, HomePort dims its own buttons, by Dock 1.8's `dock:dialog` ([HomePort #406](https://github.com/joshlove007/HomePort/pull/406), HomePort's half of SH-31) [M2]
+- [x] (docked) A new link from a docked app waits until the card it belongs to is allowed, also when an Admin leaves that card unticked (Dock 1.8.1, §11.5, [HomePort #407](https://github.com/joshlove007/HomePort/pull/407)) [M2]
+- [x] One editor opens at a time, however often its button is pressed ([#412](https://github.com/joshlove007/HomePort/pull/412))
+- [x] Logbook: contract 1.1, the "security weakened" event checked exactly with test vectors, "Rigging disconnected itself" when its token revokes itself, and loss reports and weakened settings as sentences ([#399](https://github.com/joshlove007/HomePort/pull/399), [#400](https://github.com/joshlove007/HomePort/pull/400), [#404](https://github.com/joshlove007/HomePort/pull/404), [#411](https://github.com/joshlove007/HomePort/pull/411))
+- [x] Gate: every spelling of a path is tested against the rules ([#402](https://github.com/joshlove007/HomePort/pull/402))
+- [x] Security alerts: the ones no switch turns off have places of their own in the queue, and so do those about new admins and lowered protection ([#409](https://github.com/joshlove007/HomePort/pull/409), [#413](https://github.com/joshlove007/HomePort/pull/413))
+- [x] Old entries are also cleaned up on a server that's rarely on ([#416](https://github.com/joshlove007/HomePort/pull/416))
 - [x] (docked) Docking SHIP doesn't lose your work: a failed Finish keeps the pairing, "Docked" always shows, Cancel brings back what was filled in, and "Needs setup" instead of "Problem" ([HomePort #372](https://github.com/joshlove007/HomePort/pull/372), SH-03, SH-05, SH-06, SH-09) [M2]
 - [x] (docked) A person, Profile and Security show at once from what HomePort knows, and SHIP's card follows without moving the page ([HomePort #375](https://github.com/joshlove007/HomePort/pull/375), SH-16, HomePort's half of SH-26) [M2]
 - [x] (docked) Signing out covers both apps ([HomePort #373](https://github.com/joshlove007/HomePort/pull/373), HomePort's half of SH-14; SHIP's half: [SHIP #486](https://github.com/joshlove007/SHIP/pull/486)) [M1]
