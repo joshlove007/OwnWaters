@@ -292,7 +292,7 @@ API answer or message to the browser.
   beforehand. Until then, a SHIP sign-in that claims the same user name or email gets neither that account nor its rights.
 - **People:** on a **new install that has its Local account**, HomePort may start following SHIP's people right away.
   In every other case it reads them, shows who is new, who changes and who would lose access, and waits for a click.
-- **Admins:** HomePort asks which SHIP group becomes Admin, lists the people who get it, and needs its own tick. No answer
+- **Admins:** HomePort asks which SHIP group becomes Admin, lists the people who get it (found through the feed's `claimValues`, exact match only, C24 1.2; without the feed, or without a match, the choice waits and HomePort says why), and needs its own tick. No answer
   means nobody becomes Admin through SHIP. Being linked never makes somebody Admin by itself.
 - **Docking:** Dock's own check and grants, exactly as without this contract. "Everything in HomePort" shows as on
   only when Dock's check passed **and SHIP itself says so**, server to server in `fullApp` above, or in its docked tab's own `dock:hello`.

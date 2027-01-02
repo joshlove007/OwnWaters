@@ -1,0 +1,30 @@
+# SHIP directory feed 1.2: each group's claim values
+
+Status: proposed, 2027-01-02. Owner: SHIP (C24). Consumer: HomePort. Revision 1.2 of the feed in SHIP's
+`docs/directory-feed.md` ("Groups"); SHIP adds the same wording there with its code.
+
+## Why
+
+An app maps a SHIP group by the strings the `groups` claim sends (C11). The feed names a group by its directory name. They
+can differ: SHIP's claim sends each entry of the client's group filter as its admin typed it (trimmed, with
+case-insensitive duplicates dropped and the first spelling kept), such as a distinguished name, or `admins` for the group
+`Admins`. An app then can't tell from the feed who is in the group a mapping names.
+
+## The change
+
+- Each listed group item in the feed MAY carry `claimValues`: a list of strings. It holds every string the `groups` claim
+  would send to this client for a person who is a member of this group, in the claim's own order. Two filter entries
+  can name the same group, such as its name and its distinguished name, so there can be more than one.
+- Only on listed groups, never on hidden helper groups. It describes the group, not any one person.
+- Missing or empty means the claim sends nothing for this group to this client.
+- The claim itself doesn't change.
+- Any change to the client's group filter already ends every cursor with `410 filter_changed` (C24 1). A consumer
+  therefore never keeps `claimValues` from an older filter, and the fresh snapshot brings the new ones.
+
+## What a consumer does
+
+- Match a claim string to a group only by exact, ordinal comparison with a member of `claimValues`, as the claim sends
+  it. Never case-insensitively, never by the group's name, never by guessing.
+- A string that no group's `claimValues` holds matches no group. HomePort keeps a held mapping for it waiting and says why
+  (C29 §6).
+- A consumer that doesn't know the member ignores it, as with any unknown member. This is a minor revision.
