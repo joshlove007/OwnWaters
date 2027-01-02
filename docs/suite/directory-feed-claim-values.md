@@ -28,6 +28,15 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
   the filter: SHIP judges a filter change on its entries as typed and in order, not only on the groups they resolve to.
   The fresh snapshot brings the new values.
 
+- Every group the claim can send to a client is a listed group in that client's feed, with its `claimValues`.
+- The feed says whether its group lists match sign-in completely: a top-level `claimValuesComplete`, `true` or `false`, on
+  every snapshot and every page of changes. `true` is a promise that each listed group's members are exactly the people
+  the claim's membership test counts for it, nested and primary membership included. SHIP sends `false` whenever it
+  can't rule out that the test counts someone the feed doesn't list, and on any way of reading the directory whose test
+  hasn't been checked against the feed. Missing means `false`.
+- When the value would change, SHIP ends every cursor with `410 filter_changed`, so a consumer reads it again from a fresh
+  snapshot.
+
 ## What a consumer does
 
 - Judge a mapping the way sign-in does. A mapping key (the group an app's role table names) applies to a feed group
@@ -40,4 +49,6 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
   role through one.
 - A string that no group's `claimValues` holds matches no group. HomePort keeps a held mapping for it waiting and says why
   (C29 §6).
+- While `claimValuesComplete` isn't `true`, a consumer may show the people it knows about, but MUST NOT let an Admin
+  allow a held mapping on the strength of that list. HomePort keeps it waiting and says why (C29 §6).
 - A consumer that doesn't know the member ignores it, as with any unknown member. This is a minor revision.
