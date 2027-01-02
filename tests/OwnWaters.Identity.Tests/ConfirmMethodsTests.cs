@@ -194,13 +194,13 @@ public sealed class ConfirmMethodsTests
         ];
 
         // New recovery codes: no recovery code, and a trusted provider's second step still renews them.
-        var renew = own with { Trust = Providers with { Need = ConfirmNeed.NoRecoveryCode } };
+        var renew = own with { Asked = ConfirmFor.NewRecoveryCodes };
         Assert.Equal([ConfirmMethodKind.OwnFactor, ConfirmMethodKind.Provider], (await Offer(renew, all)).Ways);
         Assert.Equal(ConfirmAnswerResult.Ok, (await Complete(all, renew, "ship", secondStep: true, Now)).Result);
 
         // Linking needs no recovery code too. A local account without a second factor links with its password, a SHIP or
         // Entra one at its provider.
-        var link = renew;
+        var link = own with { Asked = ConfirmFor.LinkSignIn };
         Assert.Equal([ConfirmMethodKind.Password], (await Offer(link, new Fake(ConfirmMethodKind.OwnFactor, false), new Fake(ConfirmMethodKind.Password, true),
             new Fake(ConfirmMethodKind.RecoveryCode, true))).Ways);
         Assert.Equal([ConfirmMethodKind.Provider], (await Offer(link, new Fake(ConfirmMethodKind.Provider, true))).Ways);

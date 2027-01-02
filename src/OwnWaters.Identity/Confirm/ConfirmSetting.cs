@@ -215,7 +215,14 @@ public sealed class ConfirmSetting
         return both;
     }
 
-    // Both inputs' unknown fields; on a key both have, the first's value stays. Null when neither has any.
+    // The names of this class's own fields, compared without case, as the app's serializer reads them.
+    private static readonly HashSet<string> OwnFields = new(
+        typeof(ConfirmSetting).GetProperties().Where(p => p.Name != nameof(Extra)).Select(p => p.Name),
+        StringComparer.OrdinalIgnoreCase);
+
+    // Both inputs' unknown fields; on a key both have, the first's value stays. Keys are compared without case, as the
+    // app's serializer reads them, so a second key that differs only in case, or that names one of this class's own
+    // fields, is left out and can't override the first's value when read. Null when neither has any.
     private static Dictionary<string, JsonElement>? MergeExtra(Dictionary<string, JsonElement>? first, Dictionary<string, JsonElement>? second)
     {
         if (first is null && second is null)
@@ -224,9 +231,13 @@ public sealed class ConfirmSetting
         }
 
         var merged = new Dictionary<string, JsonElement>(first ?? [], StringComparer.Ordinal);
+        var seen = new HashSet<string>(merged.Keys, StringComparer.OrdinalIgnoreCase);
         foreach (var (key, value) in second ?? [])
         {
-            merged.TryAdd(key, value);
+            if (!OwnFields.Contains(key) && seen.Add(key))
+            {
+                merged.Add(key, value);
+            }
         }
 
         return merged;
