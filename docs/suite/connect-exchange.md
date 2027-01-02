@@ -49,18 +49,19 @@ When one doesn't hold, **docking alone still works**: SHIP's page leaves the oth
 sentence, and answers as §4 says. For a portal on another site it also warns, as Dock asks. An admin who wants sign-in or
 people anyway sets them up by hand in both apps' detailed settings, as before this contract.
 
-**How HomePort knows SHIP supports it** (added 2027-01-01). A SHIP that speaks version 1 MUST list it in its OpenID
-discovery document as `"ownwaters_connect_versions_supported": [1]`, and only while its exchange (§5) is live; in
-direct LDAP mode it lists nothing. Before it offers Connect, HomePort reads `/.well-known/openid-configuration` from
-SHIP's address, the one the admin typed, under the same rules as the exchange call (§5, "HomePort MUST"): https with the
-certificate checked, no redirects followed, no cookies or credentials, none of the addresses Dock §11.4 refuses, at most
-64 KiB and 15 seconds. It offers Connect only when that member is a list that holds `1`.
+**How HomePort knows SHIP supports it** (added 2027-01-01). A SHIP that speaks version 1 MUST list it in its Dock
+manifest as `"ownwatersConnectVersions": [1]`, and only while its exchange (§5) is live; in direct LDAP mode it lists
+nothing. The manifest is the right place because a new SHIP always serves it, also before it has an issuer, and HomePort
+already reads it before pairing, from SHIP's address, under Dock §11.4's fetch rules (no redirects, no credentials,
+refused addresses, size and time limits). Dock ignores the member, as it ignores any field it doesn't know. HomePort
+offers Connect only when the member is a list that holds `1`.
 - Without the member, or with a list that lacks `1`, HomePort treats SHIP as an older one (§13) and offers docking alone.
   It never probes the exchange to find out.
-- When the read gets no answer, HomePort says it couldn't reach SHIP and offers Try again, with docking alone meanwhile.
-- This read only decides whether Connect is offered. HomePort takes nothing else from it: not the issuer, not an address,
-  not what §2's checks decide. It never stands in for the discovery read and issuer check after the exchange (§5), which
-  always happen.
+- When the manifest read fails or fails Dock §11.4's checks (no answer, a redirect, a bad body), nothing can be connected,
+  docking included: HomePort tells its admin as Dock §11.4 says and offers Try again.
+- The member only decides whether Connect is offered. HomePort takes nothing else from it for Connect: not an issuer, not
+  an address, not what §2's checks decide. The manifest's own `oidc` field stays information only, as Dock says, and the
+  discovery read and issuer check after the exchange (§5) always happen.
 
 ## 3. What HomePort sends
 
@@ -212,7 +213,11 @@ SHIP ignores members it doesn't know.
 | 8 | SHIP can't tell whether it applied it | `500` `server_error` | Used up |
 | 9 | Otherwise | `200` (below) | Used |
 
-- Every refusal is `{ "error": "<the word above>" }` and nothing more. It never says which part of row 5 was wrong.
+- Every refusal SHIP sends is `{ "error": "<the word above>" }` and nothing more. It never says which part of row 5 was
+  wrong. HomePort reads only `error` from a refusal and ignores any other member, as §13 says for unknown members, so
+  `already_used` with one more member is still `already_used`. **SHIP's own body** means a JSON object whose `error` is
+  the word the table gives for that status; other members don't change that. Anything else, a refusal without a string
+  `error` included, isn't SHIP's own body (§7).
 - Every answer is `application/json` with `Cache-Control: no-store`, sets no cookie, carries no CORS header and is never a
   redirect. The path answers only `POST`. SHIP in direct LDAP mode answers `404`, and SHIP whose broker is only
   away for now answers row 7.
@@ -309,8 +314,8 @@ What's done stays done, and **Try again** repeats only what's missing.
 | What happened | HomePort does |
 |---|---|
 | The call never reached SHIP: no DNS answer, connection refused, TLS failed before the request was sent | May send the same code again until its 2 minutes are over |
-| `429` `rate_limited` or `503` `temporarily_unavailable`, with that exact body | May send the same code again after `Retry-After`, until its 2 minutes are over |
-| **No complete answer after the request was sent**, `500`, any other `5xx`, a `429` or `503` without that body (a proxy in between may have sent it), or a redirect | **MUST NOT send that code again.** It may have worked, and a second use revokes. Offers a new Allow |
+| `429` with `error` `rate_limited`, or `503` with `error` `temporarily_unavailable`: SHIP's own body (§5) | May send the same code again after `Retry-After`, until its 2 minutes are over |
+| **No complete answer after the request was sent**, `500`, any other `5xx`, a `429` or `503` without SHIP's own body (a proxy in between may have sent it), or a redirect | **MUST NOT send that code again.** It may have worked, and a second use revokes. Offers a new Allow |
 | `invalid_grant`, `changed` | Offers a new Allow |
 | `already_used` | Offers a new Allow, audits it, raises its security alert, and shows SHIP sign-in as **Problem** |
 | `invalid_request`, `unsupported_version`, any other `4xx` | Says the two versions don't fit. No automatic retry |
@@ -445,7 +450,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | S19 | Every exchange answer has `no-store`, no CORS, no cookie and no redirect. No log or audit entry has the code, verifier, secret or hash |
 | S20 | Disconnect removes everything in §9 in one step or nothing, always asks to confirm, and opening its page changes nothing |
 | S21 | An `allowed` return has `connect_issuer`, exactly the discovery document's issuer and whatever the request says. No other return has it. A code made under one issuer is refused with `invalid_grant` under another |
-| S22 | The discovery document lists `ownwaters_connect_versions_supported: [1]` only while the exchange is live, and never in direct LDAP mode |
+| S22 | The Dock manifest lists `ownwatersConnectVersions: [1]` only while the exchange is live, also before an issuer is set, and never in direct LDAP mode |
 
 **HomePort**
 
@@ -458,7 +463,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P5 | A return with another session, another admin, a used or an expired `state` never leads to an exchange |
 | P6 | A wrong `issuer`, `portal`, address, scope or version, or `people: true` that wasn't asked for: nothing is saved, the secret is dropped, and it's audited |
 | P7 | A timeout after the request was sent: the code isn't sent again, also not by the HTTP client, and a new Allow is offered |
-| P8 | `503` and `429` with SHIP's own body: sent again only after `Retry-After` and within the 2 minutes |
+| P8 | `503` and `429` with SHIP's own body (§5: the right `error`, other members ignored): sent again only after `Retry-After` and within the 2 minutes |
 | P9 | A double click, or the return opened in two tabs, sends the code once |
 | P10 | Every `connect_result` in §4, a missing one and an unknown one leave a working docked tab and say why |
 | P11 | An existing install doesn't start following before the click, and a new one doesn't without its Local account |
@@ -476,12 +481,12 @@ Each row is a test. Two builders who pass their own column fit together.
 | P23 | After Connect, a SHIP sign-in with the user name or the email of an existing Admin or Co-Admin gets neither that account nor its rights, also when linking by user name was on for an earlier SHIP. Only the named tick or that person's own linking changes it |
 | P24 | A return edited to `fullApp=1` while SHIP has it off never shows "Everything in HomePort" as on |
 | P25 | SHIP answers the exchange with `fullApp: true` while Dock's check found that framing is refused: "Everything in HomePort" stays off, and no grant, capability or framed page is added |
-| P26 | Connect is offered only when SHIP's discovery document, read from the typed address under §5's rules, lists `1`. A redirect, a missing member or no answer offers docking alone, the exchange path is never called to find out, and nothing from that read is saved or used as the issuer |
+| P26 | Connect is offered only when SHIP's Dock manifest, read from the typed address under Dock §11.4, lists `1`, also for a new SHIP without an issuer. A manifest without the member, or whose list lacks `1`, offers docking alone; one that fails Dock §11.4 (a redirect, no answer) connects nothing, as Dock says; the exchange path is never called to find out, and nothing from that member is saved or used as the issuer |
 
 ## 13. Older versions, and what's next
 
 - **HomePort with an older SHIP:** SHIP ignores `connect_*`, docking works, and the detailed settings do the rest.
-- **The discovery member** (§2) became a MUST for version 1 on 2027-01-01, before either app had built the exchange, so no
+- **The manifest member** (§2) became a MUST for version 1 on 2027-01-01, before either app had built the exchange, so no
   `connect_version` change was needed. From now on such a change would need one.
 - **SHIP with an older HomePort:** no `connect_*` is asked for, so none is returned.
 - New optional members may appear in either direction, and are ignored by an app that doesn't know them. Anything that changes
