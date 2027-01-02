@@ -275,8 +275,10 @@ for people; and `client.id` and `client.secret` are there. It ignores members it
 It then reads SHIP's discovery document, as for any provider, and its `issuer` MUST be the same too. When that read only
 fails to get an answer, HomePort keeps the secret with the attempt, saves nothing else, and repeats the read.
 
-If a check fails, HomePort throws the secret away, changes none of its sign-in settings, saves nothing else from the attempt, the docking included, audits it and says "SHIP's answer
-didn't match".
+If a check fails, HomePort throws the secret away, changes none of its sign-in settings, audits it and says "SHIP's answer
+didn't match". A refusal (not `200`) is handled by §7 instead. When the answer was a `200` that failed any other check
+here, or the discovery document's `issuer` differs, HomePort also saves nothing else from the attempt, the docking
+included.
 
 HomePort stores the secret as it stores any provider secret. It MUST NOT appear in a page, log, backup in clear text,
 API answer or message to the browser.
@@ -301,7 +303,7 @@ API answer or message to the browser.
   and what Dock's check allows. It never turns framing on or widens it by itself, and it only decides whether the option
   shows as on. What `dock:hello` may say and do stays as in Dock.
 - Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button. The exceptions
-  are an answer from another SHIP (§4), an exchange answer that didn't match (§5, P6) and `already_used` (§7): they end
+  are an answer from another SHIP (§4), a `200` exchange answer that didn't match (§5, P6) and `already_used` (§7): they end
   the whole attempt. So HomePort saves the docked
   tab from an attempt only once the exchange has its final answer (any outcome HomePort won't retry: a lost answer or a `500` included, and a code whose 2 minutes for sending it again are over), or once the attempt has no exchange at all (docking
   alone). Dock's check may run before that; only the saving waits.
@@ -464,7 +466,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P7 | A timeout after the request was sent: the code isn't sent again, also not by the HTTP client, and a new Allow is offered |
 | P8 | `503` and `429` with SHIP's own body: sent again only after `Retry-After` and within the 2 minutes |
 | P9 | A double click, or the return opened in two tabs, sends the code once |
-| P10 | Every `connect_result` in §4, a missing one and an unknown one leave a working docked tab and say why, except the answers that end the whole attempt (§4's other SHIP, P20; an answer that didn't match, P6; and `already_used`, P27) |
+| P10 | Every `connect_result` in §4, a missing one and an unknown one leave a working docked tab and say why, except the answers that end the whole attempt (§4's other SHIP, P20; a `200` answer that didn't match, P6; and `already_used`, P27) |
 | P11 | An existing install doesn't start following before the click, and a new one doesn't without its Local account |
 | P12 | Nobody becomes Admin without the separate tick, also when a SHIP group is called `Admins` |
 | P13 | Working docking or sign-in is still there after a failed attempt for the missing part, except as §7 says, which it explains |
