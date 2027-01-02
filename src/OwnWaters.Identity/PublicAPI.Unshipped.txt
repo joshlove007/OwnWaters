@@ -86,6 +86,7 @@ OwnWaters.Identity.Confirm.ConfirmFor.Group.get -> string?
 OwnWaters.Identity.Confirm.ConfirmFor.Group.init -> void
 OwnWaters.Identity.Confirm.ConfirmFor.Purpose.get -> string!
 OwnWaters.Identity.Confirm.ConfirmFor.Purpose.init -> void
+OwnWaters.Identity.Confirm.ConfirmFor.RecoveryCodeCounts.get -> bool
 OwnWaters.Identity.Confirm.ConfirmFrame
 OwnWaters.Identity.Confirm.ConfirmFrame.FramedUnproven = 2 -> OwnWaters.Identity.Confirm.ConfirmFrame
 OwnWaters.Identity.Confirm.ConfirmFrame.FramedVisible = 1 -> OwnWaters.Identity.Confirm.ConfirmFrame
@@ -207,6 +208,7 @@ OwnWaters.Identity.Confirm.ConfirmTrust
 OwnWaters.Identity.Confirm.ConfirmTrust.<Clone>$() -> OwnWaters.Identity.Confirm.ConfirmTrust!
 OwnWaters.Identity.Confirm.ConfirmTrust.ConfirmTrust() -> void
 OwnWaters.Identity.Confirm.ConfirmTrust.Counts(string? how) -> bool
+OwnWaters.Identity.Confirm.ConfirmTrust.Counts(OwnWaters.Identity.Confirm.ConfirmFor! asked, string? how) -> bool
 OwnWaters.Identity.Confirm.ConfirmTrust.Equals(OwnWaters.Identity.Confirm.ConfirmTrust? other) -> bool
 OwnWaters.Identity.Confirm.ConfirmTrust.Need.get -> OwnWaters.Identity.Confirm.ConfirmNeed
 OwnWaters.Identity.Confirm.ConfirmTrust.Need.init -> void
@@ -562,6 +564,8 @@ OwnWaters.Identity.VersionedSettings<T>.VersionedSettings(T Value, string? Versi
 const OwnWaters.Identity.AccountToken.RegisterPurpose = "register" -> string!
 const OwnWaters.Identity.AccountToken.ResetPurpose = "reset" -> string!
 const OwnWaters.Identity.Confirm.ConfirmFor.AdminPurpose = "admin" -> string!
+const OwnWaters.Identity.Confirm.ConfirmFor.LinkSignInPurpose = "link-sign-in" -> string!
+const OwnWaters.Identity.Confirm.ConfirmFor.NewRecoveryCodesPurpose = "recovery-codes" -> string!
 const OwnWaters.Identity.Confirm.ConfirmFor.OwnAccountPurpose = "own-account" -> string!
 const OwnWaters.Identity.Confirm.ConfirmSetting.DefaultHours = 8 -> int
 const OwnWaters.Identity.Confirm.ConfirmSetting.MaxHours = 24 -> int
@@ -668,6 +672,8 @@ static OwnWaters.Identity.Confirm.ConfirmAnswer.operator ==(OwnWaters.Identity.C
 static OwnWaters.Identity.Confirm.ConfirmContext.operator !=(OwnWaters.Identity.Confirm.ConfirmContext? left, OwnWaters.Identity.Confirm.ConfirmContext? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmContext.operator ==(OwnWaters.Identity.Confirm.ConfirmContext? left, OwnWaters.Identity.Confirm.ConfirmContext? right) -> bool
 static OwnWaters.Identity.Confirm.ConfirmFor.Admin(string! group) -> OwnWaters.Identity.Confirm.ConfirmFor!
+static OwnWaters.Identity.Confirm.ConfirmFor.LinkSignIn.get -> OwnWaters.Identity.Confirm.ConfirmFor!
+static OwnWaters.Identity.Confirm.ConfirmFor.NewRecoveryCodes.get -> OwnWaters.Identity.Confirm.ConfirmFor!
 static OwnWaters.Identity.Confirm.ConfirmFor.OwnAccount.get -> OwnWaters.Identity.Confirm.ConfirmFor!
 static OwnWaters.Identity.Confirm.ConfirmFor.Setting.get -> OwnWaters.Identity.Confirm.ConfirmFor!
 static OwnWaters.Identity.Confirm.ConfirmFor.operator !=(OwnWaters.Identity.Confirm.ConfirmFor? left, OwnWaters.Identity.Confirm.ConfirmFor? right) -> bool

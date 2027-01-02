@@ -241,6 +241,50 @@ public sealed class ConfirmSettingTests
     }
 
     [Fact]
+    public void TheStrongerOfARestoreKeepsTheUnknownFieldsOfBothAndThisInstallsValueWhereBothHaveOne()
+    {
+        var current = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>("""{"Ask":true,"Hours":8,"AcceptSso":false,"Required":true}""")!;
+        var restored = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>("""{"Ask":true,"Hours":4,"AcceptSso":true,"Organizr":"on"}""")!;
+
+        var both = current.StrongerOf(Groups, restored);
+        Assert.Equal(4, both.Hours);
+        Assert.Equal(["AcceptSso", "Organizr", "Required"], both.Extra!.Keys.Order(StringComparer.Ordinal));
+        Assert.False(both.Extra["AcceptSso"].GetBoolean());
+        Assert.True(both.Extra["Required"].GetBoolean());
+        Assert.Equal("on", both.Extra["Organizr"].GetString());
+
+        // Each input keeps its own dictionary.
+        Assert.Equal(2, current.Extra!.Count);
+        Assert.Equal(2, restored.Extra!.Count);
+
+        // Only one side has any, or neither.
+        Assert.Equal(["AcceptSso", "Organizr"], ConfirmSetting.Default().StrongerOf(Groups, restored).Extra!.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["AcceptSso", "Required"], current.StrongerOf(Groups, ConfirmSetting.Default()).Extra!.Keys.Order(StringComparer.Ordinal));
+        Assert.Null(ConfirmSetting.Default().StrongerOf(Groups, ConfirmSetting.Default()).Extra);
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions IgnoreCase = new() { PropertyNameCaseInsensitive = true };
+
+    [Fact]
+    public void TheStrongerOfARestoreComparesUnknownFieldsWithoutCaseAsTheAppReadsThem()
+    {
+        var current = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>("""{"Ask":true,"Hours":8,"AcceptSso":false}""")!;
+        var restored = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>("""{"Ask":true,"Hours":8,"acceptSso":true,"hours":1,"ASK":false,"Other":1}""")!;
+
+        var both = current.StrongerOf(Groups, restored);
+        Assert.Equal(["AcceptSso", "Other"], both.Extra!.Keys.Order(StringComparer.Ordinal));
+
+        // Read back the way apps read it, without case: this install's value stays, and no unknown field can stand in
+        // for one of the setting's own.
+        var read = System.Text.Json.JsonSerializer.Deserialize<ConfirmSetting>(
+            System.Text.Json.JsonSerializer.Serialize(both),
+            IgnoreCase)!;
+        Assert.False(read.Extra!["AcceptSso"].GetBoolean());
+        Assert.True(read.Ask);
+        Assert.Equal(8, read.Hours);
+    }
+
+    [Fact]
     public void KnownFieldsStoredInOtherCasingAreReadWithTheWebDefaults()
     {
         const string stored = """{"ask":true,"hours":3,"groups":{"People":"EveryTime"},"acceptSso":false}""";

@@ -287,6 +287,34 @@ public sealed class ConfirmGateTests
     }
 
     [Fact]
+    public void AFreshRecoveryCodeConfirmNeverPassesLinkingOrNewCodes()
+    {
+        foreach (var asked in new[] { ConfirmFor.LinkSignIn, ConfirmFor.NewRecoveryCodes })
+        {
+            var (user, session) = Confirmed(SignedIn, ConfirmWindow.ByRecoveryCode);
+            var fresh = ConfirmFresh.For(user, session, asked, ConfirmWindow.ByRecoveryCode, SignedIn, ConfirmFrame.TopLevel);
+            // The app passes no NoRecoveryCode: the gate still asks, and the confirm isn't spent.
+            Assert.Equal(ConfirmGateVerdict.Ask, ConfirmGate.CheckChoice(asked, ConfirmChoice.EveryTime, TimeSpan.Zero, session, user,
+                SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust, fresh).Verdict);
+            Assert.False(fresh.IsUsed);
+
+            using var change = new ConfirmChange(ConfirmSetting.Default(), Groups, session, user, SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust,
+                asked.Purpose, fresh);
+            Assert.True(change.CheckOwnAccount().NeedsConfirm);
+
+            var byCode = ConfirmFresh.For(user, session, asked, ConfirmWindow.ByCode, SignedIn, ConfirmFrame.TopLevel);
+            Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.CheckChoice(asked, ConfirmChoice.EveryTime, TimeSpan.Zero, session, user,
+                SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust, byCode).Verdict);
+        }
+
+        // The person's own account in general still takes one where the need allows it.
+        var (otherUser, otherSession) = Confirmed(SignedIn, ConfirmWindow.ByRecoveryCode);
+        var own = ConfirmFresh.For(otherUser, otherSession, ConfirmFor.OwnAccount, ConfirmWindow.ByRecoveryCode, SignedIn, ConfirmFrame.TopLevel);
+        Assert.Equal(ConfirmGateVerdict.Pass, ConfirmGate.CheckChoice(ConfirmFor.OwnAccount, ConfirmChoice.EveryTime, TimeSpan.Zero, otherSession, otherUser,
+            SignedIn.AddMinutes(1), ConfirmFrame.TopLevel, Trust, own).Verdict);
+    }
+
+    [Fact]
     public void TheStoredValueIsHomePortsFormat()
     {
         var user = NewUser();

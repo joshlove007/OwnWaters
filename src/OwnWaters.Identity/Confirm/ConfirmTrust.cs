@@ -9,7 +9,10 @@ public enum ConfirmNeed
     /// <summary>A second step: not a password, and not a plain provider sign-in. The app passes it only while it requires one.</summary>
     SecondStep,
 
-    /// <summary>Not a recovery code: one that was found would be worth ten new ones. New recovery codes and linking a sign-in use it.</summary>
+    /// <summary>
+    /// Not a recovery code: one that was found would be worth ten new ones. <see cref="ConfirmFor.LinkSignIn"/> and
+    /// <see cref="ConfirmFor.NewRecoveryCodes"/> never count one, whatever need the app passes.
+    /// </summary>
     NoRecoveryCode,
 }
 
@@ -21,8 +24,9 @@ public enum ConfirmNeed
 /// </summary>
 /// <param name="Purpose">
 /// <see cref="AdminPurpose"/> for the app's sensitive admin changes, <see cref="OwnAccountPurpose"/> for the person's own
-/// account, or the app's own. New recovery codes and linking a sign-in are <see cref="OwnAccountPurpose"/> with
-/// <see cref="ConfirmNeed.NoRecoveryCode"/>. A single-use confirm for one
+/// account, <see cref="LinkSignInPurpose"/> and <see cref="NewRecoveryCodesPurpose"/>, or the app's own. For linking a
+/// sign-in and new recovery codes the library itself decides that a recovery code never counts
+/// (<see cref="RecoveryCodeCounts"/>), whatever <see cref="ConfirmTrust"/> the app passes. A single-use confirm for one
 /// purpose is never spent by another.
 /// </param>
 /// <param name="Group">The group of actions, or null for the setting itself and for the person's own account.</param>
@@ -32,6 +36,12 @@ public sealed record ConfirmFor(string Purpose, string? Group)
 
     public const string OwnAccountPurpose = "own-account";
 
+    /// <summary>Linking a sign-in provider to the person's own account: a recovery code never counts for it.</summary>
+    public const string LinkSignInPurpose = "link-sign-in";
+
+    /// <summary>Making new recovery codes for the person's own account: a recovery code never counts for it.</summary>
+    public const string NewRecoveryCodesPurpose = "recovery-codes";
+
     /// <summary>A sensitive admin change in <paramref name="group"/>.</summary>
     public static ConfirmFor Admin(string group) => new(AdminPurpose, group);
 
@@ -40,6 +50,19 @@ public sealed record ConfirmFor(string Purpose, string? Group)
 
     /// <summary>A change to the person's own account.</summary>
     public static ConfirmFor OwnAccount { get; } = new(OwnAccountPurpose, null);
+
+    /// <summary>Linking a sign-in provider to the person's own account. It always confirms again, and never with a recovery code.</summary>
+    public static ConfirmFor LinkSignIn { get; } = new(LinkSignInPurpose, null);
+
+    /// <summary>Making new recovery codes. It always confirms again, and never with a recovery code.</summary>
+    public static ConfirmFor NewRecoveryCodes { get; } = new(NewRecoveryCodesPurpose, null);
+
+    /// <summary>
+    /// Whether a recovery code can count for this purpose at all. False for <see cref="LinkSignInPurpose"/> and
+    /// <see cref="NewRecoveryCodesPurpose"/>, whatever the group, the need or anything else the app passes.
+    /// </summary>
+    public bool RecoveryCodeCounts =>
+        !string.Equals(Purpose, LinkSignInPurpose, StringComparison.Ordinal) && !string.Equals(Purpose, NewRecoveryCodesPurpose, StringComparison.Ordinal);
 }
 
 /// <summary>
@@ -102,6 +125,17 @@ public sealed record ConfirmTrust
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Whether a confirm given with <paramref name="how"/> is enough for <paramref name="asked"/>: <see cref="Counts(string?)"/>,
+    /// and never a recovery code where the purpose refuses one (<see cref="ConfirmFor.RecoveryCodeCounts"/>). The library's
+    /// gate and ways to confirm use this one.
+    /// </summary>
+    public bool Counts(ConfirmFor asked, string? how)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+        return Counts(how) && (asked.RecoveryCodeCounts || !string.Equals(how, ConfirmWindow.ByRecoveryCode, StringComparison.Ordinal));
     }
 
     /// <summary>Whether a fresh sign-in at <paramref name="providerId"/>, with its second step or without, would count.</summary>

@@ -328,14 +328,17 @@ The library decides when to ask (`OwnWaters.Identity.Confirm`, lib-v0.3.0); the 
 - **Groups are the app's.** Each app registers its own `ConfirmGroups`, with a key, a title and a default (Follow
   the setting or Every time). A new group in an app, such as the one HomePort #371 adds, needs no library change.
 - **What counts is the app's, and fails closed.** The app passes a `ConfirmTrust` for each action:
-  - the need: any way, a second step, or no recovery code. New recovery codes and linking a sign-in need no recovery
-    code;
+  - the need: any way, a second step, or no recovery code;
   - the providers whose second step counts in this session now;
   - the providers a plain fresh sign-in counts for;
   - whether the password counts at all.
 
   A provider the app doesn't list, and any way the library doesn't know, never counts. These are HomePort's
   `SignInProof.CountsAsync` rules.
+- **The library enforces which ways count for linking and new codes** (lib-v0.3.1). Linking a sign-in
+  (`ConfirmFor.LinkSignIn`) and new recovery codes (`ConfirmFor.NewRecoveryCodes`) never take a recovery code, whatever
+  need the app passes: the dialog doesn't offer one, an answer with one doesn't pass, and a confirm given with one
+  doesn't count at the gate. Every other purpose follows the need the app passes, as before.
 - **On means once every N hours, for admin changes.** Within the window, an admin change counts any confirm whose way
   meets its need, whatever the confirm was given for.
 - **Own-account changes always confirm again, as in HomePort.** Linking a sign-in, new recovery codes and every other
@@ -448,6 +451,7 @@ as it will be. To avoid copying a moving target:
 | `lib-v0.1.0` | `OwnWaters.UI`: theme, tokens, status chip, theme choice, sign-in layout, controls. `tokens.md` moves here in the same PR | Swap its copies for the library's, and leave a link page where `tokens.md` was. Screenshots before and after must match |
 | `lib-v0.2.0` | Entities, mapping, ending access at once, `IIdentityDb`, settings, secrets, purpose strings, cookie names and audit seams | Implement the seams and register the library's assemblies. The schema checks below must show no change, so no new migration |
 | `lib-v0.3.0` | Confirm it's you: the setting, the gate, the ways to confirm (a seam) and recovery codes. Local sign-in, passwords, two-factor, sessions, remember-me, lockout and recovery follow in a later release. The dialog comes with the `OwnWaters.Identity.UI` pages | Keep its gate behind one small interface and switch it to the library's, with no change in what it asks |
+| `lib-v0.3.1` | Confirm it's you, ready to adopt: the library enforces which ways count for linking and new codes, and the stronger of a restore keeps both sides' unknown fields | Apps may use the confirm parts from this release on (see "Adopting a release" below) |
 | `lib-v0.4.0` | Single sign-on (SHIP, Entra, others, linking, back-channel logout) and LDAP, directory groups and photos, the C24 feed client | Same |
 | `lib-v0.5.0` | `OwnWaters.Identity.UI` pages | Same, with screenshot checks |
 | `lib-v1.0.0` | API frozen | Rigging starts |
@@ -748,7 +752,7 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
   needed. HomePort's docs-only skip must treat a change to `external/OwnWaters` (the pointer) as a code change.
 - **Docker.** HomePort's `docker/Dockerfile` keeps the repo root as its context, which after the checkout above already holds the submodule's
   files. Its first build step is `RUN test -d external/OwnWaters/src || (echo "Run git submodule update --init" && exit 1)`,
-  ahead of any restore. It then copies the library's `Directory.Build.props`, `Directory.Packages.props`,
+  ahead of any restore. It then copies the library's `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props`,
   `global.json`, `.editorconfig` (so code style is checked by the same rules as in the library's own CI, since both
   apps build with `EnforceCodeStyleInBuild` and warnings as errors) and each project's `.csproj` and
   `packages.lock.json` before `dotnet restore`, so the restore layer stays cached, then copies
@@ -762,6 +766,23 @@ The submodule sits at `external/OwnWaters` in each app, pinned to a tag's commit
   submodule is missing, before `InitialTargets` runs, and people would see that instead of the clear message.
 - **MSBuild files.** Library projects pick up the library's own `Directory.Build.props` and `Directory.Packages.props`,
   not the app's, because MSBuild uses the nearest one. That keeps the library building the same in either app.
+
+### Adopting a release
+
+Notes for an app switching to a library release, found while adopting the earlier ones:
+
+- **The Docker build copies the library's `Directory.Build.targets` too**, next to its `Directory.Build.props`. The
+  library's file is empty on purpose: without it, MSBuild finds the app's `Directory.Build.targets` above the
+  submodule and applies the app's targets (such as the submodule check) to the library's projects, so the image builds
+  differently from a clone.
+- **A restore check that scans for settings classes includes the library's namespace.** An app check that only
+  looks at types in its own namespace (HomePort's `SettingsCheck` looks for `HomePort*`) misses a settings class once
+  it moves to the library, with no error. When settings classes move, such as `ConfirmSetting` in
+  `OwnWaters.Identity.Confirm`, the check takes the `OwnWaters` prefix and the library's assemblies as well, and the
+  before-and-after test of settings sections shows nothing lost.
+- **Confirm it's you from lib-v0.3.1.** Apps may use the confirm parts (`OwnWaters.Identity.Confirm`) from 0.3.1 on.
+  Pass `ConfirmFor.LinkSignIn` and `ConfirmFor.NewRecoveryCodes` for those two actions, so the library applies its
+  rule for them.
 
 ## 8. Risks
 

@@ -335,7 +335,7 @@ public static class ConfirmGate
     }
 
     internal static bool Counts(ConfirmFresh fresh, ConfirmFor asked, Session session, User user, DateTime now, ConfirmFrame frame, ConfirmTrust trust) =>
-        fresh.HoldsFor(user, session, asked, now, frame) && trust.Counts(fresh.How);
+        fresh.HoldsFor(user, session, asked, now, frame) && trust.Counts(asked, fresh.How);
 
     // The setting and the window alone; a fresh confirm is the caller's.
     internal static ConfirmGateResult Decide(

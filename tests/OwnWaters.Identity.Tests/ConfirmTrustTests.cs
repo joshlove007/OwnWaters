@@ -36,16 +36,43 @@ public sealed class ConfirmTrustTests
     }
 
     [Theory]
-    [InlineData(ConfirmWindow.ByCode, true, true)]
-    [InlineData(ConfirmWindow.ByRecoveryCode, false, true)]
-    [InlineData(ConfirmWindow.ByPassword, true, true)]
-    [InlineData("in:ship", true, true)]
-    [InlineData("mfa:ship", true, true)]
-    [InlineData("sso:entra", true, true)]
-    public void NewRecoveryCodesTakeAnythingButARecoveryCodeAndLinkingTakesAnyWay(string how, bool renew, bool link)
+    [InlineData(ConfirmWindow.ByCode, true)]
+    [InlineData(ConfirmWindow.ByRecoveryCode, false)]
+    [InlineData(ConfirmWindow.ByPassword, true)]
+    [InlineData("in:ship", true)]
+    [InlineData("mfa:ship", true)]
+    [InlineData("sso:entra", true)]
+    public void NewRecoveryCodesAndLinkingTakeAnythingButARecoveryCode(string how, bool counts)
     {
-        Assert.Equal(renew, (Ship with { Need = ConfirmNeed.NoRecoveryCode }).Counts(how));
-        Assert.Equal(link, Ship.Counts(how));
+        Assert.Equal(counts, (Ship with { Need = ConfirmNeed.NoRecoveryCode }).Counts(how));
+
+        // The library decides it for these two purposes, whatever need the app passes.
+        foreach (var asked in new[] { ConfirmFor.LinkSignIn, ConfirmFor.NewRecoveryCodes, new ConfirmFor(ConfirmFor.LinkSignInPurpose, "People") })
+        {
+            Assert.False(asked.RecoveryCodeCounts);
+            Assert.Equal(counts, Ship.Counts(asked, how));
+            Assert.Equal(counts, (Ship with { Need = ConfirmNeed.NoRecoveryCode }).Counts(asked, how));
+        }
+
+        // Other purposes are unchanged: they follow the need alone.
+        foreach (var asked in new[] { ConfirmFor.OwnAccount, ConfirmFor.Admin("People"), ConfirmFor.Setting, new ConfirmFor("app-own", null) })
+        {
+            Assert.True(asked.RecoveryCodeCounts);
+            Assert.Equal(Ship.Counts(how), Ship.Counts(asked, how));
+        }
+    }
+
+    [Fact]
+    public void ARecoveryCodeNeverCountsForLinkingOrNewCodesWhateverTheNeed()
+    {
+        foreach (var need in Enum.GetValues<ConfirmNeed>())
+        {
+            var trust = new ConfirmTrust { Need = need };
+            Assert.False(trust.Counts(ConfirmFor.LinkSignIn, ConfirmWindow.ByRecoveryCode));
+            Assert.False(trust.Counts(ConfirmFor.NewRecoveryCodes, ConfirmWindow.ByRecoveryCode));
+            Assert.True(trust.Counts(ConfirmFor.LinkSignIn, ConfirmWindow.ByCode));
+            Assert.Equal(need != ConfirmNeed.NoRecoveryCode, trust.Counts(ConfirmFor.OwnAccount, ConfirmWindow.ByRecoveryCode));
+        }
     }
 
     [Theory]
