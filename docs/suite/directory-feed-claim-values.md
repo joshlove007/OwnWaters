@@ -18,13 +18,19 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 - Only on listed groups, never on hidden helper groups. It describes the group, not any one person.
 - Missing or empty means the claim sends nothing for this group to this client.
 - The claim itself doesn't change.
-- Any change to the client's group filter already ends every cursor with `410 filter_changed` (C24 1). A consumer
-  therefore never keeps `claimValues` from an older filter, and the fresh snapshot brings the new ones.
+- Missing or empty also for a group the claim can never carry, such as a distribution group: the claim's membership
+  test only sees security groups. The feed may still list such a group and its members, but no claim string ties to it.
+- SHIP MUST end every cursor with `410 filter_changed` whenever any group's `claimValues` for this client would change,
+  so a consumer never keeps values from an older filter. Since 1.2 that includes a change of case, spelling or order in
+  the filter: SHIP judges a filter change on its entries as typed and in order, not only on the groups they resolve to.
+  The fresh snapshot brings the new values.
 
 ## What a consumer does
 
 - Match a claim string to a group only by exact, ordinal comparison with a member of `claimValues`, as the claim sends
   it. Never case-insensitively, never by the group's name, never by guessing.
+- A group whose `claimValues` is missing or empty matches no claim string, and its members are never shown as getting a
+  role through one.
 - A string that no group's `claimValues` holds matches no group. HomePort keeps a held mapping for it waiting and says why
   (C29 §6).
 - A consumer that doesn't know the member ignores it, as with any unknown member. This is a minor revision.
