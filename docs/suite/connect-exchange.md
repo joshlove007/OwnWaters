@@ -300,7 +300,8 @@ API answer or message to the browser.
   HomePort MUST NOT treat the `fullApp` in the exchange's answer as wider than what SHIP's Allow page showed its admin
   and what Dock's check allows. It never turns framing on or widens it by itself, and it only decides whether the option
   shows as on. What `dock:hello` may say and do stays as in Dock.
-- Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button.
+- Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button. The exceptions
+  are an answer from another SHIP (§4) and `already_used` (§7): they end the whole attempt.
 
 ## 7. Trying again
 
@@ -312,7 +313,7 @@ What's done stays done, and **Try again** repeats only what's missing.
 | `429` `rate_limited` or `503` `temporarily_unavailable`, with that exact body | May send the same code again after `Retry-After`, until its 2 minutes are over |
 | **No complete answer after the request was sent**, `500`, any other `5xx`, a `429` or `503` without that body (a proxy in between may have sent it), or a redirect | **MUST NOT send that code again.** It may have worked, and a second use revokes. Offers a new Allow |
 | `invalid_grant`, `changed` | Offers a new Allow |
-| `already_used` | Offers a new Allow, audits it, raises its security alert, and shows SHIP sign-in as **Problem** |
+| `already_used` | Ends the whole attempt as in §4: nothing more from it is saved or finished, the docking included, and a tab docked before it stays. Audits it, raises its security alert, shows SHIP sign-in as **Problem**, and offers a new Allow |
 | `invalid_request`, `unsupported_version`, any other `4xx` | Says the two versions don't fit. No automatic retry |
 | Dock's check got no usable answer | Repeats only that check, within the 10 minutes. The repeats are read-only and bound to the same browser session (Dock §10.4) |
 | Reading the people failed | Repeats only that. The secret is saved, so nothing is asked in SHIP |
