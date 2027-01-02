@@ -305,7 +305,7 @@ API answer or message to the browser.
 - Each part stands alone. HomePort shows what's done and what isn't, each open part with its own button. The exceptions
   are an answer from another SHIP (§4), a `200` exchange answer that didn't match (§5, P6) and `already_used` (§7): they end
   the whole attempt. So HomePort saves the docked
-  tab from an attempt only once the exchange has its final answer (any outcome HomePort won't retry: a lost answer or a `500` included, and a code whose 2 minutes for sending it again are over with no request still waiting for its answer), or once the attempt has no exchange at all (docking
+  tab from an attempt only once the exchange has its final answer (any outcome HomePort won't retry: a lost answer or a `500` included, and a code whose 2 minutes for sending it again are over with no request still waiting for its answer). A lost answer means none came complete: the connection ended or timed out. An answer that came complete with a JSON type but can't be read in full (broken characters, a member twice, too large or nested too deep) ends the whole attempt like `already_used`, whatever its status, because that or a mismatch could be hidden in it. A non-JSON body on a status other than `200`, such as a proxy's error page, stays with §7, or once the attempt has no exchange at all (docking
   alone). Dock's check may run before that; only the saving waits.
 
 ## 7. Trying again
