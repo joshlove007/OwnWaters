@@ -71,6 +71,9 @@ setting**, then **Don't ask**.
 - Recovery codes work in the dialog for people who have no other factor at hand.
 - A local account with no second factor confirms with its current password. Apps that require a second factor for the
   action keep requiring it.
+- "Needs a second step" means the action is refused for somebody who has none. There, a provider whose answer is unclear
+  is refused. Elsewhere, a provider that answers a fresh sign-in without `mfa` or an agreed `acr` counts like having
+  none, but only if it's the person's only one. "Can't be reached" or "changed since sign-in" is never the same as none.
 - An account with its own second factor in the app confirms with that factor, wherever it signs in from.
 - Every other account signed in to the app through SHIP confirms with a small SHIP window, described next. It has no
   local password to use.
