@@ -32,7 +32,7 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 - The feed says whether its group lists match sign-in completely: a top-level `claimValuesComplete`, `true` or `false`, on
   every snapshot and every page of changes. `true` is a promise that, among the people this client's sign-in accepts,
   each listed group with a non-empty `claimValues` has as members exactly those the claim's membership test counts for it, nested and primary
-  membership included. People who can't sign in to this client aren't listed and aren't part of the promise. SHIP sends `false` whenever it
+  membership included. Who is listed doesn't change: a disabled or locked person stays listed as C24 1 says (for example with `enabled: false`). People this client's sign-in doesn't accept, listed or not, just aren't part of the promise. SHIP sends `false` whenever it
   can't rule out that the test counts, for a listed group with a non-empty `claimValues`, someone this client's sign-in accepts whom the feed doesn't list under that group, and on any way of reading the directory whose test
   hasn't been checked against the feed. Missing means `false`.
 - A consumer uses the value from the latest snapshot or page it read.
@@ -54,7 +54,7 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 - While `claimValuesComplete` isn't `true`, a consumer may show the people it knows about, but MUST NOT let an Admin
   allow a held mapping on the strength of that list. HomePort keeps it waiting and says why (C29 §6).
 - Even while it is `true`, a consumer lets an Admin allow a held mapping only once its own copy is whole and current: it
-  has read a full snapshot to its end, then the changes after it up to the latest page, and every member of the groups
+  has read a full snapshot to its end, then the changes after it up to an answer with `more: false`, and every member of the groups
   the mapping matches refers to a person it holds. Until then the mapping keeps waiting.
 - Groups with an empty or missing `claimValues` never hold a mapping back: only the groups a mapping matches count.
 - A consumer that doesn't know the member ignores it, as with any unknown member. This is a minor revision.
