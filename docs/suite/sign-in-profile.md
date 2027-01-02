@@ -1,6 +1,6 @@
 # Suite sign-in profile
 
-**Version 1.3, 2026-12-31.** Apache-2.0, like the Dock protocol.
+**Version 1.4, 2027-01-02.** Apache-2.0, like the Dock protocol.
 
 This is the shared rulebook for how the apps in the suite sign people in: SHIP, HomePort, Rigging, and any app that
 wants to join. Each app keeps its own sign-in code; this document and [`sign-in-vectors.json`](sign-in-vectors.json)
@@ -51,7 +51,7 @@ After the signature checks out against the provider's JWKS, the app MUST check a
 | `nbf`, if present, is not after now plus 60 s | `not-yet-valid` |
 | `nonce` is present and equals the one sent | `nonce` |
 | `sub` is present and not empty | `subject` |
-| `auth_time`, if present, is not after now plus 60 s. When the app sent `max_age`: `auth_time` is present, and now − `auth_time` ≤ `max_age` + 60 s. When the app sent `prompt=login` (or `max_age=0`): `auth_time` is present and not before the moment the app started this request, minus 60 s | `auth-time` |
+| `auth_time`, if present, is not after now plus 60 s. When the app sent `max_age` greater than 0: `auth_time` is present, and now − `auth_time` ≤ `max_age` + 60 s. When the app sent `prompt=login`, or `max_age=0`: `auth_time` is present and not before the moment the app started this request, minus 60 s. `max_age=0` is judged by this start rule only, never by the rule from now, so a new sign-in whose second factor took longer than a minute still counts. When the app sent `prompt=login` together with `max_age` greater than 0, both rules apply. "Confirm it's you" is stricter ([confirm-its-you.md](confirm-its-you.md)) | `auth-time` |
 | For an admin sign-in (§2.3): proof of a second factor | `mfa-required` |
 
 ### 2.3 Admins need a second factor
@@ -264,7 +264,7 @@ Each case fails at most one rule, so the reason is unambiguous.
   and objects aren't merged further), and a key set to `null` is **removed**.
 - `admin: true` means the sign-in would grant an admin role (§2.3).
 - `maxAge` is the `max_age` the app sent, or `null` for none.
-- `prompt` is the `prompt` the app sent, or `null`; `requestedAt` is the Unix time the app started the request (§2.2), used with `prompt: "login"`.
+- `prompt` is the `prompt` the app sent, or `null`; `requestedAt` is the Unix time the app started the request (§2.2), used with `prompt: "login"` and with `maxAge: 0`.
 - In `groupMapping`, `issuer` is the source (`context.defaultIssuer` when absent; `ldap` for LDAP sign-in), and the
   case is looked up in that source's table in `context.maps`.
 - In `renewal`:
@@ -296,6 +296,11 @@ DN and objectGUID vectors against SHIP's own code.
 
 ## Changes
 
+- **1.4** (2027-01-02): §2.2, `max_age=0` is judged only by the rule for `prompt=login` (`auth_time` not before the
+  request started, minus 60 s), no longer also by the rule from now, so a new sign-in whose second factor took over a
+  minute counts. This relaxes one rule: an app that also kept the rule from now refused such sign-ins, and now accepts
+  them. `prompt=login` with `max_age` greater than 0 keeps both rules. Two new `idToken` vectors, and `requestedAt` on the
+  `max_age 0` one.
 - **1.3** (2026-12-31): §2.8, passkeys in `amr`: `swk`, or `hwk` only with verified attestation; `mfa` only when the passkey
   was a second factor; no `user` or `pin`. A recovery code counts as an authenticator code, as SHIP already sends it. New
   `providerAmr` vectors, and `idToken` vectors for the new values. `acr` and the existing values don't change.

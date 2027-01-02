@@ -91,7 +91,9 @@ another site, so the result never travels through the browser:
 2. The window opens SHIP at the top level. SHIP's own pages keep their COOP, CSP and framing rules; SHIP never posts
    messages to other origins.
 3. SHIP returns to the app's own `redirect_uri`. The app's server redeems the code and completes the confirm only when
-   `sub` is the signed-in account's own SHIP identity and `auth_time` is later than the start of this confirm.
+   `sub` is the signed-in account's own SHIP identity and `auth_time` is later than the start of this confirm, by the
+   app's own clock, with no allowance before it (the sign-in profile's "minus 60 s" doesn't apply here). An `auth_time`
+   more than 60 s ahead of now counts as no time; an app may set a smaller cap, never a larger one. The same holds for a fresh sign-in at another provider.
 4. The callback page shows "Done, you can close this window". It may post a bare "check now" to the page that opened
    it, with no data, checking the target origin; the page checks `origin` and `source` on anything it receives. The
    page also polls its own server and offers a **Check again** button, so nothing depends on that message.
