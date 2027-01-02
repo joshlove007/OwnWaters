@@ -51,7 +51,7 @@ After the signature checks out against the provider's JWKS, the app MUST check a
 | `nbf`, if present, is not after now plus 60 s | `not-yet-valid` |
 | `nonce` is present and equals the one sent | `nonce` |
 | `sub` is present and not empty | `subject` |
-| `auth_time`, if present, is not after now plus 60 s. When the app sent `max_age`: `auth_time` is present, and now − `auth_time` ≤ `max_age` + 60 s. When the app sent `prompt=login` (or `max_age=0`): `auth_time` is present and not before the moment the app started this request, minus 60 s | `auth-time` |
+| `auth_time`, if present, is not after now plus 60 s. When the app sent `max_age` greater than 0: `auth_time` is present, and now − `auth_time` ≤ `max_age` + 60 s. When the app sent `prompt=login` or `max_age=0`, alone or together: only this check, `auth_time` is present and not before the moment the app started this request, minus 60 s, so a new sign-in whose second factor took longer than a minute still counts. "Confirm it's you" is stricter ([confirm-its-you.md](confirm-its-you.md)) | `auth-time` |
 | For an admin sign-in (§2.3): proof of a second factor | `mfa-required` |
 
 ### 2.3 Admins need a second factor
