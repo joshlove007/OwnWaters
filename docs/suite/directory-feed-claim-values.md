@@ -12,14 +12,15 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 
 ## The change
 
-- Each listed group item in the feed MAY carry `claimValues`: a list of strings. It holds every string the `groups` claim
+- A SHIP at 1.2 or later MUST put `claimValues` on each listed group item in the feed: a list of strings. It holds every string the `groups` claim
   would send to this client for a person who is a member of this group, in the claim's own order. Two filter entries
   can name the same group, such as its name and its distinguished name, so there can be more than one.
 - Only on listed groups, never on hidden helper groups. It describes the group, not any one person.
-- Missing or empty means the claim sends nothing for this group to this client.
+- An empty list means the claim sends nothing for this group to this client. A missing member means unknown, such as from
+  a SHIP before 1.2, never "sends nothing".
 - The claim itself doesn't change.
 - SHIP derives `claimValues` from the same membership test its claim uses, on every way it reads the directory, so the two
-  can't drift apart. A group that test never reports gets no `claimValues`: on Windows, for example, a distribution group,
+  can't drift apart. A group that test never reports gets an empty `claimValues`: on Windows, for example, a distribution group,
   because the account's token holds only security groups. The feed may still list such a group and its members, but no
   claim string ties to it.
 - SHIP MUST end every cursor with `410 filter_changed` whenever any group's `claimValues` for this client would change,
@@ -31,7 +32,7 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 
 - Match a claim string to a group only by exact, ordinal comparison with a member of `claimValues`, as the claim sends
   it. Never case-insensitively, never by the group's name, never by guessing.
-- A group whose `claimValues` is missing or empty matches no claim string, and its members are never shown as getting a
+- A group whose `claimValues` is missing (unknown) or empty matches no claim string, and its members are never shown as getting a
   role through one.
 - A string that no group's `claimValues` holds matches no group. HomePort keeps a held mapping for it waiting and says why
   (C29 §6).
