@@ -4,7 +4,7 @@ A person who signed in to HomePort with SHIP and keeps using HomePort shouldn't 
 HomePort tells SHIP, server to server, which of its SHIP sessions a person actually used. SHIP then moves only the idle
 timer of those sessions. Josh asked for it (SH-15, 2026-12-31).
 
-MUST, SHOULD and MAY are as in RFC 2119. Status: a contract, not built yet in either app.
+MUST, SHOULD and MAY are as in RFC 2119. Status: live in SHIP 1.5.28 and HomePort, off until an admin turns it on.
 
 ## 1. What it changes and what it never changes
 
