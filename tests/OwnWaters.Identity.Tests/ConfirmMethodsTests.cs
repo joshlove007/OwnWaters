@@ -126,6 +126,65 @@ public sealed class ConfirmMethodsTests
     }
 
     [Fact]
+    public async Task LinkingAndNewCodesNeverTakeARecoveryCodeEvenWhenTheAppLeavesOutNoRecoveryCode()
+    {
+        foreach (var asked in new[] { ConfirmFor.LinkSignIn, ConfirmFor.NewRecoveryCodes })
+        {
+            foreach (var need in new[] { ConfirmNeed.Any, ConfirmNeed.SecondStep })
+            {
+                var context = Context(trust: new ConfirmTrust { Need = need }) with { Asked = asked };
+                var recovery = new Fake(ConfirmMethodKind.RecoveryCode, true, right: "abcde-fghjk");
+                IConfirmMethod[] methods = [new Fake(ConfirmMethodKind.OwnFactor, true), recovery];
+
+                // Not offered, and refused when asked for anyway, before the code is checked or used up.
+                Assert.Equal([ConfirmMethodKind.OwnFactor], (await Offer(context, methods)).Ways);
+                var forged = new ConfirmOffer([ConfirmMethodKind.RecoveryCode], false, false);
+                Assert.Equal(ConfirmAnswerResult.Unavailable,
+                    (await ConfirmMethods.AnswerAsync(methods, forged, ConfirmMethodKind.RecoveryCode, context, "abcde-fghjk", Cancel)).Result);
+                Assert.Equal(0, recovery.Checks);
+
+                // A method that says "recovery code" doesn't pass either.
+                var saysRecovery = new SaysRecovery();
+                var offer = await Offer(context, saysRecovery);
+                Assert.Equal(ConfirmAnswerResult.Unavailable,
+                    (await ConfirmMethods.AnswerAsync([saysRecovery], offer, ConfirmMethodKind.OwnFactor, context, "123456", Cancel)).Result);
+                Assert.Null(context.Session.ConfirmedAt);
+
+                // The app's own factor still does.
+                var own = await ConfirmMethods.AnswerAsync(methods, await Offer(context, methods), ConfirmMethodKind.OwnFactor, context, "123456", Cancel);
+                Assert.Equal(ConfirmAnswerResult.Ok, own.Result);
+                Assert.Equal(asked, own.Fresh!.Asked);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task OtherPurposesStillTakeARecoveryCodeWhereTheNeedAllowsIt()
+    {
+        foreach (var asked in new[] { ConfirmFor.OwnAccount, ConfirmFor.Admin("People"), new ConfirmFor("app-own", null) })
+        {
+            var context = Context() with { Asked = asked };
+            var recovery = new Fake(ConfirmMethodKind.RecoveryCode, true, right: "abcde-fghjk");
+            IConfirmMethod[] methods = [new Fake(ConfirmMethodKind.OwnFactor, true), recovery];
+            var offer = await Offer(context, methods);
+            Assert.Equal([ConfirmMethodKind.OwnFactor, ConfirmMethodKind.RecoveryCode], offer.Ways);
+            var answer = await ConfirmMethods.AnswerAsync(methods, offer, ConfirmMethodKind.RecoveryCode, context, "abcde-fghjk", Cancel);
+            Assert.Equal(ConfirmAnswerResult.Ok, answer.Result);
+            Assert.Equal(ConfirmWindow.ByRecoveryCode, answer.How);
+        }
+    }
+
+    private sealed class SaysRecovery : IConfirmMethod
+    {
+        public ConfirmMethodKind Kind => ConfirmMethodKind.OwnFactor;
+
+        public Task<bool> IsAvailableAsync(ConfirmContext context, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<ConfirmAnswer> CheckAsync(ConfirmContext context, string answer, CancellationToken cancellationToken) =>
+            Task.FromResult(new ConfirmAnswer(ConfirmAnswerResult.Ok, ConfirmWindow.ByRecoveryCode));
+    }
+
+    [Fact]
     public async Task NewRecoveryCodesAndLinkingOfferWhatHomePortOffers()
     {
         var own = Context(trust: Providers) with { Asked = ConfirmFor.OwnAccount };

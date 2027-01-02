@@ -191,7 +191,12 @@ public sealed class ConfirmSetting
         return (Ask && (!next.Ask || next.Window() > Window())) || groups.Any(group => next.Chosen(groups, group.Key) < Chosen(groups, group.Key));
     }
 
-    /// <summary>The stronger of each part, for an import or a backup restore: it never asks less than this install does now.</summary>
+    /// <summary>
+    /// The stronger of each part, for an import or a backup restore: it never asks less than this install does now.
+    /// <see cref="Extra"/> keeps the fields the library doesn't know from both: every field of this install, and every
+    /// field of <paramref name="other"/> this install doesn't have. A field both have keeps this install's value; the app
+    /// decides the stronger of its own fields.
+    /// </summary>
     public ConfirmSetting StrongerOf(ConfirmGroups groups, ConfirmSetting other)
     {
         ArgumentNullException.ThrowIfNull(groups);
@@ -200,8 +205,7 @@ public sealed class ConfirmSetting
         {
             Ask = Ask || other.Ask,
             Hours = (int)(Ask == other.Ask ? TimeSpan.FromHours(Math.Min(Window().TotalHours, other.Window().TotalHours)) : (Ask ? this : other).Window()).TotalHours,
-            // This install's own fields stay; the app decides the stronger of its own.
-            Extra = Extra is null ? null : new(Extra, StringComparer.Ordinal),
+            Extra = MergeExtra(Extra, other.Extra),
         };
         foreach (var group in groups)
         {
@@ -209,6 +213,23 @@ public sealed class ConfirmSetting
         }
 
         return both;
+    }
+
+    // Both inputs' unknown fields; on a key both have, the first's value stays. Null when neither has any.
+    private static Dictionary<string, JsonElement>? MergeExtra(Dictionary<string, JsonElement>? first, Dictionary<string, JsonElement>? second)
+    {
+        if (first is null && second is null)
+        {
+            return null;
+        }
+
+        var merged = new Dictionary<string, JsonElement>(first ?? [], StringComparer.Ordinal);
+        foreach (var (key, value) in second ?? [])
+        {
+            merged.TryAdd(key, value);
+        }
+
+        return merged;
     }
 
     public ConfirmSetting Copy() => new()

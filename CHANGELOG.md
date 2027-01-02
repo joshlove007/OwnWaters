@@ -3,6 +3,21 @@
 The shared library's releases (`src/`, tagged `lib-vX.Y.Z`). See [the design](docs/design-common-library.md) for
 what each release is for.
 
+## 0.3.1
+
+Confirm it's you, ready for apps to adopt. No schema change.
+
+- The library enforces which ways count for linking and new codes. `ConfirmFor.LinkSignIn` and
+  `ConfirmFor.NewRecoveryCodes` (purposes `link-sign-in` and `recovery-codes`) never take a recovery code, whatever
+  need the app passes in its `ConfirmTrust`: `ConfirmMethods` doesn't offer one or pass one, and the gate and
+  `ConfirmChange` don't count a fresh confirm given with one. `ConfirmTrust.Counts(ConfirmFor, string?)` and
+  `ConfirmFor.RecoveryCodeCounts` expose the rule. Other purposes are unchanged. Both still always confirm again, as
+  own-account changes do.
+- `ConfirmSetting.StrongerOf` keeps the fields the library doesn't know from both inputs. Where both have a field,
+  this install's value stays, and the app decides the stronger of its own fields.
+- Adoption notes in the design: copy the library's `Directory.Build.targets` in the Docker build, and include the
+  library's namespace in a restore check that scans for settings classes.
+
 ## 0.3.0
 
 "Confirm it's you" (docs/suite/confirm-its-you.md) in `OwnWaters.Identity.Confirm`, copied from HomePort at 03d3d4bf

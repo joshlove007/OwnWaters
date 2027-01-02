@@ -112,6 +112,7 @@ public static class ConfirmMethods
         }
 
         var trust = context.Trust ?? throw new ArgumentException("The context needs the action's trust.", nameof(context));
+        var asked = context.Asked ?? throw new ArgumentException("The context needs what the confirm is for.", nameof(context));
         var ownFactor = available.Contains(ConfirmMethodKind.OwnFactor);
         var strong = trust.Need == ConfirmNeed.SecondStep;
 
@@ -124,7 +125,8 @@ public static class ConfirmMethods
             available.Remove(ConfirmMethodKind.Password);
         }
 
-        if (trust.Need == ConfirmNeed.NoRecoveryCode)
+        // Linking a sign-in and new recovery codes never take a recovery code, whatever need the app passed.
+        if (trust.Need == ConfirmNeed.NoRecoveryCode || !asked.RecoveryCodeCounts)
         {
             available.Remove(ConfirmMethodKind.RecoveryCode);
         }
@@ -187,7 +189,7 @@ public static class ConfirmMethods
         };
 
         // A way that doesn't count for this action never passes, whatever the method said.
-        return context.Trust.Counts(how) ? Confirmed(context, how, context.Now) : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
+        return context.Trust.Counts(context.Asked, how) ? Confirmed(context, how, context.Now) : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
     }
 
     /// <summary>
@@ -207,7 +209,7 @@ public static class ConfirmMethods
         var how = ConfirmWindow.ForProvider(secondStep ? ConfirmWindow.WithSecondStep : ConfirmWindow.WithSignIn, providerId);
         var secondStepCounts = secondStep && context.Trust.SecondStepProviders.Any(id => ConfirmWindow.IsProvider(how, ConfirmWindow.WithSecondStep, id));
         return offer.Ways.Contains(ConfirmMethodKind.Provider) && (!offer.ProviderNeedsSecondStep || secondStepCounts) &&
-               ConfirmGate.IsLive(context.Session, context.User, context.Now) && context.Trust.Counts(how) &&
+               ConfirmGate.IsLive(context.Session, context.User, context.Now) && context.Trust.Counts(context.Asked, how) &&
                authTime <= context.Now + ConfirmGate.MaxAuthTimeSkew
             ? Confirmed(context, how, authTime)
             : new ConfirmAnswer(ConfirmAnswerResult.Unavailable);
