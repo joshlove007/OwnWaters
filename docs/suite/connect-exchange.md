@@ -310,7 +310,7 @@ API answer or message to the browser.
 - A lost answer means none came complete: the connection ended or timed out, or the body went past 64 KiB (§7's "no
   complete answer" row). An unreadable answer is a `200` or `400` with a JSON type that came complete but can't be read
   in full (broken characters, a member twice, nested too deep). Only those two statuses can carry a success or
-  `already_used`, so an unreadable one ends the whole attempt. Any other status, and a body that isn't JSON, stays with §7.
+  `already_used`, so an unreadable one ends the whole attempt. Any other status, and a body that isn't JSON on a status other than `200`, stays with §7. A `200` that isn't JSON fails §5's first check, so it ends the attempt as §5 says.
 
 ## 7. Trying again
 
@@ -488,7 +488,7 @@ Each row is a test. Two builders who pass their own column fit together.
 | P25 | SHIP answers the exchange with `fullApp: true` while Dock's check found that framing is refused: "Everything in HomePort" stays off, and no grant, capability or framed page is added |
 | P26 | Connect is offered only when SHIP's discovery document, read from the typed address under §5's rules, lists `1`. A redirect, a missing member or no answer offers docking alone, the exchange path is never called to find out, and nothing from that read is saved or used as the issuer |
 | P27 | An exchange answered `already_used` after a `503` retry: no tab, grant or secret from that attempt is saved, a tab docked before the attempt still works, the security alert is raised once, SHIP sign-in shows **Problem**, and a new Allow is offered |
-| P28 | A `400` whose JSON has `error` twice, and a `200` with broken characters: no tab, grant or secret from that attempt is saved, and it's audited. A `200` over 64 KiB counts as no complete answer: the code isn't sent again and the docking is saved. A `503` with an HTML page keeps the docking (§7) |
+| P28 | A `400` whose JSON has `error` twice, and a `200` with broken characters: no tab, grant or secret from that attempt is saved, and it's audited. A `200` over 64 KiB counts as no complete answer: the code isn't sent again and the docking is saved. A `503` with an HTML page keeps the docking (§7). A `200` with an HTML page saves nothing from the attempt (§5) |
 
 ## 13. Older versions, and what's next
 
