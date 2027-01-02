@@ -18,8 +18,10 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
 - Only on listed groups, never on hidden helper groups. It describes the group, not any one person.
 - Missing or empty means the claim sends nothing for this group to this client.
 - The claim itself doesn't change.
-- Missing or empty also for a group the claim can never carry, such as a distribution group: the claim's membership
-  test only sees security groups. The feed may still list such a group and its members, but no claim string ties to it.
+- SHIP derives `claimValues` from the same membership test its claim uses, on every way it reads the directory, so the two
+  can't drift apart. A group that test never reports gets no `claimValues`: on Windows, for example, a distribution group,
+  because the account's token holds only security groups. The feed may still list such a group and its members, but no
+  claim string ties to it.
 - SHIP MUST end every cursor with `410 filter_changed` whenever any group's `claimValues` for this client would change,
   so a consumer never keeps values from an older filter. Since 1.2 that includes a change of case, spelling or order in
   the filter: SHIP judges a filter change on its entries as typed and in order, not only on the groups they resolve to.
