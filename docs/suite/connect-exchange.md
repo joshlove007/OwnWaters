@@ -49,6 +49,12 @@ When one doesn't hold, **docking alone still works**: SHIP's page leaves the oth
 sentence, and answers as §4 says. For a portal on another site it also warns, as Dock asks. An admin who wants sign-in or
 people anyway sets them up by hand in both apps' detailed settings, as before this contract.
 
+**How HomePort knows SHIP supports it** (added 2027-01-01, optional). SHIP lists the versions it supports in its OpenID
+discovery document, as `"ownwaters_connect_versions_supported": [1]`. HomePort reads that document from SHIP's address,
+the one the admin typed (never an address from an answer), and offers Connect only when the list holds `1`. Without the
+member it treats SHIP as an older one (§13), and never probes the exchange to find out. The member says nothing about
+the checks above, which each app still makes itself, and it doesn't change the exchange's fixed path.
+
 ## 3. What HomePort sends
 
 HomePort adds these to Dock's pairing start (Dock §10.2). A SHIP that doesn't know them ignores them and pairs as usual.
