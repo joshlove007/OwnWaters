@@ -33,7 +33,7 @@ case-insensitive duplicates dropped and the first spelling kept), such as a dist
   every snapshot and every page of changes. `true` is a promise that, among the people this client's sign-in accepts,
   each listed group's members are exactly those the claim's membership test counts for it, nested and primary
   membership included. People who can't sign in to this client aren't listed and aren't part of the promise. SHIP sends `false` whenever it
-  can't rule out that the test counts someone the feed doesn't list, and on any way of reading the directory whose test
+  can't rule out that the test counts, for a listed group, someone this client's sign-in accepts whom the feed doesn't list under that group, and on any way of reading the directory whose test
   hasn't been checked against the feed. Missing means `false`.
 - A consumer uses the value from the latest snapshot or page it read.
 - When the value would change, SHIP ends every cursor with `410 filter_changed`, so a consumer reads it again from a fresh
